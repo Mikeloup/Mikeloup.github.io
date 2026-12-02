@@ -194,29 +194,45 @@ async function onesignal(config) {
   const app = config?.push?.oneSignalAppId;
   if (!cle) return { abonnes: indisponible('secret ONESIGNAL_API_KEY absent') };
   if (!app) return { abonnes: indisponible('push.oneSignalAppId absent') };
-  // OneSignal attend « Authorization: Key <cle> » ; « Basic » est l'ancienne
-  // forme, encore acceptee sur certains comptes. Premier releve, 2 decembre :
-  // HTTP 401 « Please include an 'Authorization: ...' header with a valid
-  // API key ». On essaie la forme actuelle, puis l'ancienne.
-  async function appeler(prefixe) {
-    return json(`https://api.onesignal.com/apps/${app}`,
-      { headers: { Authorization: `${prefixe} ${cle}` } });
+
+  // DEUX PORTES, ET ON RAPPORTE CE QUE CHACUNE REPOND.
+  // build.mjs envoie des notifications avec « Authorization: Key » sur
+  // api.onesignal.com : la cle est donc bonne et l'hote aussi. Ce qui
+  // echoue est la LECTURE. Chez OneSignal, une cle d'application peut
+  // envoyer sans pouvoir lire les details du compte, qui demandent une
+  // cle d'organisation. On essaie donc aussi /players, qui rend un total
+  // et qu'une cle d'application sait parfois lire.
+  const portes = [
+    ['GET /apps/{id}', `https://api.onesignal.com/apps/${app}`,
+     (d) => d.messageable_players ?? d.players],
+    ['GET /players', `https://api.onesignal.com/players?app_id=${app}&limit=1`,
+     (d) => d.total_count],
+    ['GET /api/v1/players', `https://onesignal.com/api/v1/players?app_id=${app}&limit=1`,
+     (d) => d.total_count],
+  ];
+  const refus = [];
+  for (const [nom, url, extraire] of portes) {
+    for (const prefixe of ['Key', 'Basic']) {
+      try {
+        const d = await json(url, { headers: { Authorization: `${prefixe} ${cle}` } });
+        const n = extraire(d);
+        if (n !== undefined && n !== null) {
+          return { abonnes: mesure(Number(n), 'inscrits', `${nom}, en-tête ${prefixe}`) };
+        }
+        refus.push(`${nom} (${prefixe}) : répond, mais aucun total`);
+      } catch (e) {
+        refus.push(`${nom} (${prefixe}) : ${bref(e).slice(0, 70)}`);
+      }
+    }
   }
-  try {
-    let d;
-    try { d = await appeler('Key'); }
-    catch { d = await appeler('Basic'); }
-    return {
-      abonnes: d.messageable_players !== undefined
-        ? mesure(d.messageable_players, 'inscrits joignables')
-        : indisponible('messageable_players absent'),
-      total_appareils: d.players !== undefined
-        ? mesure(d.players, 'appareils') : indisponible('players absent'),
-    };
-  } catch (e) {
-    return { abonnes: indisponible(bref(e), 'vérifier la clé REST OneSignal') };
-  }
+  return {
+    abonnes: indisponible(
+      `aucune des ${portes.length} portes n'a rendu de total — ${refus.join(' | ')}`,
+      'une clé d\'organisation OneSignal (User Auth Key), distincte de la clé '
+      + 'd\'application qui sert déjà aux envois'),
+  };
 }
+
 
 // --------------------------------------------------------------- Facebook
 function facebook() {
