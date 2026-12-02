@@ -79,6 +79,14 @@ async function youtube(config) {
 }
 
 // -------------------------------------------------------------- Instagram
+// L'HOTE EST graph.instagram.com, PAS graph.facebook.com.
+// src/instagram.mjs le dit depuis le debut : « Voie Instagram Login :
+// l'hote est graph.instagram.com... Se tromper d'hote donne une erreur
+// d'authentification incomprehensible : le jeton est valide, mais pas
+// pour ce domaine. » Premier releve, 2 decembre : j'ai frappe a la
+// mauvaise porte et obtenu « Cannot parse access token ».
+const IG = 'https://graph.instagram.com/v21.0';
+
 async function instagram(config) {
   const jeton = process.env.INSTAGRAM_TOKEN;
   const id = config?.instagram?.userId;
@@ -86,7 +94,7 @@ async function instagram(config) {
   if (!id) return { abonnes: indisponible('instagram.userId absent de site.config.json') };
   const out = {};
   try {
-    const d = await json(`https://graph.facebook.com/v21.0/${id}`
+    const d = await json(`${IG}/${id}`
       + `?fields=username,followers_count,media_count&access_token=${jeton}`);
     out.compte = mesure(d.username);
     out.abonnes = d.followers_count !== undefined
@@ -101,7 +109,7 @@ async function instagram(config) {
   }
   // La portee des statistiques est distincte de celle de la lecture du compte.
   try {
-    const d = await json(`https://graph.facebook.com/v21.0/${id}/insights`
+    const d = await json(`${IG}/${id}/insights`
       + `?metric=reach&period=day&access_token=${jeton}`);
     const v = d?.data?.[0]?.values?.at(-1)?.value;
     out.portee_jour = v !== undefined ? mesure(v, 'comptes atteints')
@@ -160,12 +168,21 @@ async function kit() {
   const cle = process.env.KIT_API_KEY;
   if (!cle) return { abonnes: indisponible('secret KIT_API_KEY absent') };
   try {
-    const d = await json('https://api.kit.com/v4/subscribers?per_page=1&status=active',
+    // include_total_count : sans lui, Kit v4 rend la pagination par
+    // curseurs et aucun total. Premier releve, 2 decembre : « le total
+    // n'est pas dans la reponse ».
+    const d = await json('https://api.kit.com/v4/subscribers'
+      + '?per_page=1&status=active&include_total_count=true',
       { headers: { 'X-Kit-Api-Key': cle, Accept: 'application/json' } });
-    const n = d?.pagination?.total_count ?? d?.total_subscribers;
-    return n !== undefined
-      ? { abonnes: mesure(Number(n), 'abonnés actifs') }
-      : { abonnes: indisponible('le total n\'est pas dans la réponse') };
+    const n = d?.pagination?.total_count ?? d?.total_count ?? d?.total_subscribers;
+    if (n !== undefined) return { abonnes: mesure(Number(n), 'abonnés actifs') };
+    // On NOMME ce qu'on a recu : la prochaine fois, la cause sera lisible
+    // sans avoir a relancer pour deviner.
+    const vus = [...Object.keys(d || {}),
+                 ...Object.keys(d?.pagination || {}).map((k) => `pagination.${k}`)];
+    return { abonnes: indisponible(
+      `le total n'est pas dans la réponse ; champs reçus : ${vus.join(', ') || 'aucun'}`,
+      'vérifier si l\'API Kit v4 expose encore include_total_count') };
   } catch (e) {
     return { abonnes: indisponible(bref(e), 'vérifier la clé API Kit (v4)') };
   }
@@ -177,9 +194,18 @@ async function onesignal(config) {
   const app = config?.push?.oneSignalAppId;
   if (!cle) return { abonnes: indisponible('secret ONESIGNAL_API_KEY absent') };
   if (!app) return { abonnes: indisponible('push.oneSignalAppId absent') };
+  // OneSignal attend « Authorization: Key <cle> » ; « Basic » est l'ancienne
+  // forme, encore acceptee sur certains comptes. Premier releve, 2 decembre :
+  // HTTP 401 « Please include an 'Authorization: ...' header with a valid
+  // API key ». On essaie la forme actuelle, puis l'ancienne.
+  async function appeler(prefixe) {
+    return json(`https://api.onesignal.com/apps/${app}`,
+      { headers: { Authorization: `${prefixe} ${cle}` } });
+  }
   try {
-    const d = await json(`https://api.onesignal.com/apps/${app}`,
-      { headers: { Authorization: `Basic ${cle}` } });
+    let d;
+    try { d = await appeler('Key'); }
+    catch { d = await appeler('Basic'); }
     return {
       abonnes: d.messageable_players !== undefined
         ? mesure(d.messageable_players, 'inscrits joignables')
