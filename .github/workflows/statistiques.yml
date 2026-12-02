@@ -1,0 +1,61 @@
+name: Statistiques de référence
+
+# L'etat initial de Tandem 360, puis son suivi.
+#
+# POURQUOI ICI : les cles vivent dans les secrets de ce depot. Le Mac mini
+# ne les a pas et n'a pas a les avoir. La collecte tourne la ou elles sont
+# deja, et aucune cle ne voyage.
+#
+# ECRIRE=non par defaut : le declenchement a la main AFFICHE les chiffres
+# sans rien ecrire. C'est la meme prudence que lettre.yml, qui demande
+# « non / brouillon / oui ».
+
+on:
+  schedule:
+    - cron: '17 5 * * *'        # tous les jours, avant l'edition du matin
+  workflow_dispatch:
+    inputs:
+      ecrire:
+        description: "non = affiche seulement | oui = enregistre le relevé"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+permissions:
+  contents: write
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Relever l'état
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-reference.mjs
+
+      - name: Conserver le relevé
+        if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
+        run: |
+          if [ -n "$(git status --porcelain data/statistiques)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/statistiques
+            git commit -m "Statistiques : relevé du $(date -u +%d/%m/%Y) [skip ci]"
+            git push
+          else
+            echo "  rien de neuf a conserver."
+          fi
