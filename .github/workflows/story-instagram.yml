@@ -1,0 +1,33 @@
+name: Publier des Stories Instagram
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_urls:
+        description: "Adresses publiques des segments .mp4, separees par des virgules, dans l'ordre"
+        required: true
+      publier:
+        description: "Publier reellement ? (non = simple apercu, rien n'est envoye a Meta)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Publier
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          VIDEO_URLS: ${{ inputs.video_urls }}
+          PUBLIER: ${{ inputs.publier }}
+        run: node tools/instagram-story.mjs

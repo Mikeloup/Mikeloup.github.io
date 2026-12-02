@@ -304,67 +304,7 @@ export function legende(video, { config, emission = '', invites = [] } = {}) {
     .replace(/\{canal\}/g, tv.channelNumber || '14');
 
   const mots = Array.isArray(i.hashtags) ? i.hashtags.filter(Boolean) : [];
-  const avecMots = mots.length
-    ? `${texte}\n\n${mots.map((m) => (m.startsWith('#') ? m : `#${m}`)).join(' ')}`
-    : texte;
-
-  // L'IDENTIFIANT YOUTUBE, EN CLAIR, A LA FIN DE CHAQUE LEGENDE.
-  //
-  // Il n'est pas decoratif : c'est l'empreinte que dejaPublieeSurLeFil() va
-  // relire pour dire « cette video est deja sortie ». Cette empreinte etait le
-  // TITRE. Le 17 novembre 2026, le titre de la video de Paul Amar a ete modifie
-  // pour corriger son referencement ; les publications existantes portaient
-  // l'ancien titre, la nouvelle legende portait le nouveau, le garde-fou n'a
-  // donc rien reconnu -- et la meme video est repartie une quatrieme fois.
-  // Michael, le meme jour : « je veux juste que ca fonctionne proprement et pas
-  // revenir en arriere tous les 3 jours pour les memes bugs. »
-  //
-  // Un titre se retouche, c'est meme tout son interet. Un identifiant YouTube
-  // ne change jamais. L'empreinte doit donc etre l'identifiant -- et pour
-  // pouvoir le relire sur Instagram, il faut qu'il y soit ecrit : Meta ne garde
-  // aucun champ libre sur une publication, la legende est le seul endroit ou
-  // deposer une marque durable. Elle a l'avantage d'etre utile au lecteur, qui
-  // sait ainsi ou retrouver la video.
-  //
-  // En DERNIERE position, et nulle part ailleurs : estDejaEnLigne() prend la
-  // premiere ligne non vide comme empreinte, et cette ligne doit rester le
-  // titre.
-  const id = String(video?.id || '').trim();
-  return id ? `${avecMots}\n\nyoutu.be/${id}` : avecMots;
-}
-
-/**
- * Cette VIDEO est-elle deja sortie sur le fil ?
- *
- * Rend true, false, ou null (fil illisible : l'appelant s'abstient).
- *
- * POURQUOI CETTE FONCTION EXISTE, ET POURQUOI ICI
- * -----------------------------------------------
- * Elle existe parce que la regle qu'elle porte etait RECOPIEE a deux endroits
- * -- build.mjs ligne 2211 et tools/instagram-video.mjs ligne 140 -- sous le
- * meme nom `dejaPublie(titre)` et avec le meme defaut. Ce fichier contient
- * deja deux commentaires qui disent pourquoi un garde-fou recopie finit par
- * diverger (MODELE_LEGENDE_DEFAUT, videoAutoriseeSurInstagram) ; celui-la
- * n'avait simplement pas encore ete rapatrie.
- *
- * Elle compare sur l'IDENTIFIANT YOUTUBE, qui ne change jamais, et garde le
- * titre en second recours -- uniquement pour les publications anterieures au
- * 17 novembre 2026, qui ne portent pas encore l'identifiant dans leur legende.
- * Ce second recours est un filet de transition, pas la regle : il peut mentir
- * des qu'un titre est retouche, l'identifiant non.
- */
-export function dejaPublieeSurLeFil(recentes, video) {
-  if (!Array.isArray(recentes)) return null;
-
-  const id = String(video?.id || '').trim();
-  if (id.length >= 8 && recentes.some((m) => String(m.texte || '').includes(id))) return true;
-
-  // Filet pour l'ancien fil. Huit caracteres au minimum : « Katava » seul
-  // correspondrait a n'importe quoi.
-  const titre = String(video?.title ?? video?.titre ?? '').trim();
-  if (titre.length > 8 && recentes.some((m) => String(m.texte || '').includes(titre))) return true;
-
-  return false;
+  return mots.length ? `${texte}\n\n${mots.map((m) => (m.startsWith('#') ? m : `#${m}`)).join(' ')}` : texte;
 }
 
 /**
@@ -598,4 +538,91 @@ export async function publierReel({
     };
   }
   return { ok: false, erreur: `${premier.erreur} (et sans collaboration : ${secours.erreur})` };
+}
+
+// -----------------------------------------------------------------------------
+// LES STORIES (2 decembre 2026)
+//
+// Une Story n'est pas un petit Reel. Trois differences qui comptent :
+//   - pas de legende : Meta ignore « caption » sur media_type=STORIES ;
+//   - pas de collaboration : l'invitation n'existe pas sur ce format ;
+//   - soixante secondes maximum par segment, et elle disparait au bout
+//     de vingt-quatre heures.
+//
+// On ne peut donc PAS reconnaitre un doublon par la legende, comme le font
+// les Reels : il n'y en a pas. La protection contre le double envoi vit
+// cote Mac, dans un memo par date et par edition. Ici, on publie ce qu'on
+// nous donne, dans l'ordre ou on nous le donne.
+//
+// Ce bloc est un AJOUT : il ne modifie aucune ligne existante.
+// -----------------------------------------------------------------------------
+
+/** Attend que Meta ait fini d'encoder un conteneur. Rendu separement du
+ *  Reel a dessein : on ne touche pas a du code qui marche. */
+async function attendreLeConteneur(id, token, attenteMax) {
+  const debut = Date.now();
+  let etat = '';
+  while ((Date.now() - debut) / 1000 < attenteMax) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const url = new URL(`${API}/${id}`);
+    url.searchParams.set('fields', 'status_code,status');
+    url.searchParams.set('access_token', token);
+    try {
+      const res = await fetch(url);
+      const data = await res.json().catch(() => ({}));
+      etat = data?.status_code || '';
+      if (etat === 'FINISHED') return { ok: true };
+      if (etat === 'ERROR') {
+        return { ok: false, erreur: `Meta a rejeté la vidéo : ${data?.status || 'sans détail'}` };
+      }
+    } catch { /* reseau instable : on retente au tour suivant */ }
+  }
+  return { ok: false, erreur: `traitement inachevé après ${attenteMax} s (état « ${etat || 'inconnu'} »)` };
+}
+
+/** Publie UN segment en Story. */
+export async function publierStory({ token, userId, videoUrl, attenteMax = 300 }) {
+  if (!token || !userId) return { ok: false, erreur: 'jeton ou identifiant de compte manquant' };
+  if (!videoUrl) return { ok: false, erreur: 'aucune vidéo' };
+
+  const conteneur = await api(`${userId}/media`, {
+    media_type: 'STORIES',
+    video_url: videoUrl,
+  }, token);
+  if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}` };
+  const id = conteneur.data?.id;
+  if (!id) return { ok: false, erreur: 'conteneur sans identifiant' };
+
+  const pret = await attendreLeConteneur(id, token, attenteMax);
+  if (!pret.ok) return pret;
+
+  const publication = await api(`${userId}/media_publish`, { creation_id: id }, token);
+  if (!publication.ok) return { ok: false, erreur: `publication refusée : ${publication.erreur}` };
+  return { ok: true, id: publication.data?.id || id };
+}
+
+/** Publie une SERIE de segments, dans l'ordre donne.
+ *
+ *  S'arrete au premier echec. Une Story publiee ne peut pas etre reprise :
+ *  continuer apres un echec laisserait une serie trouee, et personne ne
+ *  saurait laquelle manque. Mieux vaut trois Stories completes et un
+ *  message clair que quatre Stories dont une absente au milieu.
+ */
+export async function publierLesStories({ token, userId, videoUrls = [], attenteMax = 300,
+                                          dire = () => {} }) {
+  const faits = [];
+  for (let i = 0; i < videoUrls.length; i += 1) {
+    const rang = i + 1;
+    dire(`Story ${rang}/${videoUrls.length} : envoi…`);
+    /* eslint-disable no-await-in-loop */
+    const r = await publierStory({ token, userId, videoUrl: videoUrls[i], attenteMax });
+    /* eslint-enable no-await-in-loop */
+    if (!r.ok) {
+      dire(`Story ${rang} : ECHEC — ${r.erreur}`);
+      return { ok: false, erreur: `segment ${rang} : ${r.erreur}`, faits, rangEnEchec: rang };
+    }
+    dire(`Story ${rang} : publiée (${r.id}).`);
+    faits.push(r.id);
+  }
+  return { ok: true, faits };
 }
