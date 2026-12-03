@@ -1,0 +1,211 @@
+{
+  "edition": "2026-12-03-matin",
+  "publie_le": "2026-12-03T06:27:00Z",
+  "releve_le": "2026-12-03T19:42:51.584Z",
+  "segments": [
+    {
+      "rang": 1,
+      "media_id": "18040143041895226",
+      "mesures": {
+        "views": {
+          "etat": "mesure",
+          "valeur": 100,
+          "note": null
+        },
+        "reach": {
+          "etat": "mesure",
+          "valeur": 85,
+          "note": null
+        },
+        "replies": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "shares": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "total_interactions": {
+          "etat": "mesure",
+          "valeur": 1,
+          "note": null
+        },
+        "profile_visits": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "follows": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "navigation": {
+          "etat": "mesure",
+          "valeur": {
+            "TAP_FORWARD": 46,
+            "SWIPE_FORWARD": 23,
+            "TAP_EXIT": 7
+          },
+          "note": "total 76"
+        }
+      }
+    },
+    {
+      "rang": 2,
+      "media_id": "17949931347081146",
+      "mesures": {
+        "views": {
+          "etat": "mesure",
+          "valeur": 69,
+          "note": null
+        },
+        "reach": {
+          "etat": "mesure",
+          "valeur": 59,
+          "note": null
+        },
+        "replies": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "shares": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "total_interactions": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "profile_visits": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "follows": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "navigation": {
+          "etat": "mesure",
+          "valeur": {
+            "TAP_BACK": 4,
+            "TAP_EXIT": 3,
+            "TAP_FORWARD": 43,
+            "SWIPE_FORWARD": 5
+          },
+          "note": "total 55"
+        }
+      }
+    },
+    {
+      "rang": 3,
+      "media_id": "18084279125725911",
+      "mesures": {
+        "views": {
+          "etat": "mesure",
+          "valeur": 65,
+          "note": null
+        },
+        "reach": {
+          "etat": "mesure",
+          "valeur": 58,
+          "note": null
+        },
+        "replies": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "shares": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "total_interactions": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "profile_visits": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "follows": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "navigation": {
+          "etat": "mesure",
+          "valeur": {
+            "TAP_EXIT": 3,
+            "TAP_BACK": 1,
+            "TAP_FORWARD": 40,
+            "SWIPE_FORWARD": 9
+          },
+          "note": "total 53"
+        }
+      }
+    },
+    {
+      "rang": 4,
+      "media_id": "18004411709814610",
+      "mesures": {
+        "views": {
+          "etat": "mesure",
+          "valeur": 57,
+          "note": null
+        },
+        "reach": {
+          "etat": "mesure",
+          "valeur": 52,
+          "note": null
+        },
+        "replies": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "shares": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "total_interactions": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "profile_visits": {
+          "etat": "mesure",
+          "valeur": 1,
+          "note": null
+        },
+        "follows": {
+          "etat": "mesure",
+          "valeur": 0,
+          "note": null
+        },
+        "navigation": {
+          "etat": "mesure",
+          "valeur": {
+            "SWIPE_FORWARD": 8,
+            "TAP_FORWARD": 35,
+            "TAP_EXIT": 5,
+            "TAP_BACK": 1
+          },
+          "note": "total 49"
+        }
+      }
+    }
+  ],
+  "note": "Une donnée indisponible est enregistrée comme indisponible, jamais comme zéro."
+}
