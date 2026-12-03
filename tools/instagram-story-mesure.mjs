@@ -37,8 +37,26 @@ const DOSSIER = path.join(ROOT, 'data', 'statistiques', 'stories');
 // apres le 2 juillet 2024.
 const METRIQUES = [
   'views', 'reach', 'replies', 'shares', 'total_interactions',
-  'profile_visits', 'follows', 'link_clicks', 'facebook_views',
+  'profile_visits', 'follows',
 ];
+
+// DEUX METRIQUES QUE META DOCUMENTE ET QUE L'API REFUSE.
+// Mesure du 3 decembre 2026, premier releve reel, sur les quatre segments :
+//   link_clicks    -> HTTP 400 « The metric link_clicks is not available
+//                     on this endpoint »
+//   facebook_views -> HTTP 400 « Fatal »
+// Elles sont retirees du releve regulier pour ne pas salir douze passages
+// par jour avec le meme refus. Le refus lui-meme reste grave dans le
+// premier releve, deja enregistre dans le depot.
+//
+// QUAND LES RALLUMER, ET SEULEMENT ALORS :
+//   link_clicks    : le jour ou une Story portera un autocollant de lien.
+//                    Sans lien a cliquer, la metrique n'a rien a compter.
+//   facebook_views : le jour ou une Page Facebook sera reliee au compte.
+//                    « Fatal » est trop vague pour affirmer que c'est la
+//                    cause -- c'est une hypothese a verifier ce jour-la,
+//                    pas une conclusion.
+const REFUSEES = ['link_clicks', 'facebook_views'];
 const AVEC_BREAKDOWN = { navigation: 'story_navigation_action_type' };
 
 const mesure = (valeur, note = null) => ({ etat: 'mesure', valeur, note });
