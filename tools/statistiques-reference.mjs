@@ -305,7 +305,9 @@ if (!ECRIRE) {
 }
 
 await mkdir(DOSSIER, { recursive: true });
-const horo = QUAND.toISOString().replace(/[-:T]/g, '').slice(0, 15);
+// QUATORZE, pas quinze : le quinzieme caractere est le point des
+// millisecondes, et avec « .json » cela donnait « etat-...15459..json ».
+const horo = QUAND.toISOString().replace(/[-:T]/g, '').slice(0, 14);
 await writeFile(`${DOSSIER}/etat-${horo}.json`,
   JSON.stringify(releve, null, 2) + '\n', 'utf8');
 const initial = `${DOSSIER}/etat-initial.json`;
