@@ -1,0 +1,62 @@
+name: Relever les statistiques des Stories
+
+# Les mesures d'une Story expirent au bout de 24 heures et ne se rattrapent
+# jamais. On passe donc toutes les deux heures : douze relevés par série,
+# sans avoir besoin d'une horloge relative a l'heure de publication.
+# Hors fenetre, le script constate que les 24 h sont ecoulees et s'arrete.
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      media_ids:
+        description: "Identifiants des Stories, separes par des virgules (vide = la serie en cours)"
+        required: false
+        default: ""
+      edition:
+        description: "Edition, ex. 2026-12-03-matin (ignore si media_ids est vide)"
+        required: false
+        default: ""
+      ecrire:
+        description: "Enregistrer dans le depot ?"
+        required: true
+        default: "oui"
+        type: choice
+        options:
+          - "oui"
+          - "non"
+
+permissions:
+  contents: write
+
+jobs:
+  mesurer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Relever
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          MEDIA_IDS: ${{ inputs.media_ids }}
+          EDITION: ${{ inputs.edition }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/instagram-story-mesure.mjs
+
+      - name: Enregistrer
+        if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/statistiques/stories || true
+          if git diff --cached --quiet; then
+            echo "rien de neuf a enregistrer"
+          else
+            git commit -m "Stories : releve du $(date -u '+%d/%m/%Y %H:%M') UTC [skip ci]"
+            git push
+          fi
