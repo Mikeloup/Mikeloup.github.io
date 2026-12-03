@@ -3961,3 +3961,170 @@ ${questions.map(([q, r]) => `    <details><summary>${q}</summary><p>${r}</p></de
 </body>
 </html>`;
 }
+
+// -----------------------------------------------------------------------------
+// LA PAGE DU FLASH INFO (3 decembre 2026)
+//
+// POURQUOI ELLE NE PASSE PAS PAR LA SECTION « jt ».
+// data/accueil.json porte une section « jt » qui filtre les videos YouTube
+// dont le titre correspond a « Flash Info Tandem TV ». Elle ne peut rien
+// afficher tant que les flashs ne sont pas sur YouTube -- et quand ils y
+// seront, deux editions sur trois partiront en NON REPERTORIE, invisibles
+// de l'API publique que le site interroge. En passant par « jt », la page
+// n'afficherait qu'une edition sur trois.
+//
+// D'ou cette page alimentee directement par data/flash/*.json, ecrits par
+// scripts/tandem360/flash_vers_le_site.py, avec les videos servies depuis
+// une « release » du depot. Aucune dependance a YouTube.
+//
+// TROIS ETATS DE RELECTURE, PAS DEUX. « relu » vaut true, false ou null :
+// valide par un humain, parti par la regle du filet, ou pas encore passe a
+// l'antenne. On ne dit pas d'une edition a venir qu'elle n'a pas ete relue.
+// -----------------------------------------------------------------------------
+
+const MOMENTS_FLASH = { matin: '7h30', midi: '12h30', soir: '19h30' };
+const JOURS_FLASH = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS_FLASH = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
+  'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+export function dateFlashEnFrancais(iso) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${JOURS_FLASH[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS_FLASH[d.getUTCMonth()]}`;
+}
+
+export function dureeFlash(s) {
+  if (!s && s !== 0) return '';
+  const m = Math.floor(s / 60);
+  const r = Math.round(s % 60);
+  return m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`;
+}
+
+/** Le bandeau de relecture. Null n'affiche RIEN : une edition a venir n'a
+ *  pas « manque » sa relecture, elle n'y est pas encore arrivee. */
+function mentionRelecture(relu) {
+  if (relu === true) return '<span class="flash-relu" title="Texte validé par un humain avant diffusion">relu avant diffusion</span>';
+  if (relu === false) return '<span class="flash-nonrelu" title="Parti à l’heure dite sans validation humaine : les contrôles automatiques n’avaient rien à redire">diffusé sans relecture</span>';
+  return '';
+}
+
+function lecteurFlash(ed, { principal = false } = {}) {
+  const src = ed.videos && ed.videos['16x9'];
+  if (!src) return '';
+  return `<video class="flash-video" controls preload="${principal ? 'metadata' : 'none'}" playsinline
+    src="${escapeHtml(src)}"${principal ? '' : ' loading="lazy"'}></video>`;
+}
+
+function sujetsFlash(ed) {
+  const t = (ed.titres || []).filter(Boolean);
+  if (!t.length) return '';
+  return `<ol class="flash-sujets">${t.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ol>`;
+}
+
+function texteFlash(ed) {
+  if (!ed.texte) return '';
+  const paras = String(ed.texte).split(/\r?\n+/).map((x) => x.trim()).filter(Boolean);
+  if (!paras.length) return '';
+  return `<details class="flash-texte"><summary>Lire le texte intégral</summary>
+    ${paras.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</details>`;
+}
+
+function enteteEdition(ed) {
+  const heure = MOMENTS_FLASH[ed.moment] || '';
+  return `${dateFlashEnFrancais(ed.date)} · édition du ${escapeHtml(ed.moment || '')}${heure ? ` (${heure})` : ''}`;
+}
+
+function carteFlash(ed, { principal = false } = {}) {
+  const meta = [dureeFlash(ed.duree_s), ed.mots ? `${ed.mots} mots` : '']
+    .filter(Boolean).join(' · ');
+  return `
+<article class="flash-carte${principal ? ' flash-principal' : ''}">
+  <h${principal ? '2' : '3'} class="flash-titre">${escapeHtml(enteteEdition(ed))}</h${principal ? '2' : '3'}>
+  <p class="flash-meta">${escapeHtml(meta)} ${mentionRelecture(ed.relu)}</p>
+  ${lecteurFlash(ed, { principal })}
+  ${sujetsFlash(ed)}
+  ${principal ? texteFlash(ed) : ''}
+</article>`;
+}
+
+export function flashPage({ config, categories, nav, editions = [], buildTime }) {
+  const triees = [...editions].sort((a, b) => String(b.slug).localeCompare(String(a.slug)));
+  const derniere = triees[0] || null;
+  const memeJour = derniere
+    ? triees.filter((e) => e.date === derniere.date && e.slug !== derniere.slug)
+    : [];
+  const avant = derniere
+    ? triees.filter((e) => e.date !== derniere.date)
+    : [];
+
+  const racine = config.siteUrl.replace(/\/$/, '');
+  const partage = `${racine}/flash/`;
+  const social = config.social || {};
+  const liens = [
+    social.youtube ? `<a href="${escapeHtml(social.youtube)}">YouTube</a>` : '',
+    social.instagram ? `<a href="${escapeHtml(social.instagram)}">Instagram</a>` : '',
+    social.whatsapp ? `<a href="${escapeHtml(social.whatsapp)}">WhatsApp</a>` : '',
+    '<a href="/grille/">La grille de Tandem TV</a>',
+    '<a href="/installer/">Recevoir les notifications</a>',
+  ].filter(Boolean).join(' · ');
+
+  const content = `
+<div class="wrap">
+  <nav class="breadcrumb"><a href="/">Accueil</a> <span>›</span> <span>Flash Info</span></nav>
+  <header class="page-head">
+    <h1>Le Flash Info</h1>
+    <p class="lede">Trois éditions par jour sur Tandem Radio et le canal 14 :
+      <strong>7h30</strong>, <strong>12h30</strong> et <strong>19h30</strong>.
+      L’essentiel de l’actualité israélienne en deux minutes et demie.</p>
+  </header>
+
+  ${derniere ? carteFlash(derniere, { principal: true }) : `
+  <p class="flash-vide">Aucune édition disponible pour le moment.</p>`}
+
+  <div class="flash-partage">
+    <a class="btn" href="https://wa.me/?text=${encodeURIComponent(`Le Flash Info de Tandem TV : ${partage}`)}">Partager sur WhatsApp</a>
+    <a class="btn" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(partage)}">Partager sur Facebook</a>
+    <button class="btn" type="button" data-copier="${escapeHtml(partage)}">Copier le lien</button>
+  </div>
+
+  ${memeJour.length ? `
+  <section class="flash-section">
+    <h2>Les autres éditions du jour</h2>
+    <div class="flash-grille">${memeJour.map((e) => carteFlash(e)).join('')}</div>
+  </section>` : ''}
+
+  ${avant.length ? `
+  <section class="flash-section">
+    <h2>Les éditions précédentes</h2>
+    <div class="flash-grille">${avant.map((e) => carteFlash(e)).join('')}</div>
+  </section>` : ''}
+
+  <section class="flash-section flash-suivre">
+    <h2>Suivre le Flash Info</h2>
+    <p>${liens}</p>
+  </section>
+</div>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-copier]');
+  if (!b) return;
+  var t = b.getAttribute('data-copier');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () {
+      var a = b.textContent; b.textContent = 'Lien copié';
+      setTimeout(function () { b.textContent = a; }, 2000);
+    }, function () {});
+  }
+});
+</script>`;
+
+  return layout({
+    config, categories, nav, buildTime,
+    title: 'Le Flash Info',
+    description: 'Trois éditions par jour de l’actualité israélienne, en français : '
+      + '7h30, 12h30 et 19h30 sur Tandem Radio et le canal 14.',
+    canonical: '/flash/',
+    bodyClass: 'page-flash',
+    content,
+  });
+}

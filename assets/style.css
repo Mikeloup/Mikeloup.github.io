@@ -1946,3 +1946,65 @@ a.pied-don { font-weight: 700; }
   .appel-don { gap: 12px; }
   .appel-don .btn-don { width: 100%; text-align: center; }
 }
+
+    /* ---------------------------------------------------------------------
+       LE FLASH INFO  (03/12/2026)
+       Alimenté par data/flash/*.json, vidéos servies depuis une « release ».
+       Rien ici ne touche aux classes existantes : toutes sont préfixées.
+       --------------------------------------------------------------------- */
+    .flash-carte { background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 20px 22px 22px; margin: 0 0 18px; }
+    .flash-principal { border-color: var(--brand); border-top-width: 3px;
+      box-shadow: var(--shadow); padding-top: 22px; }
+    .flash-titre { margin: 0 0 6px; font-family: var(--font-titre);
+      font-size: 22px; line-height: 1.25; color: var(--brand); }
+    .flash-principal .flash-titre { font-size: 27px; }
+    .flash-meta { margin: 0 0 14px; font-size: 14.5px; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+
+    /* La mention de relecture est une information, pas une alerte : elle se
+       lit, elle ne crie pas. Une édition à venir n'en porte aucune — on ne
+       dit pas d'une chose qui n'a pas eu lieu qu'elle s'est mal passée. */
+    .flash-relu, .flash-nonrelu { font-size: 12.5px; font-weight: 700;
+      letter-spacing: .02em; padding: 2px 9px; border-radius: 999px;
+      border: 1px solid var(--line); white-space: nowrap; }
+    .flash-relu { color: var(--accent-dk); border-color: #c9d8f6; background: #eff4fe; }
+    .flash-nonrelu { color: #8a4b00; border-color: #f0d9b4; background: #fff6e8; }
+
+    .flash-video { width: 100%; max-width: 100%; height: auto; display: block;
+      aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius-sm);
+      border: 1px solid var(--line); }
+
+    .flash-sujets { margin: 16px 0 0; padding-left: 0; list-style: none;
+      counter-reset: flashsujet; }
+    .flash-sujets li { counter-increment: flashsujet; position: relative;
+      padding: 9px 0 9px 42px; border-top: 1px solid var(--line);
+      font-size: 16.5px; line-height: 1.4; }
+    .flash-sujets li::before { content: counter(flashsujet, decimal-leading-zero);
+      position: absolute; left: 0; top: 9px; font-weight: 800; font-size: 14px;
+      color: var(--rouge); font-variant-numeric: tabular-nums; }
+
+    .flash-texte { margin: 18px 0 0; border-top: 1px solid var(--line);
+      padding-top: 12px; }
+    .flash-texte summary { cursor: pointer; font-weight: 700; font-size: 15px;
+      color: var(--accent-dk); }
+    .flash-texte p { margin: 12px 0 0; font-size: 16px; line-height: 1.62; }
+
+    .flash-partage { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 26px; }
+    .flash-section { margin: 34px 0 0; }
+    .flash-section > h2 { font-family: var(--font-titre); font-size: 21px;
+      color: var(--brand); margin: 0 0 14px; padding-bottom: 8px;
+      border-bottom: 2px solid var(--brand); }
+    .flash-grille { display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    .flash-grille .flash-carte { margin: 0; min-width: 0; }
+    .flash-suivre p { font-size: 16px; line-height: 1.9; }
+    .flash-vide { padding: 40px 0; text-align: center; color: var(--muted);
+      font-size: 17px; }
+
+    @media (max-width: 560px) {
+      .flash-carte { padding: 16px 15px 18px; }
+      .flash-principal .flash-titre { font-size: 22px; }
+      .flash-grille { grid-template-columns: 1fr; }
+      .flash-partage .btn { width: 100%; text-align: center; }
+    }

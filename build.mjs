@@ -1792,6 +1792,34 @@ async function main() {
   // mieux placee du sitemap apres l'accueil. L'ancienne adresse /annonceurs/,
   // ou Michael a relu la page pendant sa mise au point, renvoie ici (voir
   // data/anciennes-adresses.json).
+  // --- Le Flash Info (03/12/2026) -------------------------------------------
+  //
+  // Alimente par data/flash/*.json, ecrits par la chaine Tandem 360, et PAS
+  // par la section « jt » de data/accueil.json : celle-ci filtre les videos
+  // YouTube par leur titre, or deux editions sur trois partiront en non
+  // repertorie et resteront invisibles de l'API publique. Voir le commentaire
+  // de flashPage() dans src/render.mjs.
+  const editionsFlash = [];
+  try {
+    const dossierFlash = path.join(ROOT, 'data', 'flash');
+    for (const nom of (await fs.readdir(dossierFlash)).sort()) {
+      if (!nom.endsWith('.json')) continue;
+      const e = await readJson(path.join(dossierFlash, nom), null);
+      if (e && e.slug) editionsFlash.push(e);
+    }
+  } catch (err) {
+    if (err?.code !== 'ENOENT') warn(`Flash Info : ${err.message}`);
+  }
+  if (editionsFlash.length) {
+    await writePage('/flash/', R.flashPage({ ...ctx, editions: editionsFlash }));
+    urls.push({ loc: '/flash/', freq: 'daily', priority: '0.9' });
+    log(`Flash Info : ${editionsFlash.length} édition(s) sur /flash/`);
+  } else {
+    // Un silence s'explique. Sans cette ligne, l'absence de page ressemble
+    // a un oubli plutot qu'a une absence de matiere.
+    log('Flash Info : aucune édition dans data/flash/, page non générée');
+  }
+
   await writePage('/sponsoring/', R.annonceursPage(ctx));
   urls.push({ loc: '/sponsoring/', freq: 'monthly', priority: '0.8' });
 
