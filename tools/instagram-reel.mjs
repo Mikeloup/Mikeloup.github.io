@@ -75,6 +75,30 @@ if (!publier) {
 }
 if (!token) { console.error('ECHEC : INSTAGRAM_TOKEN absent.'); process.exit(1); }
 
+// EST-IL DEJA EN LIGNE ? On le demande a Instagram, pas a un fichier.
+//
+// Un fichier d'etat decrit ce qu'on croit avoir fait ; le compte decrit ce
+// qui est. Le 3 decembre, la chaine des Stories est morte ENTRE l'envoi et
+// l'ecriture du temoin : quatre Stories etaient en ligne et rien ne le
+// disait. Pour un Reel, qui reste sur le fil, le doublon ne s'efface pas en
+// vingt-quatre heures -- il faut donc la garantie la plus forte.
+//
+// L'empreinte est la PREMIERE LIGNE de la legende. Elle doit donc identifier
+// l'edition et ne jamais changer : « Flash Info — edition du soir, jeudi
+// 3 decembre » convient, « Le flash du jour » non.
+const deja = await insta.estDejaEnLigne({ token, userId, caption: legende });
+if (deja === true) {
+  console.log('DEJA EN LIGNE : un Reel portant cette empreinte est sur le compte.');
+  console.log("Rien n'a ete envoye. Ce n'est pas un echec : c'est le filet anti-doublon.");
+  process.exit(0);
+}
+if (deja === null) {
+  console.error("ECHEC : impossible de savoir si ce Reel est deja en ligne.");
+  console.error("On s'abstient plutot que de risquer un doublon sur le fil.");
+  process.exit(1);
+}
+console.log('Verifie : aucun Reel portant cette empreinte sur le compte.');
+
 const resultat = await insta.publierReel({
   token, userId, videoUrl, caption: legende, collaborateurs,
 });
