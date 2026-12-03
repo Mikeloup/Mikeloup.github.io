@@ -1423,9 +1423,23 @@ async function main() {
   // Les reprises courtes, elles, ont deja ete ecartees et nommees plus haut,
   // avant la construction du modele. Rien a refaire ici : une regle, un
   // endroit.
+  // Les editions du Flash Info sont lues ICI, et pas plus bas pres de la
+  // page /flash/, parce que l'accueil en a besoin AVANT : son bandeau
+  // quotidien les affiche. La page /flash/ reutilise la meme liste.
+  const editionsFlash = [];
+  try {
+    const dossierFlash = path.join(ROOT, 'data', 'flash');
+    for (const nom of (await fs.readdir(dossierFlash)).sort()) {
+      if (!nom.endsWith('.json')) continue;
+      const e = await readJson(path.join(dossierFlash, nom), null);
+      if (e && e.slug) editionsFlash.push(e);
+    }
+  } catch (err) {
+    if (err?.code !== 'ENOENT') warn(`Flash Info : ${err.message}`);
+  }
   await writePage('/', R.homePage({
     ...ctx, latest: allVideos, personnes, personneParRubrique, introHtml,
-    jt: rubriqueJT, jtEditions: accueil.jt?.editions, reglesJT,
+    jt: rubriqueJT, jtEditions: accueil.jt?.editions, reglesJT, editionsFlash,
   }));
   urls.push({ loc: '/', freq: 'daily', priority: '1.0', lastmod: allVideos[0]?.publishedAt });
 
@@ -1799,17 +1813,6 @@ async function main() {
   // YouTube par leur titre, or deux editions sur trois partiront en non
   // repertorie et resteront invisibles de l'API publique. Voir le commentaire
   // de flashPage() dans src/render.mjs.
-  const editionsFlash = [];
-  try {
-    const dossierFlash = path.join(ROOT, 'data', 'flash');
-    for (const nom of (await fs.readdir(dossierFlash)).sort()) {
-      if (!nom.endsWith('.json')) continue;
-      const e = await readJson(path.join(dossierFlash, nom), null);
-      if (e && e.slug) editionsFlash.push(e);
-    }
-  } catch (err) {
-    if (err?.code !== 'ENOENT') warn(`Flash Info : ${err.message}`);
-  }
   if (editionsFlash.length) {
     await writePage('/flash/', R.flashPage({ ...ctx, editions: editionsFlash }));
     urls.push({ loc: '/flash/', freq: 'daily', priority: '0.9' });

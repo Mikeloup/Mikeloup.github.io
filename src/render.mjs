@@ -285,6 +285,67 @@ function bandeauJT(cat, editions) {
 </section>`;
 }
 
+/**
+ * LE BANDEAU DU FLASH INFO, A LA PLACE DU JT.
+ *
+ * Michael, 3 decembre 2026 : « j'aimerais que le flash audio remplace dans la
+ * page d'accueil le flash JT debout et pas dans une page separee ».
+ *
+ * Il occupe exactement la meme fente que bandeauJT() et reutilise les memes
+ * classes .jt-* : meme encadre, meme filet rouge, meme rythme de lecture. Ce
+ * qui change est la matiere -- une video qu'on lance sur place au lieu d'une
+ * vignette cliquable, et les sujets de l'edition au lieu d'un chapo.
+ *
+ * Il rend '' quand aucune edition n'est connue, et l'appelant retombe alors
+ * sur bandeauJT(). L'accueil ne peut donc pas se retrouver sans son bloc
+ * quotidien, meme si la chaine Tandem 360 s'arrete : le JT reprend sa place.
+ */
+function bandeauFlash(editions) {
+  if (!editions || !editions.length) return '';
+  const triees = [...editions]
+    .filter((e) => e && e.slug)
+    .sort((a, b) => String(b.slug).localeCompare(String(a.slug)));
+  if (!triees.length) return '';
+  const [derniere, ...avant] = triees;
+
+  const src = derniere.videos && derniere.videos['16x9'];
+  const heure = MOMENTS_FLASH[derniere.moment] || '';
+  const sujets = (derniere.titres || []).filter(Boolean);
+  const titreUne = `Édition du ${derniere.moment || ''}${heure ? ` · ${heure}` : ''}`;
+
+  // La liste de droite se choisit par le jour, comme celle du JT. Le premier
+  // sujet suffit a dire de quoi parlait l'edition ; le reste est sur /flash/.
+  const ligne = (e) => {
+    const t = (e.titres || []).filter(Boolean)[0] || '';
+    const m = `Édition du ${e.moment || ''}`;
+    return `<li><a href="/flash/#e-${escapeHtml(e.slug)}">
+      <time class="jt-date" datetime="${escapeHtml(e.date || '')}">${escapeHtml(dateFlashEnFrancais(e.date))}</time>
+      <span class="jt-avant-titre">${escapeHtml(t ? `${m} — ${t}` : m)}</span>
+    </a></li>`;
+  };
+
+  return `
+<section class="jt jt-flash" aria-labelledby="flash-accueil-titre">
+  <div class="jt-head">
+    <h2 class="jt-titre" id="flash-accueil-titre"><a href="/flash/">Le Flash Info</a></h2>
+    <p class="jt-chapo">L’essentiel de l’actualité israélienne, trois fois par jour<span class="dot">·</span>7h30, 12h30, 19h30</p>
+    <a class="row-more" href="/flash/">Toutes les éditions <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="jt-corps">
+    <div class="jt-une jt-une-flash">
+      ${src ? `<video class="jt-flash-video" controls preload="metadata" playsinline
+        src="${escapeHtml(src)}"></video>` : ''}
+      <div class="jt-une-corps">
+        <time class="jt-date" datetime="${escapeHtml(derniere.date || '')}">${escapeHtml(dateFlashEnFrancais(derniere.date))}</time>
+        <span class="jt-une-titre">${escapeHtml(titreUne)}</span>
+        ${sujets.length ? `<ol class="jt-flash-sujets">${sujets.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>` : ''}
+      </div>
+    </div>
+    ${avant.length ? `<ol class="jt-avant">${avant.map(ligne).join('')}</ol>` : ''}
+  </div>
+</section>`;
+}
+
 /** Un des deux sujets secondaires de la une. */
 function uneSecondaire(video) {
   const cat = video.playlists?.[0];
@@ -940,7 +1001,7 @@ function chips(items) {
 export function homePage({
   config, categories, nav, latest, buildTime, grille = null,
   personnes = [], personneParRubrique = new Map(), introHtml = '',
-  jt = null, jtEditions = 5, reglesJT = null,
+  jt = null, jtEditions = 5, reglesJT = null, editionsFlash = [],
 }) {
   // Le JT quotidien vit dans son bandeau, et nulle part ailleurs sur l'accueil.
   // Voir bandeauJT() pour le raisonnement : sans ce retrait, sept editions par
@@ -1020,7 +1081,7 @@ export function homePage({
 <div class="wrap">
   ${uneZone(featured, featuredCat, secondaires, { pinned: Boolean(pinned), chiffres })}
 
-  ${bandeauJT(jt, editionsJT)}
+  ${bandeauFlash(editionsFlash) || bandeauJT(jt, editionsJT)}
 
   ${tvBanner(config, { grille: Boolean(nav.grille), direct: Boolean(grille?.pourNavigateurCourt?.length) })}
 
@@ -4038,7 +4099,7 @@ function carteFlash(ed, { principal = false } = {}) {
   const meta = [dureeFlash(ed.duree_s), ed.mots ? `${ed.mots} mots` : '']
     .filter(Boolean).join(' · ');
   return `
-<article class="flash-carte${principal ? ' flash-principal' : ''}">
+<article class="flash-carte${principal ? ' flash-principal' : ''}" id="e-${escapeHtml(ed.slug || '')}">
   <h${principal ? '2' : '3'} class="flash-titre">${escapeHtml(enteteEdition(ed))}</h${principal ? '2' : '3'}>
   <p class="flash-meta">${escapeHtml(meta)} ${mentionRelecture(ed.relu)}</p>
   ${lecteurFlash(ed, { principal })}
