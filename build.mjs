@@ -1814,9 +1814,21 @@ async function main() {
   // repertorie et resteront invisibles de l'API publique. Voir le commentaire
   // de flashPage() dans src/render.mjs.
   if (editionsFlash.length) {
-    await writePage('/flash/', R.flashPage({ ...ctx, editions: editionsFlash }));
-    urls.push({ loc: '/flash/', freq: 'daily', priority: '0.9' });
-    log(`Flash Info : ${editionsFlash.length} édition(s) sur /flash/`);
+    // L'ADRESSE DE REFERENCE EST /flash-info/ DEPUIS LE 04/12/2026.
+    // Mesure depuis l'exterieur ce jour-la : /flash/index.html rendait 200
+    // avec le bon contenu, tandis que /flash/ et /flash echouaient, alors
+    // que /grille/ et /grille passaient. La page etait donc publiee et
+    // bonne : c'est l'adresse qui etait refusee, en amont du site. Le
+    // bandeau de l'accueil y envoyait pourtant tous les visiteurs.
+    const pageFlash = R.flashPage({ ...ctx, editions: editionsFlash });
+    await writePage('/flash-info/', pageFlash);
+    urls.push({ loc: '/flash-info/', freq: 'daily', priority: '0.9' });
+    // L'ancienne adresse continue d'exister pour les liens deja partages.
+    // Elle n'est plus dans le sitemap : inutile d'envoyer les moteurs sur
+    // une adresse dont on sait qu'elle peut etre refusee.
+    await writePage('/flash/', pageFlash);
+    log(`Flash Info : ${editionsFlash.length} édition(s) sur /flash-info/ `
+        + `(et toujours sur /flash/)`);
   } else {
     // Un silence s'explique. Sans cette ligne, l'absence de page ressemble
     // a un oubli plutot qu'a une absence de matiere.

@@ -318,7 +318,7 @@ function bandeauFlash(editions) {
   const ligne = (e) => {
     const t = (e.titres || []).filter(Boolean)[0] || '';
     const m = `Édition du ${e.moment || ''}`;
-    return `<li><a href="/flash/#e-${escapeHtml(e.slug)}">
+    return `<li><a href="/flash-info/#e-${escapeHtml(e.slug)}">
       <time class="jt-date" datetime="${escapeHtml(e.date || '')}">${escapeHtml(dateFlashEnFrancais(e.date))}</time>
       <span class="jt-avant-titre">${escapeHtml(t ? `${m} — ${t}` : m)}</span>
     </a></li>`;
@@ -327,9 +327,9 @@ function bandeauFlash(editions) {
   return `
 <section class="jt jt-flash" aria-labelledby="flash-accueil-titre">
   <div class="jt-head">
-    <h2 class="jt-titre" id="flash-accueil-titre"><a href="/flash/">Le Flash Info</a></h2>
+    <h2 class="jt-titre" id="flash-accueil-titre"><a href="/flash-info/">Le Flash Info</a></h2>
     <p class="jt-chapo">L’essentiel de l’actualité israélienne, trois fois par jour<span class="dot">·</span>7h30, 12h30, 19h30</p>
-    <a class="row-more" href="/flash/">Toutes les éditions <span aria-hidden="true">→</span></a>
+    <a class="row-more" href="/flash-info/">Toutes les éditions <span aria-hidden="true">→</span></a>
   </div>
   <div class="jt-corps">
     <div class="jt-une jt-une-flash">
@@ -4063,6 +4063,15 @@ export function dureeFlash(s) {
 
 /** Le bandeau de relecture. Null n'affiche RIEN : une edition a venir n'a
  *  pas « manque » sa relecture, elle n'y est pas encore arrivee. */
+// GARDEE, MAIS PLUS AFFICHEE (04/12/2026).
+// « relu avant diffusion » ne figure plus sur la page publique : la mention
+// n'est pas credible sur son propre site, et son autre valeur -- « diffuse
+// sans relecture » -- est une information d'atelier qu'aucun media n'affiche
+// a ses lecteurs. Le champ « relu » reste dans les donnees et dans le
+// rapport interne, ou il sert vraiment.
+// Cette fonction n'est plus appelee. Elle est conservee telle quelle : la
+// regle des trois etats qu'elle porte a ete payee cher, et on la retrouvera
+// ici le jour ou on en aura de nouveau besoin.
 function mentionRelecture(relu) {
   if (relu === true) return '<span class="flash-relu" title="Texte validé par un humain avant diffusion">relu avant diffusion</span>';
   if (relu === false) return '<span class="flash-nonrelu" title="Parti à l’heure dite sans validation humaine : les contrôles automatiques n’avaient rien à redire">diffusé sans relecture</span>';
@@ -4101,7 +4110,7 @@ function carteFlash(ed, { principal = false } = {}) {
   return `
 <article class="flash-carte${principal ? ' flash-principal' : ''}" id="e-${escapeHtml(ed.slug || '')}">
   <h${principal ? '2' : '3'} class="flash-titre">${escapeHtml(enteteEdition(ed))}</h${principal ? '2' : '3'}>
-  <p class="flash-meta">${escapeHtml(meta)} ${mentionRelecture(ed.relu)}</p>
+  <p class="flash-meta">${escapeHtml(meta)}</p>
   ${lecteurFlash(ed, { principal })}
   ${sujetsFlash(ed)}
   ${principal ? texteFlash(ed) : ''}
@@ -4184,7 +4193,7 @@ document.addEventListener('click', function (e) {
     title: 'Le Flash Info',
     description: 'Trois éditions par jour de l’actualité israélienne, en français : '
       + '7h30, 12h30 et 19h30 sur Tandem Radio et le canal 14.',
-    canonical: '/flash/',
+    canonical: '/flash-info/',
     bodyClass: 'page-flash',
     content,
   });
