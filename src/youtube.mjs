@@ -289,11 +289,46 @@ export function declarerReprisesDuQuotidien(ids) {
 }
 export function estRepriseDuQuotidien(id) { return REPRISES.has(id); }
 
+// Le Flash Info ne paraît pas dans la liste des vidéos du site.
+//
+// Michael, 5 décembre 2026 : « je vois que le flash info apparait dans
+// "derniere publication" .. ne jamais le faire (et en plus c est en
+// short !!!) ».
+//
+// Il a sa page à lui, /flash-info/, qui porte les neuf dernières éditions
+// avec leur vidéo et leur texte. Une édition d'hier en tête du site, alors
+// que celle du matin est déjà publiée juste en dessous, donne du vieux pour
+// du neuf.
+//
+// On reconnaît le DÉBUT du titre, que flash_vers_youtube.py écrit lui-même :
+// « Flash Info de <moment> — <jour> ». Ancré au début, insensible à la casse
+// et aux espaces, indépendant de toute ponctuation — ce n'est pas la
+// comparaison de deux textes vivants qui nous avait trahis le 17 novembre,
+// c'est la reconnaissance d'une formule que nous produisons.
+// « Le » est admis en tete pour une video mise en ligne a la main ;
+// notre script, lui, ecrit toujours « Flash Info <moment> — <jour> »
+// (voir titre_de() dans flash_vers_youtube.py).
+const DEBUT_FLASH = /^\s*(?:le\s+)?flash\s+info\b/i;
+
+export function estFlashInfo(v) {
+  return Boolean(v) && DEBUT_FLASH.test(String(v.title || ''));
+}
+
 export function entreDansLeSite(v) {
   if (!v) return false;
   if (EXCLUES.has(v.id)) return false;
   if (REPRISES.has(v.id)) return false;
+  if (estFlashInfo(v)) return false;
   if (v.estRepriseCourte) return false;
+  // ATTENTION : ce test ne se declenche JAMAIS, et ce n'est pas un oubli.
+  // « estVertical » se calcule sur « v.player.embedHeight », or « player »
+  // n'est pas demande a l'API -- volontairement, depuis le 8 septembre 2026 :
+  // le demander faisait passer la construction de 90 secondes a plus de douze
+  // minutes (voir le commentaire dans fetchVideos). « Number(undefined) »
+  // vaut NaN et « NaN > NaN » est faux. On le laisse en place pour le jour ou
+  // les dimensions redeviendraient accessibles sans ce cout, mais il ne faut
+  // compter sur lui pour rien : ce sont les regles ci-dessus et ci-dessous
+  // qui ecartent reellement les formats courts.
   if (v.estVertical) return false;
   if ((v.duration || 0) > 0 && v.duration <= DUREE_MINIMALE_SITE) return false;
   return true;
