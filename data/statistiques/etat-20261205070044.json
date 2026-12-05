@@ -1,0 +1,76 @@
+{
+  "_quand": "2026-12-05T07:00:44.347Z",
+  "_pourquoi": "État initial avant le lancement de Tandem 360. Toute comparaison future part d'ici.",
+  "youtube": {
+    "chaine": {
+      "etat": "mesure",
+      "valeur": "TANDEM TV",
+      "unite": null,
+      "note": "@tandem_tv"
+    },
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 14200,
+      "unite": "abonnés",
+      "note": null
+    },
+    "vues_totales": {
+      "etat": "mesure",
+      "valeur": 2219091,
+      "unite": "vues",
+      "note": null
+    },
+    "videos_publiees": {
+      "etat": "mesure",
+      "valeur": 1215,
+      "unite": "vidéos",
+      "note": null
+    }
+  },
+  "instagram": {
+    "abonnes": {
+      "etat": "indisponible",
+      "valeur": null,
+      "pourquoi": "Error: HTTP 400 {\"error\":{\"message\":\"Error validating access token: Session has expired on Friday, 04-Dec-26 20:59:28 PST. The current time is Frid",
+      "ce_qu_il_faut": "vérifier la validité et les portées du jeton"
+    }
+  },
+  "site": {
+    "pages_vues_7j": {
+      "etat": "mesure",
+      "valeur": 854,
+      "unite": "pages vues sur 7 jours",
+      "note": null
+    },
+    "visites_7j": {
+      "etat": "mesure",
+      "valeur": 762,
+      "unite": "visites sur 7 jours",
+      "note": null
+    }
+  },
+  "newsletter": {
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 12,
+      "unite": "abonnés actifs",
+      "note": null
+    }
+  },
+  "notifications": {
+    "abonnes": {
+      "etat": "indisponible",
+      "valeur": null,
+      "pourquoi": "aucune des 3 portes n'a rendu de total — GET /apps/{id} (Key) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author | GET /apps/{id} (Basic) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author | GET /players (Key) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author | GET /players (Basic) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author | GET /api/v1/players (Key) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author | GET /api/v1/players (Basic) : Error: HTTP 401 {\"errors\": [\"Access denied.  Please include an 'Author",
+      "ce_qu_il_faut": "une clé d'organisation OneSignal (User Auth Key), distincte de la clé d'application qui sert déjà aux envois"
+    }
+  },
+  "facebook": {
+    "audience": {
+      "etat": "indisponible",
+      "valeur": null,
+      "pourquoi": "ce qui existe est un GROUPE, pas une Page : un groupe n'a ni statistiques de Page ni publication automatique par l'API",
+      "ce_qu_il_faut": "créer la Page officielle Tandem TV"
+    }
+  }
+}
