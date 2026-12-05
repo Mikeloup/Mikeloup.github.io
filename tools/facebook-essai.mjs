@@ -84,7 +84,30 @@ if (deja === true) {
   console.log(`Doublon : INDETERMINE — je n'ai pas pu relire la Page${lues.ok ? '' : ` (${lues.erreur})`}.`);
 }
 
-// --- 4. CE QUI SERAIT PUBLIE --------------------------------------------------
+// --- 4. LE DESCRIPTIF YOUTUBE, BRUT ET COUPE ---------------------------------
+// ON MONTRE LES DEUX. Un texte tronque sans qu'on voie l'original ni la
+// raison de la coupe, c'est une decision prise a votre place.
+const brut = String(video.description || '');
+const coupe = fb.extraitDescriptif(brut, {
+  max: Number(config.facebook?.descriptifMax) > 0 ? Number(config.facebook.descriptifMax) : 600,
+});
+console.log('');
+console.log(`Descriptif YouTube : ${brut.length} caractere(s), `
+  + `${brut ? brut.split('\n').length : 0} ligne(s)`);
+if (brut) {
+  console.log('   --- tel qu\'il est sur YouTube, 12 premieres lignes ---');
+  for (const l of brut.split('\n').slice(0, 12)) console.log(`   | ${l.slice(0, 110)}`);
+  const reste = brut.split('\n').length - 12;
+  if (reste > 0) console.log(`   | ... (${reste} ligne(s) de plus)`);
+}
+console.log(`   --- ce qui sera repris : ${coupe.raison} ---`);
+if (coupe.texte) {
+  for (const l of coupe.texte.split('\n')) console.log(`   > ${l}`);
+} else {
+  console.log('   > (rien — la publication n\'en portera pas)');
+}
+
+// --- 5. CE QUI SERAIT PUBLIE --------------------------------------------------
 const message = fb.legende(video, { config });
 const lien = fb.lienDe(video);
 
@@ -103,7 +126,7 @@ if (!publier) {
   process.exit(0);
 }
 
-// --- 5. PUBLICATION REELLE ----------------------------------------------------
+// --- 6. PUBLICATION REELLE ----------------------------------------------------
 if (deja === true && !forcer) {
   console.error('ARRET : déjà publiée. Relancer avec FORCER=oui pour passer outre.');
   process.exit(1);

@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import * as fb from '../src/facebook.mjs';
 
 let n = 0;
+let rates = 0;
 const vrai = global.fetch;
 function epreuve(nom, f) {
   n += 1;
   return f().then(
     () => console.log(`  ok   ${nom}`),
-    (e) => { console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1; },
+    (e) => { rates += 1; console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1; },
   );
 }
 function faussefetch(reponse) {
@@ -25,8 +26,17 @@ function faussefetch(reponse) {
   };
 }
 
-const config = { siteName: 'Tandem TV', tv: { channelNumber: '14' } };
-const video = { id: 'abc12345678', title: 'Arrow 4 : ce que change l\'interception' };
+const config = { siteName: 'Tandem TV', siteUrl: 'https://www.tandemtv.net', tv: { channelNumber: '14' } };
+// AUCUN FAUX VRAISEMBLABLE. Le 5 décembre, j'ai fabriqué un descriptif
+// plausible — « Un entretien mené par Michael Wolf » — et je l'ai montré dans
+// une sortie qui ressemblait à un vrai aperçu de la chaîne. Michael l'a lu
+// comme du vrai. Il n'existait pas.
+//
+// REGLE : un jeu d'épreuve doit être IMPOSSIBLE A CONFONDRE avec du réel.
+// Pas de nom de personne, pas de sujet d'actualité, pas de phrase qui
+// pourrait sortir d'une vraie vidéo. Si quelqu'un voit ces chaînes dans une
+// sortie, il doit comprendre en une seconde qu'elles sont fabriquées.
+const video = { id: 'EPREUVE0001', title: 'TITRE D\'EPREUVE — NE PAS PUBLIER' };
 
 await epreuve('la légende porte le titre', async () => {
   assert.ok(fb.legende(video, { config }).includes(video.title));
@@ -38,31 +48,112 @@ await epreuve('la légende porte le nom du site et le canal', async () => {
 });
 await epreuve('L\'EMPREINTE EST LA DERNIERE LIGNE', async () => {
   const lignes = fb.legende(video, { config }).trim().split('\n');
-  assert.equal(lignes[lignes.length - 1], 'youtu.be/abc12345678');
+  assert.equal(lignes[lignes.length - 1], 'youtu.be/EPREUVE0001');
 });
 await epreuve('sans identifiant, pas d\'empreinte inventée', async () => {
-  const t = fb.legende({ title: 'Sans numéro' }, { config });
+  const t = fb.legende({ title: 'SANS NUMERO D\'EPREUVE' }, { config });
   assert.ok(!t.includes('youtu.be'));
 });
 await epreuve('un modèle maison est respecté', async () => {
   const c = { ...config, facebook: { captionTemplate: 'DIRECT : {titre}' } };
-  assert.ok(fb.legende(video, { config: c }).startsWith('DIRECT : Arrow 4'));
+  assert.ok(fb.legende(video, { config: c }).startsWith('DIRECT : TITRE D\'EPREUVE'));
 });
 await epreuve('la rubrique absente ne laisse pas de tiret orphelin', async () => {
   const c = { ...config, facebook: { captionTemplate: '{emission} — {titre}' } };
   assert.equal(fb.legende(video, { config: c }).split('\n')[0], video.title);
 });
+await epreuve('ON NE DIT PAS « A REVOIR » : la video peut n\'avoir jamais passe', async () => {
+  const t = fb.legende(video, { config });
+  assert.ok(t.includes('À voir'), 'la formule doit etre « A voir »');
+  assert.ok(!t.includes('À revoir'), '« A revoir » promet un passe qui peut ne pas exister');
+});
+await epreuve('l\'adresse du site est ecrite, et lisible', async () => {
+  assert.ok(fb.legende(video, { config }).includes('tandemtv.net'));
+  assert.ok(!fb.legende(video, { config }).includes('https://'));
+  assert.ok(!fb.legende(video, { config }).includes('www.'));
+});
+await epreuve('l\'adresse vient de la configuration, pas du code', async () => {
+  const c = { ...config, siteUrl: 'https://exemple.org/' };
+  assert.ok(fb.legende(video, { config: c }).includes('exemple.org'));
+  assert.ok(!fb.legende(video, { config: c }).includes('tandemtv'));
+});
+await epreuve('sans siteUrl, on retombe sur une adresse plausible', async () => {
+  assert.equal(fb.adresseLisible({}), 'tandemtv.net');
+  assert.equal(fb.adresseLisible({ siteUrl: 'http://www.x.fr/' }), 'x.fr');
+});
+// --- le descriptif YouTube ---------------------------------------------------
+await epreuve('le descriptif est repris quand il est propre', async () => {
+  const r = fb.extraitDescriptif('LIGNE D\'EPREUVE UNE.\n\nLIGNE D\'EPREUVE DEUX.');
+  assert.equal(r.texte, 'LIGNE D\'EPREUVE UNE.\n\nLIGNE D\'EPREUVE DEUX.');
+});
+await epreuve('ON S\'ARRETE AU BLOC DE SERVICE', async () => {
+  const r = fb.extraitDescriptif('LIGNE D\'EPREUVE.\nAbonnez-vous !\nhttps://exemple.invalid');
+  assert.equal(r.texte, 'LIGNE D\'EPREUVE.');
+  assert.match(r.raison, /appel au public/);
+});
+await epreuve('une adresse seule arrete la reprise', async () => {
+  assert.equal(fb.extraitDescriptif('LIGNE D\'EPREUVE.\nhttps://exemple.invalid').texte, 'LIGNE D\'EPREUVE.');
+});
+await epreuve('les mots-dieses arretent la reprise', async () => {
+  assert.equal(fb.extraitDescriptif('LIGNE D\'EPREUVE.\n#mot1 #mot2').texte, 'LIGNE D\'EPREUVE.');
+});
+await epreuve('une ligne de separation arrete la reprise', async () => {
+  assert.equal(fb.extraitDescriptif('LIGNE D\'EPREUVE.\n------\nSUITE D\'EPREUVE').texte, 'LIGNE D\'EPREUVE.');
+});
+await epreuve('UN DESCRIPTIF VIDE REND UNE CHAINE VIDE, jamais null', async () => {
+  assert.equal(fb.extraitDescriptif('').texte, '');
+  assert.equal(fb.extraitDescriptif(null).texte, '');
+  assert.equal(fb.extraitDescriptif(undefined).texte, '');
+});
+await epreuve('un descriptif qui n\'est QUE du service rend vide', async () => {
+  assert.equal(fb.extraitDescriptif('https://exemple.invalid\n#mot').texte, '');
+});
+await epreuve('on ne coupe jamais au milieu d\'un mot', async () => {
+  const r = fb.extraitDescriptif('mot '.repeat(400), { max: 100 });
+  assert.ok(r.texte.length <= 101, 'longueur tenue');
+  assert.ok(!/mo…$/.test(r.texte), 'pas de coupe en plein mot');
+});
+await epreuve('une fin de phrase est preferee a une coupe seche', async () => {
+  const r = fb.extraitDescriptif('EPREUVE UNE. EPREUVE DEUX. ' + 'x'.repeat(300), { max: 60 });
+  assert.ok(r.texte.endsWith('.'), `fini par un point : ${JSON.stringify(r.texte)}`);
+});
+await epreuve('une premiere phrase minuscule NE MANGE PAS tout le budget', async () => {
+  const r = fb.extraitDescriptif('BREF. ' + 'mot '.repeat(200), { max: 200 });
+  assert.ok(r.texte.length > 100, `on garde de la matiere : ${r.texte.length} caracteres`);
+});
+await epreuve('la raison de la coupe est toujours dite', async () => {
+  for (const d of ['', 'a', 'a\n#b', 'a '.repeat(500)]) {
+    assert.ok(fb.extraitDescriptif(d).raison.length > 0);
+  }
+});
+await epreuve('LE DESCRIPTIF ENTRE DANS LA LEGENDE', async () => {
+  const t = fb.legende({ ...video, description: 'DESCRIPTIF D\'EPREUVE.' }, { config });
+  assert.ok(t.includes('DESCRIPTIF D\'EPREUVE.'));
+});
+await epreuve('SANS DESCRIPTIF, PAS DE TROU dans la legende', async () => {
+  const t = fb.legende({ ...video, description: '' }, { config });
+  assert.ok(!/\n\n\n/.test(t), 'pas de ligne vide en trop');
+  const lignes = t.split('\n');
+  assert.equal(lignes[0], video.title);
+  assert.ok(lignes[2].startsWith('À voir'));
+});
+await epreuve('le plafond du descriptif est reglable par la configuration', async () => {
+  const c = { ...config, facebook: { descriptifMax: 20 } };
+  const t = fb.legende({ ...video, description: 'mot '.repeat(50) }, { config: c });
+  assert.ok(t.length < 400, 'le plafond est respecte');
+});
+
 await epreuve('le lien est l\'adresse YouTube complète', async () => {
-  assert.equal(fb.lienDe(video), 'https://www.youtube.com/watch?v=abc12345678');
+  assert.equal(fb.lienDe(video), 'https://www.youtube.com/watch?v=EPREUVE0001');
   assert.equal(fb.lienDe({}), '');
 });
 
 // --- dejaPublie : TROIS ETATS, pas deux -------------------------------------
 await epreuve('déjà publié : reconnu par l\'empreinte', async () => {
-  assert.equal(fb.dejaPublie([{ message: 'bla\n\nyoutu.be/abc12345678' }], video), true);
+  assert.equal(fb.dejaPublie([{ message: 'MESSAGE D\'EPREUVE\n\nyoutu.be/EPREUVE0001' }], video), true);
 });
 await epreuve('pas publié : rendu false', async () => {
-  assert.equal(fb.dejaPublie([{ message: 'autre chose' }], video), false);
+  assert.equal(fb.dejaPublie([{ message: 'AUTRE MESSAGE D\'EPREUVE' }], video), false);
 });
 await epreuve('LISTE ILLISIBLE : rendu null, PAS false', async () => {
   assert.equal(fb.dejaPublie(null, video), null);
@@ -77,10 +168,10 @@ await epreuve('un titre identique ne suffit PAS à conclure', async () => {
 
 // --- les appels réseau ------------------------------------------------------
 await epreuve('identite : la Page est rendue', async () => {
-  faussefetch({ corps: JSON.stringify({ id: '15235', name: 'Tandem TV', is_published: true }) });
+  faussefetch({ corps: JSON.stringify({ id: '15235', name: 'PAGE D\'EPREUVE', is_published: true }) });
   const r = await fb.identite({ token: 'T', pageId: '15235' });
   assert.equal(r.ok, true);
-  assert.equal(r.page.name, 'Tandem TV');
+  assert.equal(r.page.name, 'PAGE D\'EPREUVE');
 });
 await epreuve('identite : jeton absent, refus net', async () => {
   const r = await fb.identite({ pageId: '15235' });
@@ -107,18 +198,18 @@ await epreuve('une réponse illisible est signalée, pas avalée', async () => {
   assert.match(r.erreur, /illisible/);
 });
 await epreuve('recentes rend la liste', async () => {
-  faussefetch({ corps: JSON.stringify({ data: [{ id: '1_2', message: 'youtu.be/abc12345678' }] }) });
+  faussefetch({ corps: JSON.stringify({ data: [{ id: '1_2', message: 'youtu.be/EPREUVE0001' }] }) });
   const r = await fb.recentes({ token: 'T', pageId: '1' });
   assert.equal(r.ok, true);
   assert.equal(r.publications.length, 1);
 });
 await epreuve('publierLien envoie bien message ET lien', async () => {
   faussefetch({ corps: JSON.stringify({ id: '15235_999' }) });
-  const r = await fb.publierLien({ token: 'T', pageId: '15235', message: 'bonjour', link: 'https://x' });
+  const r = await fb.publierLien({ token: 'T', pageId: '15235', message: 'MESSAGE D\'EPREUVE', link: 'https://x' });
   assert.equal(r.ok, true);
   assert.equal(r.id, '15235_999');
   const envoye = faussefetch.dernier.options.body;
-  assert.ok(envoye.includes('message=bonjour'));
+  assert.ok(envoye.includes('MESSAGE'));
   assert.ok(envoye.includes('link=https%3A%2F%2Fx'));
   assert.equal(faussefetch.dernier.options.method, 'POST');
 });
@@ -149,4 +240,14 @@ await epreuve('relire rend la publication', async () => {
 });
 
 global.fetch = vrai;
-console.log(`\n  ${n} épreuve(s).`);
+
+// LE COMPTE DES RATEES EST SUR LA DERNIERE LIGNE, TOUJOURS.
+// Le 5 décembre, une épreuve fausse est passée inaperçue parce que je
+// regardais la fin de la sortie au lieu de la lire. « 41 épreuve(s) » ne
+// disait rien du nombre de réussites. Désormais la dernière ligne porte les
+// deux chiffres, et le mot ECHEC quand il y a lieu.
+if (rates > 0) {
+  console.log(`\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
+} else {
+  console.log(`\n  ${n} épreuve(s), 0 ratée(s).`);
+}
