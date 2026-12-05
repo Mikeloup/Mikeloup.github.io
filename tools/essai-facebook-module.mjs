@@ -239,6 +239,139 @@ await epreuve('relire rend la publication', async () => {
   assert.match(r.publication.permalink_url, /facebook\.com/);
 });
 
+// =============================================================================
+// LE FLASH INFO
+// =============================================================================
+const edition = {
+  slug: '2026-12-05-soir',
+  relu: true,
+  titres: ['TITRE D\'EPREUVE UN', 'TITRE D\'EPREUVE DEUX'],
+  videos: { '16x9': 'https://exemple.invalid/flash/EPREUVE-16x9.mp4' },
+};
+
+await epreuve('le slug est lu, moment compris', async () => {
+  const lu = fb.lireSlug('2026-12-05-soir');
+  assert.equal(lu.moment, 'soir');
+  assert.equal(lu.jour, 5);
+});
+await epreuve('UN SLUG ILLISIBLE REND null, pas une date inventee', async () => {
+  for (const s of ['', null, 'nimporte', '2026-13-45-soir', '2026-12-05-nuit']) {
+    assert.equal(fb.lireSlug(s), null, `${s} doit rendre null`);
+  }
+});
+await epreuve('le titre porte le moment et la date en francais', async () => {
+  assert.equal(fb.titreFlash(edition), 'Flash Info du soir — samedi 5 décembre 2026');
+});
+await epreuve('« 1er » et non « 1 » le premier du mois', async () => {
+  assert.match(fb.titreFlash({ slug: '2026-12-01-matin' }), /mardi 1er décembre/);
+});
+await epreuve('les trois moments ont leur libelle', async () => {
+  assert.match(fb.titreFlash({ slug: '2026-12-05-matin' }), /du matin/);
+  assert.match(fb.titreFlash({ slug: '2026-12-05-midi' }), /de midi/);
+  assert.match(fb.titreFlash({ slug: '2026-12-05-soir' }), /du soir/);
+});
+await epreuve('un slug casse ne fabrique pas de fausse date', async () => {
+  assert.equal(fb.titreFlash({ slug: 'casse' }), 'Flash Info — Tandem TV');
+});
+await epreuve('L\'EMPREINTE DU FLASH EST LA PREMIERE LIGNE, avec l\'annee', async () => {
+  const l = fb.legendeFlash(edition, { config }).split('\n');
+  assert.equal(l[0], 'Flash Info du soir — samedi 5 décembre 2026');
+  assert.match(l[0], /2026/, 'l\'annee rend la ligne unique');
+});
+await epreuve('les titres deviennent un sommaire a puces', async () => {
+  const t = fb.legendeFlash(edition, { config });
+  assert.ok(t.includes('Au sommaire :'));
+  assert.ok(t.includes('• TITRE D\'EPREUVE UN'));
+});
+await epreuve('SANS TITRES, PAS DE SOMMAIRE VIDE', async () => {
+  const t = fb.legendeFlash({ ...edition, titres: [] }, { config });
+  assert.ok(!t.includes('Au sommaire'));
+  assert.ok(!/\n\n\n/.test(t));
+});
+await epreuve('l\'adresse de la page des editions est dans le texte', async () => {
+  assert.ok(fb.legendeFlash(edition, { config }).includes('tandemtv.net/flash-info/'));
+});
+await epreuve('la video 16/9 est trouvee, et son absence rend \'\'', async () => {
+  assert.match(fb.videoDe(edition), /EPREUVE-16x9\.mp4$/);
+  assert.equal(fb.videoDe({ videos: {} }), '');
+  assert.equal(fb.videoDe({}), '');
+});
+await epreuve('flashDejaPublie : reconnu par le titre', async () => {
+  const pubs = [{ description: 'Flash Info du soir — samedi 5 décembre 2026\nbla' }];
+  assert.equal(fb.flashDejaPublie(pubs, edition), true);
+});
+await epreuve('flashDejaPublie : une autre edition ne compte pas', async () => {
+  const pubs = [{ description: 'Flash Info du matin — samedi 5 décembre 2026' }];
+  assert.equal(fb.flashDejaPublie(pubs, edition), false);
+});
+await epreuve('flashDejaPublie : LISTE ILLISIBLE -> null', async () => {
+  assert.equal(fb.flashDejaPublie(null, edition), null);
+  assert.equal(fb.flashDejaPublie([], { slug: 'casse' }), null);
+});
+
+// --- le fichier est-il vraiment servi ? --------------------------------------
+await epreuve('une video servie est acceptee', async () => {
+  global.fetch = async () => ({ ok: true, status: 200,
+    headers: { get: (k) => ({ 'content-type': 'video/mp4', 'content-length': '9000000' })[k.toLowerCase()] } });
+  const r = await fb.verifierAdresse('https://exemple.invalid/x.mp4');
+  assert.equal(r.ok, true);
+  assert.equal(r.taille, 9000000);
+});
+await epreuve('UN 404 N\'EST PAS UN REFUS DE META', async () => {
+  global.fetch = async () => ({ ok: false, status: 404, headers: { get: () => null } });
+  const r = await fb.verifierAdresse('https://exemple.invalid/x.mp4');
+  assert.equal(r.ok, false);
+  assert.match(r.erreur, /HTTP 404/);
+});
+await epreuve('une page HTML servie a la place d\'une video est refusee', async () => {
+  global.fetch = async () => ({ ok: true, status: 200,
+    headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'text/html' : null) } });
+  const r = await fb.verifierAdresse('https://exemple.invalid/x.mp4');
+  assert.equal(r.ok, false);
+  assert.match(r.erreur, /pas une video/);
+});
+await epreuve('une adresse vide est refusee sans appel reseau', async () => {
+  let appele = false;
+  global.fetch = async () => { appele = true; };
+  const r = await fb.verifierAdresse('');
+  assert.equal(r.ok, false);
+  assert.equal(appele, false);
+});
+
+// --- la publication video ----------------------------------------------------
+await epreuve('publierVideo envoie file_url, title et description', async () => {
+  faussefetch({ corps: JSON.stringify({ id: 'VIDEO_1' }) });
+  const r = await fb.publierVideo({ token: 'T', pageId: '1', fileUrl: 'https://exemple.invalid/x.mp4',
+    title: 'TITRE D\'EPREUVE', description: 'TEXTE D\'EPREUVE' });
+  assert.equal(r.ok, true);
+  assert.equal(r.id, 'VIDEO_1');
+  const envoye = faussefetch.dernier.options.body;
+  assert.ok(envoye.includes('file_url=https'));
+  assert.ok(envoye.includes('title='));
+  assert.ok(envoye.includes('description='));
+  assert.ok(faussefetch.dernier.url.endsWith('/1/videos'));
+});
+await epreuve('une adresse non publique est refusee AVANT tout envoi', async () => {
+  let appele = false;
+  global.fetch = async () => { appele = true; };
+  const r = await fb.publierVideo({ token: 'T', pageId: '1', fileUrl: '/chemin/local.mp4' });
+  assert.equal(r.ok, false);
+  assert.equal(appele, false);
+});
+await epreuve('LE REFUS DE META EST RAPPORTE TEL QUEL', async () => {
+  faussefetch({ corps: JSON.stringify({ error: { message: '(#200) Permissions error', code: 200 } }) });
+  const r = await fb.publierVideo({ token: 'T', pageId: '1', fileUrl: 'https://exemple.invalid/x.mp4' });
+  assert.equal(r.ok, false);
+  assert.match(r.erreur, /Permissions error/);
+  assert.equal(r.code, 200);
+});
+await epreuve('relireVideo rend la video', async () => {
+  faussefetch({ corps: JSON.stringify({ id: 'VIDEO_1', permalink_url: '/x' }) });
+  const r = await fb.relireVideo({ token: 'T', videoId: 'VIDEO_1' });
+  assert.equal(r.ok, true);
+  assert.equal(r.video.id, 'VIDEO_1');
+});
+
 global.fetch = vrai;
 
 // LE COMPTE DES RATEES EST SUR LA DERNIERE LIGNE, TOUJOURS.

@@ -250,3 +250,183 @@ export async function relire({ token, postId }) {
   const r = await appel(url);
   return r.ok ? { ok: true, publication: r.data } : r;
 }
+
+// =============================================================================
+// LE FLASH INFO
+//
+// C'est pour lui que la Page existe — Michael, le 5 décembre : « cette page a
+// ete creee pour les flashs infos sur facebook faut pas oublier ».
+//
+// Une édition est décrite par `data/flash/<slug>.json`, écrit par
+// flash_vers_le_site.py : slug, titres, videos{16x9}, relu, duree_s.
+//
+// ON NE FILTRE PAS SUR `relu`. Ce champ a TROIS états — true, false, null —
+// et Michael a tranché le 3 décembre : on publie même les éditions non
+// relues, puisqu'elles sont passées à l'antenne. Le site reflète la réalité,
+// la Page aussi.
+// =============================================================================
+
+const MOMENTS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
+
+/** « 2026-12-05-soir » -> { date: Date, moment: 'soir' }. Rend null si illisible. */
+export function lireSlug(slug) {
+  const m = String(slug || '').match(/^(\d{4})-(\d{2})-(\d{2})-(matin|midi|soir)$/);
+  if (!m) return null;
+  const [, a, mo, j, moment] = m;
+  const annee = Number(a); const mois = Number(mo); const jour = Number(j);
+  const date = new Date(Date.UTC(annee, mois - 1, jour));
+  if (Number.isNaN(date.getTime())) return null;
+
+  // UNE DATE QUI DEBORDE N'EST PAS UNE ERREUR POUR JAVASCRIPT : « 2026-13-45 »
+  // devient tranquillement le 14 février 2027. L'épreuve l'a montré. On exige
+  // donc que la date RELUE soit celle qu'on a écrite — sinon on a inventé.
+  if (date.getUTCFullYear() !== annee || date.getUTCMonth() + 1 !== mois
+      || date.getUTCDate() !== jour) {
+    return null;
+  }
+  return { date, moment, jour };
+}
+
+/**
+ * « samedi 5 décembre 2026 ». Avec « 1er » quand c'est le premier du mois :
+ * le français ne dit pas « 1 décembre », et une date mal écrite se remarque
+ * plus qu'une date bien écrite.
+ */
+export function dateEnFrancais(date, jour) {
+  const f = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  const texte = f.format(date);
+  return jour === 1 ? texte.replace(/\b1\b/, '1er') : texte;
+}
+
+/** Le titre d'une édition, celui de la vidéo comme de la première ligne. */
+export function titreFlash(edition) {
+  const lu = lireSlug(edition?.slug);
+  if (!lu) return 'Flash Info — Tandem TV';
+  return `Flash Info ${MOMENTS[lu.moment]} — ${dateEnFrancais(lu.date, lu.jour)}`;
+}
+
+/**
+ * Le texte d'une publication du Flash.
+ *
+ * LA PREMIERE LIGNE EST L'EMPREINTE. Elle porte le jour ET l'année, donc elle
+ * est unique ; et elle est FABRIQUEE, jamais saisie à la main — ce qui lui
+ * évite le sort du titre de Paul Amar, retouché le 17 novembre et qui avait
+ * fait repartir la même vidéo une quatrième fois.
+ */
+export function legendeFlash(edition, { config = {} } = {}) {
+  const titre = titreFlash(edition);
+  const titres = Array.isArray(edition?.titres) ? edition.titres.filter(Boolean) : [];
+  const morceaux = [titre];
+  if (titres.length) {
+    morceaux.push(`Au sommaire :\n${titres.map((s) => `• ${s}`).join('\n')}`);
+  }
+  const tv = config.tv || {};
+  morceaux.push(`${config.siteName || 'Tandem TV'} — canal ${tv.channelNumber || '14'} `
+    + 'du bouquet Annatel TV');
+  morceaux.push(`Toutes les éditions : ${adresseLisible(config)}/flash-info/`);
+  return morceaux.join('\n\n');
+}
+
+/** L'adresse de la vidéo 16/9 d'une édition, ou '' si elle manque. */
+export function videoDe(edition) {
+  const v = edition?.videos || {};
+  return String(v['16x9'] || '').trim();
+}
+
+/**
+ * Cette édition est-elle déjà sur la Page ?
+ *
+ * Même doctrine que pour les vidéos : TROIS états. `null` quand on n'a pas pu
+ * regarder — une liste illisible ne prouve aucune absence.
+ */
+export function flashDejaPublie(publications, edition) {
+  if (!Array.isArray(publications)) return null;
+  // UN SLUG ILLISIBLE DONNE UN TITRE GENERIQUE, et chercher un titre
+  // generique dans les publications repondrait n'importe quoi. On ne tranche
+  // pas : on rend null.
+  if (!lireSlug(edition?.slug)) return null;
+  const titre = titreFlash(edition);
+  if (!titre) return null;
+  return publications.some((p) => {
+    const texte = String(p?.message || p?.description || '');
+    return texte.includes(titre);
+  });
+}
+
+/** Les dernières vidéos de la Page — l'équivalent de `recentes` pour /videos. */
+export async function videosRecentes({ token, pageId, limite = 25 } = {}) {
+  const url = `${API}/${encodeURIComponent(pageId)}/videos`
+    + `?fields=id,title,description,created_time,permalink_url&limit=${Number(limite) || 25}`
+    + `&access_token=${encodeURIComponent(token)}`;
+  const r = await appel(url);
+  if (!r.ok) return r;
+  return { ok: true, publications: Array.isArray(r.data.data) ? r.data.data : [] };
+}
+
+/**
+ * Le fichier est-il vraiment servi, et est-ce bien une video ?
+ *
+ * ON NE DEMANDE PAS A META D'ALLER CHERCHER UN FICHIER QU'ON N'A PAS
+ * VERIFIE. Sans ce controle, un depot rate se presenterait comme un refus de
+ * Meta, et on chercherait la cause du mauvais cote -- la faute exacte du
+ * 403 de Cloudflare, ce matin, sur les audios du podcast.
+ */
+export async function verifierAdresse(url) {
+  if (!url || !/^https?:\/\//i.test(String(url))) {
+    return { ok: false, erreur: 'adresse absente ou non publique' };
+  }
+  let r;
+  try {
+    r = await fetch(String(url), { method: 'HEAD', redirect: 'follow' });
+  } catch (e) {
+    return { ok: false, erreur: `fichier injoignable : ${e.message}` };
+  }
+  const type = r.headers.get('content-type') || '';
+  const taille = Number(r.headers.get('content-length') || 0);
+  if (!r.ok) return { ok: false, erreur: `le serveur rend HTTP ${r.status}`, http: r.status };
+  if (!/^video\//i.test(type)) {
+    return { ok: false, erreur: `ce n'est pas une video : content-type « ${type || 'absent'} »`, type, taille };
+  }
+  return { ok: true, http: r.status, type, taille };
+}
+
+/**
+ * Publie une VIDEO NATIVE a partir d'une adresse publique.
+ *
+ * Meta va chercher le fichier lui-meme : rien ne transite par la machine qui
+ * lance cette commande. L'autorisation `publish_video` n'etait PAS proposee
+ * par le cas d'utilisation « Tout gerer sur votre Page » — on saura par la
+ * reponse de Meta, et on la rapportera telle quelle, si `pages_manage_posts`
+ * suffit.
+ */
+export async function publierVideo({ token, pageId, fileUrl, title, description }) {
+  if (!token) return { ok: false, erreur: 'jeton absent' };
+  if (!pageId) return { ok: false, erreur: 'identifiant de Page absent' };
+  if (!fileUrl || !/^https?:\/\//i.test(String(fileUrl))) {
+    return { ok: false, erreur: 'adresse de video absente ou non publique' };
+  }
+  const corps = new URLSearchParams({ file_url: String(fileUrl) });
+  if (title) corps.set('title', String(title));
+  if (description) corps.set('description', String(description));
+  corps.set('access_token', String(token));
+
+  const r = await appel(`${API}/${encodeURIComponent(pageId)}/videos`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: corps.toString(),
+  });
+  if (!r.ok) return r;
+  const id = r.data?.id;
+  return id ? { ok: true, id } : { ok: false, erreur: 'Meta n\'a rendu aucun identifiant' };
+}
+
+/** Relit une video par son identifiant. */
+export async function relireVideo({ token, videoId }) {
+  const url = `${API}/${encodeURIComponent(videoId)}`
+    + `?fields=id,title,description,created_time,permalink_url,status`
+    + `&access_token=${encodeURIComponent(token)}`;
+  const r = await appel(url);
+  return r.ok ? { ok: true, video: r.data } : r;
+}

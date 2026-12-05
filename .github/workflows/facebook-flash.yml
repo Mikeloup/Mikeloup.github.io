@@ -1,0 +1,42 @@
+name: Flash Info sur Facebook
+
+# AUCUNE HORLOGE. Cette chaine ne part que si on la lance, et son mode par
+# defaut ne fait que montrer. « publier: oui » est le seul chemin vers une
+# publication reelle.
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Edition (ex. 2026-12-05-soir ; vide = la plus recente)"
+        required: false
+        default: ""
+      publier:
+        description: "Publier reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+jobs:
+  flash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves du module, avant tout
+        run: node tools/essai-facebook-module.mjs
+
+      - name: Flash
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          EDITION: ${{ inputs.edition }}
+          PUBLIER: ${{ inputs.publier }}
+        run: node tools/facebook-flash.mjs
