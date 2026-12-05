@@ -1,0 +1,44 @@
+name: Essai de publication Facebook
+
+# Rien ici ne part tout seul. Cette chaine ne se declenche qu'a la main, et
+# son mode par defaut est l'apercu : elle montre ce qui serait publie et
+# n'envoie rien. « publier: oui » est le seul chemin vers une publication
+# reelle, et il faut le choisir expressement.
+
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "Identifiant ou adresse YouTube (vide = derniere video)"
+        required: false
+        default: ""
+      publier:
+        description: "Publier reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves du module, avant tout
+        run: node tools/essai-facebook-module.mjs
+
+      - name: Essai
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          VIDEO_ID: ${{ inputs.video }}
+          PUBLIER: ${{ inputs.publier }}
+        run: node tools/facebook-essai.mjs
