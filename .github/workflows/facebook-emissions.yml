@@ -1,0 +1,67 @@
+name: Emissions longues sur Facebook
+
+# DEUX FACONS DE PARTIR, ET ELLES NE SE RESSEMBLENT PAS.
+#
+# A LA MAIN : mode apercu par defaut, et la fenetre est reglable. Une fenetre
+# large en apercu donne la LISTE DE RATTRAPAGE sans rien publier -- c'est
+# ainsi qu'on repond a FB-10 sans ecrire un outil de plus.
+#
+# TOUT SEUL : deux passages par jour, une publication au plus a chaque fois,
+# la plus ancienne des candidates d'abord. Les emissions ne paraissent pas a
+# heure fixe, d'ou deux passages ; et le garde-fou de l'empreinte fait que le
+# second ne double jamais le premier.
+#
+# 10h27 et 16h27 UTC = 12h27 et 18h27 en Israel. Des minutes decalees : a
+# l'heure pile, les executeurs de GitHub sont encombres.
+#
+# POURQUOI PAS A 20h : l'horloge du Flash tient 18h15 et 19h15 UTC. On ne met
+# pas deux chaines Facebook cote a cote.
+
+on:
+  schedule:
+    - cron: '27 10 * * *'
+    - cron: '27 16 * * *'
+  workflow_dispatch:
+    inputs:
+      fenetre:
+        description: "Fenetre, en jours (3 = l'automatique ; 60 = voir la liste de rattrapage)"
+        required: false
+        default: "3"
+      combien:
+        description: "Combien de publications au plus"
+        required: false
+        default: "1"
+      publier:
+        description: "Publier reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+jobs:
+  emissions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves du module Facebook
+        run: node tools/essai-facebook-module.mjs
+
+      - name: Les epreuves du relais
+        run: node tools/essai-facebook-emissions.mjs
+
+      - name: Relais
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          FENETRE_JOURS: ${{ github.event_name == 'schedule' && '3' || inputs.fenetre }}
+          COMBIEN: ${{ github.event_name == 'schedule' && '1' || inputs.combien }}
+          PUBLIER: ${{ github.event_name == 'schedule' && 'oui' || inputs.publier }}
+        run: node tools/facebook-emissions.mjs

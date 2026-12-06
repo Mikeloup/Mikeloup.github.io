@@ -1,0 +1,181 @@
+// Épreuves du relais des émissions longues vers Facebook (FB-08).
+//
+// AUCUN FAUX VRAISEMBLABLE (R-07). Tous les identifiants sont des
+// « EPREUVE… », tous les titres crient qu'ils sont fabriqués. Si l'un d'eux
+// apparaît dans une vraie sortie, on doit le voir en une seconde.
+import assert from 'node:assert/strict';
+import * as yt from '../src/youtube.mjs';
+import * as rel from './facebook-emissions.mjs';
+
+let n = 0;
+let rates = 0;
+function epreuve(nom, f) {
+  n += 1;
+  try { f(); console.log(`  ok   ${nom}`); } catch (e) {
+    rates += 1; console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1;
+  }
+}
+
+const MAINTENANT = new Date('2026-12-06T09:00:00Z');
+const il_y_a = (jours) => new Date(MAINTENANT.getTime() - jours * 86400000).toISOString();
+
+/** Une émission d'épreuve : publique, longue, horizontale, récente. */
+function emission(extra = {}) {
+  return {
+    id: 'EPREUVE0001',
+    title: 'TITRE D\'EPREUVE — NE PAS PUBLIER',
+    privacy: 'public',
+    duration: 1800,
+    isShort: false,
+    publishedAt: il_y_a(1),
+    ...extra,
+  };
+}
+
+yt.declarerVideosExclues({ EPREUVE0009: 'RAISON D\'EPREUVE — fiche fabriquee' });
+yt.declarerReprisesDuQuotidien(['EPREUVE0008']);
+
+console.log('\nEPREUVES DU RELAIS DES EMISSIONS VERS FACEBOOK\n');
+
+// --- l'âge ------------------------------------------------------------------
+epreuve('sans date, l\'age est INCONNU et non zero', () => {
+  assert.equal(rel.ageEnJours(null, MAINTENANT), null);
+  assert.equal(rel.ageEnJours('', MAINTENANT), null);
+});
+epreuve('une date illisible donne INCONNU, pas une date par defaut', () => {
+  assert.equal(rel.ageEnJours('pas-une-date', MAINTENANT), null);
+  assert.equal(rel.ageEnJours('2026-13-45T00:00:00Z', MAINTENANT), null);
+});
+epreuve('une date franchement future donne INCONNU', () => {
+  assert.equal(rel.ageEnJours(il_y_a(-2), MAINTENANT), null);
+});
+epreuve('une seconde d\'avance est toleree : les horloges diffrerent', () => {
+  assert.equal(rel.ageEnJours(il_y_a(-1 / 86400), MAINTENANT), 0);
+});
+epreuve('deux jours font deux jours', () => {
+  assert.equal(Math.round(rel.ageEnJours(il_y_a(2), MAINTENANT)), 2);
+});
+
+// --- ce qui ne part pas, et pourquoi ----------------------------------------
+epreuve('une emission recente, publique et longue EST candidate', () => {
+  assert.equal(rel.pourquoiPas(emission(), { maintenant: MAINTENANT }), null);
+});
+epreuve('une video privee ne part pas, et la raison le dit', () => {
+  const r = rel.pourquoiPas(emission({ privacy: 'private' }), { maintenant: MAINTENANT });
+  assert.match(r, /non publique/);
+});
+epreuve('une video « unlisted » ne part pas non plus', () => {
+  assert.ok(rel.pourquoiPas(emission({ privacy: 'unlisted' }), { maintenant: MAINTENANT }));
+});
+epreuve('une fiche sans etat de visibilite ne part pas', () => {
+  // Ne pas savoir si une video est publique n'est pas une raison de la
+  // publier. Le defaut est le silence.
+  assert.ok(rel.pourquoiPas(emission({ privacy: undefined }), { maintenant: MAINTENANT }));
+});
+epreuve('LE FLASH INFO NE PART JAMAIS EN LIEN, meme long et public (D-08)', () => {
+  const r = rel.pourquoiPas(
+    emission({ title: 'Flash Info du soir — EPREUVE', duration: 900 }),
+    { maintenant: MAINTENANT },
+  );
+  assert.match(r, /Flash Info/);
+});
+epreuve('« Le Flash Info… » est reconnu aussi', () => {
+  assert.ok(rel.pourquoiPas(emission({ title: 'Le Flash Info d\'EPREUVE' }), { maintenant: MAINTENANT }));
+});
+epreuve('une video ecartee a la main du site est ecartee de Facebook', () => {
+  const r = rel.pourquoiPas(emission({ id: 'EPREUVE0009' }), { maintenant: MAINTENANT });
+  assert.match(r, /a la main|à la main/);
+  assert.match(r, /RAISON D'EPREUVE/);
+});
+epreuve('une reprise du rendez-vous quotidien ne part pas', () => {
+  assert.ok(rel.pourquoiPas(emission({ id: 'EPREUVE0008' }), { maintenant: MAINTENANT }));
+});
+epreuve('trop courte : sous les 90 secondes du site', () => {
+  const r = rel.pourquoiPas(emission({ duration: 80 }), { maintenant: MAINTENANT });
+  assert.match(r, /trop courte/);
+});
+epreuve('un Short ne part pas', () => {
+  assert.ok(rel.pourquoiPas(emission({ duration: 45, isShort: true }), { maintenant: MAINTENANT }));
+});
+epreuve('UNE DUREE INCONNUE N\'ECARTE PAS : on ne conclut pas sur rien', () => {
+  // DUREE_MINIMALE_SITE : « une duree inconnue (0) ne fait pas sortir la
+  // video ». Le relais suit la meme regle que le site, sans la rediscuter.
+  assert.equal(rel.pourquoiPas(emission({ duration: 0 }), { maintenant: MAINTENANT }), null);
+});
+epreuve('AU-DELA DE LA FENETRE, on ne relaie pas : pas de rattrapage massif', () => {
+  const r = rel.pourquoiPas(emission({ publishedAt: il_y_a(10) }), { maintenant: MAINTENANT });
+  assert.match(r, /fenêtre|fenetre/);
+});
+epreuve('la fenetre est reglable, et une emission de 10 jours y entre si on l\'elargit', () => {
+  assert.equal(rel.pourquoiPas(emission({ publishedAt: il_y_a(10) }),
+    { maintenant: MAINTENANT, fenetre: 30 }), null);
+});
+epreuve('UNE DATE ILLISIBLE N\'EST PAS « A L\'INSTANT » : la video ne part pas', () => {
+  const r = rel.pourquoiPas(emission({ publishedAt: 'pas-une-date' }), { maintenant: MAINTENANT });
+  assert.match(r, /illisible/);
+});
+epreuve('une fiche vide ne part pas et ne fait pas tomber le tri', () => {
+  assert.ok(rel.pourquoiPas(null, { maintenant: MAINTENANT }));
+  assert.ok(rel.pourquoiPas({}, { maintenant: MAINTENANT }));
+});
+
+// --- le tri -----------------------------------------------------------------
+epreuve('les candidates sortent de la PLUS ANCIENNE a la plus recente', () => {
+  const { retenues } = rel.trier([
+    emission({ id: 'EPREUVE0003', publishedAt: il_y_a(0.5) }),
+    emission({ id: 'EPREUVE0001', publishedAt: il_y_a(2.5) }),
+    emission({ id: 'EPREUVE0002', publishedAt: il_y_a(1.5) }),
+  ], { maintenant: MAINTENANT });
+  assert.deepEqual(retenues.map((v) => v.id), ['EPREUVE0001', 'EPREUVE0002', 'EPREUVE0003']);
+});
+epreuve('chaque ecartee porte une raison nommee, jamais un refus muet', () => {
+  const { ecartees } = rel.trier([
+    emission({ id: 'EPREUVE0004', privacy: 'private' }),
+    emission({ id: 'EPREUVE0005', title: 'Flash Info d\'EPREUVE' }),
+    emission({ id: 'EPREUVE0006', publishedAt: il_y_a(40) }),
+  ], { maintenant: MAINTENANT });
+  assert.equal(ecartees.length, 3);
+  for (const e of ecartees) assert.ok(e.raison && e.raison.length > 8, 'raison trop courte');
+});
+epreuve('un tri sans video ne tombe pas', () => {
+  assert.deepEqual(rel.trier(undefined).retenues, []);
+  assert.deepEqual(rel.trier([]).ecartees, []);
+});
+
+// --- la correspondance, calculee et non stockee -----------------------------
+epreuve('l\'empreinte youtu.be trouvee sur la Page vaut DEJA PUBLIEE', () => {
+  const t = rel.correspondance(
+    [{ message: 'MESSAGE D\'EPREUVE\n\nyoutu.be/EPREUVE0001' }],
+    [emission()],
+  );
+  assert.equal(t[0].surFacebook, true);
+});
+epreuve('une Page lisible sans l\'empreinte vaut ABSENTE', () => {
+  const t = rel.correspondance([{ message: 'AUTRE MESSAGE D\'EPREUVE' }], [emission()]);
+  assert.equal(t[0].surFacebook, false);
+});
+epreuve('UNE PAGE ILLISIBLE VAUT INDETERMINE, ET NON « ABSENTE »', () => {
+  // C'est toute la difference entre trois etats et deux (R-02). « Je n'ai pas
+  // pu regarder » traduit en « elle n'y est pas » se paie en doublons publics.
+  const t = rel.correspondance(null, [emission()]);
+  assert.equal(t[0].surFacebook, null);
+});
+epreuve('la correspondance porte le titre et la date, pour etre lisible', () => {
+  const t = rel.correspondance([], [emission()]);
+  assert.equal(t[0].id, 'EPREUVE0001');
+  assert.ok(String(t[0].titre).includes('EPREUVE'));
+  assert.ok(t[0].publieLe);
+});
+
+// --- les constantes ---------------------------------------------------------
+epreuve('la fenetre par defaut est de 3 jours et on ne publie qu\'une fois', () => {
+  assert.equal(rel.FENETRE_JOURS, 3);
+  assert.equal(rel.COMBIEN_DEFAUT, 1);
+});
+epreuve('on relit assez de publications pour couvrir des mois', () => {
+  assert.ok(rel.RELUES >= 50, 'une fenetre de lecture trop courte raterait les empreintes');
+});
+
+console.log('');
+if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
+else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);
