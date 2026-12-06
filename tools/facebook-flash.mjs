@@ -47,7 +47,41 @@ try {
 }
 if (!fichiers.length) { console.error('ECHEC : aucune édition dans data/flash/.'); process.exit(1); }
 
-const nom = voulue ? `${voulue}.json` : fichiers[fichiers.length - 1];
+// CE QUE L'AUTOMATIQUE EXIGE, ET QUE LA MAIN N'EXIGEAIT PAS.
+//
+// A la main, prendre « la plus recente » est commode. En automatique c'est
+// dangereux : si l'edition du soir manque, « la plus recente » serait celle
+// de midi, et la chaine publierait le mauvais flash en croyant bien faire.
+// Un repli silencieux est un piege.
+//
+// MOMENT et JOUR fabriquent donc le slug ATTENDU, et rien d'autre ne passe.
+const moment = String(process.env.MOMENT || '').trim().toLowerCase();
+const jour = String(process.env.JOUR || '').trim();
+let exige = '';
+if (moment) {
+  if (!['matin', 'midi', 'soir'].includes(moment)) {
+    console.error(`ECHEC : MOMENT « ${moment} » inconnu.`);
+    process.exit(1);
+  }
+  // Le jour par defaut est celui d'Israel, pas celui du serveur : une chaine
+  // qui tourne a 18h15 UTC est deja le lendemain nulle part, mais autant que
+  // la date vienne du bon fuseau.
+  const d = jour || new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  exige = `${d}-${moment}`;
+}
+
+const nom = exige ? `${exige}.json` : (voulue ? `${voulue}.json` : fichiers[fichiers.length - 1]);
+if (exige && !fichiers.includes(nom)) {
+  // CE N'EST PAS UN ECHEC : l'edition n'est pas encore deposee. Le passage
+  // suivant la trouvera. On le dit clairement plutot que de publier autre
+  // chose.
+  console.log('');
+  console.log(`Edition attendue « ${exige} » : pas encore deposee.`);
+  console.log('RIEN N\'A ETE PUBLIE, et c\'est voulu. Le passage suivant reessaiera.');
+  process.exit(0);
+}
 if (!fichiers.includes(nom)) {
   console.error(`ECHEC : édition « ${voulue} » introuvable.`);
   console.error(`   Les cinq dernières : ${fichiers.slice(-5).map((f) => f.replace(/\.json$/, '')).join(', ')}`);
@@ -64,8 +98,9 @@ if (!fb.lireSlug(edition.slug)) {
 }
 
 console.log('');
-console.log(`Édition : ${edition.slug}   (${fichiers.length} connues, `
-  + `${voulue ? 'choisie' : 'la plus récente'})`);
+const pourquoi = exige ? `exigée par MOMENT=${moment}`
+  : (voulue ? 'choisie à la main' : 'la plus récente');
+console.log(`Édition : ${edition.slug}   (${fichiers.length} connues, ${pourquoi})`);
 const releve = edition.relu === true ? 'relu avant diffusion'
   : (edition.relu === false ? 'diffusé sans relecture' : 'pas encore passé à l\'antenne');
 console.log(`          ${releve} · ${edition.mots ?? '?'} mots · ${edition.duree_s ?? '?'} s`);

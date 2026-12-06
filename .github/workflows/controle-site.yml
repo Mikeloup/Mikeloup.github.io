@@ -1,0 +1,23 @@
+name: Controle du site
+
+# Ce controle ne publie RIEN. Il regarde le site public comme un visiteur.
+# Une horloge quotidienne, apres l'edition du matin, et un declenchement a
+# la main quand on veut verifier tout de suite.
+
+on:
+  schedule:
+    - cron: '41 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Les epreuves du controle
+        run: node tools/essai-controle-site.mjs
+      - name: Controle du site public
+        run: node tools/controle-site.mjs

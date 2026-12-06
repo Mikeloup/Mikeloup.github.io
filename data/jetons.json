@@ -1,0 +1,14 @@
+{
+  "_comment": "Dates de depot des jetons de longue duree. Sert a prevenir AVANT l'echeance, pas apres. A mettre a jour a chaque renouvellement. Ne contient AUCUNE valeur de jeton.",
+  "instagram": {
+    "depose_le": "2026-12-05T11:50:00Z",
+    "vie_jours": 60,
+    "_note": "Renouvele le samedi 5 decembre 2026 vers 13h50 locale, soit ~11h50 UTC, apres l'expiration du precedent qui avait vecu 59 j 23 h 58 min 41 s. L'heure vient du compte rendu du renouvellement, pas d'une estimation. Peremption attendue : ~3 fevrier 2027, 11h50 UTC.",
+    "_source": "claude/renouveler-le-jeton-instagram-le-chemin-exact.md"
+  },
+  "facebook_page": {
+    "depose_le": "2026-12-05T17:35:00Z",
+    "vie_jours": null,
+    "_note": "N'EXPIRE PAS. Mesure par debug_token : expires_at = 0. Un jeton de Page issu d'un jeton utilisateur de longue duree n'a pas de date d'expiration."
+  }
+}

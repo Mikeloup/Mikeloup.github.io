@@ -1,0 +1,24 @@
+name: Veille du jeton Instagram
+
+# Ne publie rien. Se sert du jeton pour savoir s'il vit encore, et previent
+# AVANT l'echeance plutot qu'apres.
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Les epreuves de la veille
+        run: node tools/essai-veille-jeton.mjs
+      - name: Veille
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+        run: node tools/veille-jeton-instagram.mjs

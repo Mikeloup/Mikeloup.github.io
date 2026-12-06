@@ -1,10 +1,26 @@
 name: Flash Info sur Facebook
 
-# AUCUNE HORLOGE. Cette chaine ne part que si on la lance, et son mode par
-# defaut ne fait que montrer. « publier: oui » est le seul chemin vers une
-# publication reelle.
+# DEUX FACONS DE PARTIR, ET ELLES NE SE RESSEMBLENT PAS.
+#
+# A LA MAIN : mode apercu par defaut. « publier: oui » est le seul chemin
+# vers une publication reelle, et il faut le choisir expressement.
+#
+# TOUT SEUL : une video native par jour, EDITION DU SOIR, 20h15 locale, avec
+# un second passage a 21h15. Le second ne fait rien si le premier a reussi --
+# le garde-fou du doublon relit la Page avant d'envoyer.
+#
+# POURQUOI « MOMENT: soir » ET NON « la plus recente ». A la main, prendre la
+# plus recente est commode. En automatique c'est un piege : si l'edition du
+# soir n'est pas encore deposee, « la plus recente » serait celle de midi, et
+# la chaine publierait le mauvais flash en croyant bien faire. Avec MOMENT,
+# si l'edition attendue manque, la chaine le DIT et ne publie rien.
+#
+# 18h15 et 19h15 UTC = 20h15 et 21h15 en Israel.
 
 on:
+  schedule:
+    - cron: '15 18 * * *'
+    - cron: '15 19 * * *'
   workflow_dispatch:
     inputs:
       edition:
@@ -38,5 +54,6 @@ jobs:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           EDITION: ${{ inputs.edition }}
-          PUBLIER: ${{ inputs.publier }}
+          MOMENT: ${{ github.event_name == 'schedule' && 'soir' || '' }}
+          PUBLIER: ${{ github.event_name == 'schedule' && 'oui' || inputs.publier }}
         run: node tools/facebook-flash.mjs
