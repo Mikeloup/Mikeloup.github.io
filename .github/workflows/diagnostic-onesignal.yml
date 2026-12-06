@@ -1,0 +1,28 @@
+name: Pourquoi OneSignal refuse
+
+# UN DIAGNOSTIC, PAS UN PUBLIEUR.
+#
+# Aucune horloge, aucun choix a faire : on la lance, elle regarde, elle dit.
+# L'outil qu'elle appelle ne contient aucun POST -- une epreuve le verifie en
+# relisant son propre code avant de le lancer.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves, dont celle qui interdit d'envoyer
+        run: node tools/essai-diagnostic-onesignal.mjs
+
+      - name: Diagnostic
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: node tools/diagnostic-onesignal.mjs
