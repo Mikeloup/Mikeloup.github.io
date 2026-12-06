@@ -376,6 +376,92 @@ global.fetch = vrai;
 
 // LE COMPTE DES RATEES EST SUR LA DERNIERE LIGNE, TOUJOURS.
 // Le 5 décembre, une épreuve fausse est passée inaperçue parce que je
+// --- L'ECHO DU TITRE EN TETE DU DESCRIPTIF (6 décembre) ----------------------
+//
+// Les textes ci-dessous sont fabriqués. Aucun ne doit pouvoir être pris pour
+// un vrai descriptif de la chaîne.
+
+await epreuve('le coeur du titre laisse tomber le « | nom »', async () => {
+  assert.equal(fb.coeurDuTitre('SUJET D\'EPREUVE | NOM D\'EPREUVE'), 'SUJET D\'EPREUVE');
+  assert.equal(fb.coeurDuTitre('SUJET SANS BARRE'), 'SUJET SANS BARRE');
+  assert.equal(fb.coeurDuTitre(''), '');
+});
+await epreuve('les points de suspension NE terminent PAS une phrase', async () => {
+  // « Foie haché… À table avec » : s'arrêter aux suspensions couperait la
+  // moitié d'un écho et laisserait l'autre.
+  assert.equal(fb.premierePhrase('UN D\'EPREUVE… DEUX D\'EPREUVE. TROIS.').trim(),
+    'UN D\'EPREUVE… DEUX D\'EPREUVE.');
+});
+await epreuve('la phrase emporte son guillemet fermant', async () => {
+  assert.equal(fb.premierePhrase('« CITATION D\'EPREUVE. » SUITE D\'EPREUVE.').trim(),
+    '« CITATION D\'EPREUVE. »');
+});
+await epreuve('UN DESCRIPTIF QUI EST LE TITRE EST COUPE', async () => {
+  const r = fb.sansEchoDuTitre('SUJET D\'EPREUVE NUMERO UN | NOM',
+    'Sujet d\'epreuve numero un. SUITE QUI APPORTE AUTRE CHOSE.');
+  assert.equal(r.coupe, true);
+  assert.equal(r.texte, 'SUITE QUI APPORTE AUTRE CHOSE.');
+});
+await epreuve('l\'accent et la ponctuation ne font pas rater l\'echo', async () => {
+  const r = fb.sansEchoDuTitre('ÉPREUVE : SUJET ACCENTUÉ, AVEC VIRGULE',
+    'Epreuve - sujet accentue avec virgule ! RESTE D\'EPREUVE.');
+  assert.equal(r.coupe, true);
+});
+await epreuve('UNE PHRASE QUI REPREND QUATRE MOTS ET AJOUTE N\'EST PAS COUPEE', async () => {
+  // Répéter n'est pas redire. C'est le cas majoritaire du 6 décembre : huit
+  // descriptifs sur onze commençaient par un écho, et seuls trois
+  // n'ajoutaient rien. Couper les cinq autres aurait perdu du texte.
+  const r = fb.sansEchoDuTitre('SUJET D\'EPREUVE : POURQUOI EN PARLE-T-ON ? | NOM',
+    'Sujet d\'epreuve reste un fait d\'epreuve peu connu de tous. SUITE.');
+  assert.equal(r.coupe, false);
+});
+await epreuve('une premiere phrase sans rapport est gardee', async () => {
+  const r = fb.sansEchoDuTitre('SUJET D\'EPREUVE | NOM',
+    '« CITATION D\'EPREUVE SANS AUCUN RAPPORT. » SUITE D\'EPREUVE.');
+  assert.equal(r.coupe, false);
+});
+await epreuve('UN ECHO QUI EST TOUT LE TEXTE N\'EST PAS COUPE', async () => {
+  // Mieux vaut une redite qu'une publication sans descriptif.
+  const r = fb.sansEchoDuTitre('SUJET D\'EPREUVE NUMERO UN | NOM', 'Sujet d\'epreuve numero un.');
+  assert.equal(r.coupe, false);
+  assert.equal(r.texte, 'Sujet d\'epreuve numero un.');
+});
+await epreuve('une phrase trop courte n\'est jamais coupee', async () => {
+  const r = fb.sansEchoDuTitre('OUI', 'Oui. RESTE D\'EPREUVE.');
+  assert.equal(r.coupe, false);
+});
+await epreuve('sans titre ou sans descriptif, on ne touche a rien', async () => {
+  assert.equal(fb.sansEchoDuTitre('', 'TEXTE D\'EPREUVE.').coupe, false);
+  assert.equal(fb.sansEchoDuTitre('TITRE D\'EPREUVE', '').coupe, false);
+  assert.equal(fb.sansEchoDuTitre(undefined, undefined).texte, '');
+});
+await epreuve('la coupe RETIENT ce qu\'elle a retire, pour qu\'on puisse le montrer', async () => {
+  const r = fb.sansEchoDuTitre('SUJET D\'EPREUVE NUMERO UN | NOM',
+    'Sujet d\'epreuve numero un. RESTE D\'EPREUVE.');
+  assert.equal(r.phrase, 'Sujet d\'epreuve numero un.');
+});
+await epreuve('LA LEGENDE APPLIQUE LA COUPE', async () => {
+  const v = {
+    id: 'EPREUVE0001',
+    title: 'SUJET D\'EPREUVE NUMERO UN | NOM D\'EPREUVE',
+    description: 'Sujet d\'epreuve numero un. RESTE D\'EPREUVE QUI DOIT SURVIVRE.',
+  };
+  const t = fb.legende(v, { config });
+  assert.ok(t.includes('RESTE D\'EPREUVE QUI DOIT SURVIVRE.'));
+  // le titre reste UNE fois, en tête — pas deux
+  assert.equal(t.split('SUJET D\'EPREUVE NUMERO UN').length - 1, 1);
+});
+await epreuve('la legende ne perd rien quand il n\'y a pas d\'echo', async () => {
+  const v = {
+    id: 'EPREUVE0002',
+    title: 'SUJET D\'EPREUVE NUMERO DEUX | NOM',
+    description: 'PREMIERE PHRASE D\'EPREUVE SANS RAPPORT. DEUXIEME PHRASE.',
+  };
+  const t = fb.legende(v, { config });
+  assert.ok(t.includes('PREMIERE PHRASE D\'EPREUVE SANS RAPPORT.'));
+  assert.ok(t.includes('DEUXIEME PHRASE.'));
+});
+
 // regardais la fin de la sortie au lieu de la lire. « 41 épreuve(s) » ne
 // disait rien du nombre de réussites. Désormais la dernière ligne porte les
 // deux chiffres, et le mot ECHEC quand il y a lieu.

@@ -47,9 +47,15 @@ export function legende(video, { config = {}, emission = '' } = {}) {
   const rubrique = emission && emission !== config.siteName ? emission : '';
   if (!rubrique) modele = modele.replace(/\{emission\}\s*[—–-]\s*/g, '');
 
-  const { texte: descriptif } = extraitDescriptif(video?.description, {
+  const { texte: repris } = extraitDescriptif(video?.description, {
     max: Number(f.descriptifMax) > 0 ? Number(f.descriptifMax) : 600,
   });
+  // L'ECHO DU TITRE EN TETE DU DESCRIPTIF.
+  //
+  // Michael, 6 decembre : sur Facebook le titre s'affiche deja dans l'encart
+  // du lien, et le modele le repete en premiere ligne. Quand le descriptif
+  // YouTube commence lui aussi par le titre, le lecteur le lit trois fois.
+  const { texte: descriptif } = sansEchoDuTitre(video?.title, repris);
 
   const texte = modele
     .replace(/\{descriptif\}/g, descriptif)
@@ -65,6 +71,85 @@ export function legende(video, { config = {}, emission = '' } = {}) {
 
   const id = String(video?.id || '').trim();
   return id ? `${propre}\n\nyoutu.be/${id}` : propre;
+}
+
+// L'ECHO DU TITRE, ET POURQUOI ON LE COUPE SI PEU.
+//
+// Sur onze emissions relevees le 6 decembre, huit descriptifs commencaient par
+// une reprise du titre. Mais RÉPÉTER N'EST PAS REDIRE : « Le genocide des
+// Tsiganes reste une page meconnue… » reprend quatre mots du titre et apporte
+// ensuite une information nouvelle. Couper cette phrase-la, c'est perdre du
+// texte pour gagner une elegance.
+//
+// La regle ne coupe donc QUE la premiere phrase qui n'ajoute rien : celle qui
+// est le titre, ou qui le contient, ou qui en est l'essentiel. Dans les autres
+// cas elle ne touche a rien. Mieux vaut laisser une repetition que jeter une
+// phrase utile -- l'erreur couteuse est dans ce sens-la.
+
+/** Le titre sans son « | Nom de l'invite » : c'est le sujet qui compte. */
+export function coeurDuTitre(titre) {
+  return String(titre || '').split('|')[0].trim();
+}
+
+/** Sans accents, sans ponctuation, en minuscules : pour comparer du sens. */
+function aplatir(s) {
+  return String(s || '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** La part du titre qu'une phrase doit couvrir pour valoir le titre. */
+export const PART_ECHO = 0.6;
+
+/** La phrase minimale qu'on accepte de couper : plus court, on ne juge pas. */
+export const ECHO_MINIMUM = 12;
+
+/**
+ * La premiere phrase, avec sa ponctuation fermante.
+ *
+ * Les points de suspension NE terminent PAS une phrase : en francais ils
+ * suspendent et la phrase continue — « Foie hache, gefilte fish… A table avec
+ * Karine Lindenbaum ». S'arreter la couperait la moitie d'un echo et en
+ * laisserait l'autre moitie.
+ */
+export function premierePhrase(texte) {
+  const t = String(texte || '');
+  const m = t.match(/^[\s\S]*?[.!?](?:\s*[»"'”’])?/);
+  const jusqu = m ? m[0] : (t.split('\n')[0] || '');
+  return jusqu;
+}
+
+/**
+ * Le descriptif debarrasse de l'echo du titre, s'il y en a un.
+ *
+ * Rend `{ texte, coupe, phrase }` : `coupe` dit si quelque chose a ete retire
+ * et `phrase` ce qui l'a ete, pour qu'un appelant puisse montrer l'avant et
+ * l'apres au lieu d'annoncer un resultat.
+ */
+export function sansEchoDuTitre(titre, descriptif) {
+  const texte = String(descriptif || '');
+  const T = aplatir(coeurDuTitre(titre));
+  if (!T || !texte.trim()) return { texte, coupe: false, phrase: '' };
+
+  const phrase = premierePhrase(texte);
+  const P = aplatir(phrase);
+  if (P.length < ECHO_MINIMUM) return { texte, coupe: false, phrase: '' };
+
+  const assezLongue = (a, b) => a.length >= b.length * PART_ECHO;
+  const echo = P === T
+    || P.startsWith(`${T} `) || P.startsWith(T)
+    || (T.startsWith(P) && assezLongue(P, T))
+    || (T.endsWith(P) && assezLongue(P, T));
+  if (!echo) return { texte, coupe: false, phrase: '' };
+
+  // ON NE REND JAMAIS UN DESCRIPTIF VIDE. Si l'echo etait tout le texte, on
+  // garde le texte : une publication sans descriptif est pire qu'une redite.
+  const reste = texte.slice(phrase.length).replace(/^[\s»"'”’]+/, '').trim();
+  if (!reste) return { texte, coupe: false, phrase: '' };
+
+  return { texte: reste, coupe: true, phrase: phrase.trim() };
 }
 
 // CE QUI ARRETE LA REPRISE DU DESCRIPTIF.

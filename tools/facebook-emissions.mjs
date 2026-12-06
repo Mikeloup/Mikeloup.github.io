@@ -68,6 +68,48 @@ export const COMBIEN_DEFAUT = 1;
 /** Combien de publications de la Page on relit pour chercher les empreintes. */
 export const RELUES = 100;
 
+/** La fiche du rattrapage temporaire. */
+export const FICHE_RATTRAPAGE = 'data/facebook-rattrapage.json';
+
+/**
+ * LA FENETRE DU JOUR, ET POURQUOI ELLE S'ANNULE TOUTE SEULE.
+ *
+ * Un rattrapage est par nature temporaire. Elargir la fenetre a la main
+ * demanderait de penser a la refermer — et une fenetre de trente jours oubliee
+ * ouverte, c'est le rattrapage massif que D-17 interdit, qui revient par la
+ * porte de derriere six mois plus tard.
+ *
+ * La fiche porte donc une DATE DE FIN. Passe cette date, la fenetre revient
+ * d'elle-meme a trois jours : il n'y a rien a defaire, et rien a oublier de
+ * defaire.
+ *
+ * Une fiche illisible ou une date illisible ne font pas tomber le relais et
+ * n'elargissent rien : on retombe sur les trois jours, qui sont le defaut
+ * prudent.
+ */
+export function fenetreDuJour({
+  rattrapage = null, maintenant = new Date(), defaut = FENETRE_JOURS, demandee = 0,
+} = {}) {
+  if (Number(demandee) > 0) {
+    return { jours: Number(demandee), pourquoi: 'fenetre demandee a la main' };
+  }
+  const jours = Number(rattrapage?.fenetre_jours);
+  const limite = rattrapage?.jusqu_au ? new Date(`${rattrapage.jusqu_au}T23:59:59Z`) : null;
+  if (!(jours > 0) || !limite || Number.isNaN(limite.getTime())) {
+    return { jours: defaut, pourquoi: 'fenetre ordinaire' };
+  }
+  if (maintenant.getTime() > limite.getTime()) {
+    return {
+      jours: defaut,
+      pourquoi: `rattrapage termine le ${rattrapage.jusqu_au} — fenetre revenue d'elle-meme`,
+    };
+  }
+  return {
+    jours,
+    pourquoi: `RATTRAPAGE en cours jusqu'au ${rattrapage.jusqu_au} inclus`,
+  };
+}
+
 /**
  * Âge d'une vidéo, en jours.
  *
@@ -160,8 +202,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const cle = process.env.YOUTUBE_API_KEY;
   const publier = String(process.env.PUBLIER || '').trim().toLowerCase() === 'oui';
   const forcer = String(process.env.FORCER || '').trim().toLowerCase() === 'oui';
-  const fenetre = Number(process.env.FENETRE_JOURS) > 0
-    ? Number(process.env.FENETRE_JOURS) : FENETRE_JOURS;
+  let rattrapage = null;
+  try {
+    rattrapage = JSON.parse(await fs.readFile(path.join(ROOT, FICHE_RATTRAPAGE), 'utf8'));
+  } catch { /* pas de rattrapage en cours : la fenetre ordinaire s'applique */ }
+  const f = fenetreDuJour({
+    rattrapage, demandee: Number(process.env.FENETRE_JOURS) || 0,
+  });
+  const fenetre = f.jours;
   const combien = Number(process.env.COMBIEN) > 0
     ? Number(process.env.COMBIEN) : COMBIEN_DEFAUT;
 
@@ -205,7 +253,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // --- 3. QUI PART, QUI NE PART PAS, ET POURQUOI -----------------------------
   const { retenues, ecartees } = trier(videos, { fenetre });
   console.log('');
-  console.log(`Fenêtre        : ${fenetre} jour(s). Au plus ${combien} publication(s) ce passage.`);
+  console.log(`Fenêtre        : ${fenetre} jour(s) — ${f.pourquoi}.`);
+  console.log(`                 Au plus ${combien} publication(s) ce passage.`);
   console.log('');
   console.log(`Écartées (${ecartees.length}) :`);
   for (const e of ecartees.slice(0, 25)) {

@@ -167,6 +167,56 @@ epreuve('la correspondance porte le titre et la date, pour etre lisible', () => 
   assert.ok(t[0].publieLe);
 });
 
+// --- la fenetre du jour, et son extinction automatique ----------------------
+const RATT = { fenetre_jours: 30, jusqu_au: '2026-12-14' };
+
+epreuve('sans fiche de rattrapage, la fenetre est celle de tous les jours', () => {
+  const f = rel.fenetreDuJour({ maintenant: MAINTENANT });
+  assert.equal(f.jours, 3);
+});
+epreuve('pendant le rattrapage, la fenetre est elargie et le DIT', () => {
+  const f = rel.fenetreDuJour({ rattrapage: RATT, maintenant: MAINTENANT });
+  assert.equal(f.jours, 30);
+  assert.match(f.pourquoi, /RATTRAPAGE/);
+});
+epreuve('LE DERNIER JOUR EST INCLUS, jusqu\'a minuit', () => {
+  assert.equal(rel.fenetreDuJour({
+    rattrapage: RATT, maintenant: new Date('2026-12-14T23:00:00Z'),
+  }).jours, 30);
+});
+epreuve('LA FENETRE SE REFERME TOUTE SEULE le lendemain', () => {
+  // Une fenetre de 30 jours oubliee ouverte, c'est le rattrapage massif que
+  // D-17 interdit, revenu par la porte de derriere.
+  const f = rel.fenetreDuJour({
+    rattrapage: RATT, maintenant: new Date('2026-12-15T00:30:00Z'),
+  });
+  assert.equal(f.jours, 3);
+  assert.match(f.pourquoi, /revenue d'elle-meme/);
+});
+epreuve('une fiche sans date n\'elargit RIEN', () => {
+  assert.equal(rel.fenetreDuJour({
+    rattrapage: { fenetre_jours: 30 }, maintenant: MAINTENANT,
+  }).jours, 3);
+});
+epreuve('une date illisible n\'elargit RIEN', () => {
+  assert.equal(rel.fenetreDuJour({
+    rattrapage: { fenetre_jours: 30, jusqu_au: 'pas-une-date' }, maintenant: MAINTENANT,
+  }).jours, 3);
+});
+epreuve('une fenetre nulle ou negative n\'elargit RIEN', () => {
+  assert.equal(rel.fenetreDuJour({
+    rattrapage: { fenetre_jours: 0, jusqu_au: '2026-12-14' }, maintenant: MAINTENANT,
+  }).jours, 3);
+  assert.equal(rel.fenetreDuJour({
+    rattrapage: { fenetre_jours: -5, jusqu_au: '2026-12-14' }, maintenant: MAINTENANT,
+  }).jours, 3);
+});
+epreuve('une fenetre demandee a la main passe devant le rattrapage', () => {
+  const f = rel.fenetreDuJour({ rattrapage: RATT, maintenant: MAINTENANT, demandee: 60 });
+  assert.equal(f.jours, 60);
+  assert.match(f.pourquoi, /a la main/);
+});
+
 // --- les constantes ---------------------------------------------------------
 epreuve('la fenetre par defaut est de 3 jours et on ne publie qu\'une fois', () => {
   assert.equal(rel.FENETRE_JOURS, 3);

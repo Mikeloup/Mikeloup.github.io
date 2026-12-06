@@ -61,7 +61,7 @@ jobs:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          FENETRE_JOURS: ${{ github.event_name == 'schedule' && '3' || inputs.fenetre }}
+          FENETRE_JOURS: ${{ github.event_name == 'workflow_dispatch' && inputs.fenetre || '' }}
           COMBIEN: ${{ github.event_name == 'schedule' && '1' || inputs.combien }}
           PUBLIER: ${{ github.event_name == 'schedule' && 'oui' || inputs.publier }}
         run: node tools/facebook-emissions.mjs

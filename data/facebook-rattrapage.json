@@ -1,0 +1,6 @@
+{
+  "_comment": "Fenetre ELARGIE et TEMPORAIRE pour le relais des emissions vers Facebook. Passe la date, la fenetre revient d'elle-meme a 3 jours : il n'y a aucune intervention a prevoir, et rien a penser a defaire. Ce fichier ne contient aucun secret.",
+  "fenetre_jours": 30,
+  "jusqu_au": "2026-12-14",
+  "pourquoi": "Rattrapage des 11 emissions absentes de la Page, decide par Michael le 6 decembre : deux par jour (12h27 et 18h27), de la plus ancienne a la plus recente. 11 emissions / 2 par jour = environ 6 jours ; la date porte deux jours de marge. Le garde-fou de l'empreinte empeche tout doublon, et la chaîne ne publie qu'une fois par passage."
+}
