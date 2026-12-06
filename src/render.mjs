@@ -522,6 +522,9 @@ function menuPanel(id, label, items, allHref, allLabel) {
 // aucune requête vers un serveur tiers, et la couleur suit celle du texte.
 const SOCIAL_ICONS = {
   youtube: '<path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/>',
+  // La Page et le Groupe portent la meme marque : c'est le meme reseau.
+  // Ce qui les distingue est l'etiquette, pas le dessin.
+  facebookPage: '<path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z"/>',
   facebook: '<path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z"/>',
   x: '<path d="M18.9 1.9h3.3l-7.2 8.3L23.5 22h-6.6l-5.2-6.8L5.8 22H2.5l7.7-8.8L2 1.9h6.8l4.7 6.2 5.4-6.2Zm-1.2 18.1h1.8L7.4 3.8H5.5L17.7 20Z"/>',
   instagram: '<path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.3-1.46.72-2.13 1.38C1.35 2.68.93 3.35.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.79.72 1.46 1.38 2.13.67.66 1.34 1.08 2.13 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.79-.3 1.46-.72 2.13-1.38.66-.67 1.08-1.34 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91-.3-.79-.72-1.46-1.38-2.13C21.32 1.35 20.65.93 19.86.63 19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0Zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32Zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0Z"/>',
@@ -538,7 +541,15 @@ function socialIcon(key) {
 
 const SOCIAL_ORDER = [
   ['youtube', 'YouTube'],
-  ['facebook', 'Facebook'],
+  // LA PAGE D'ABORD, LE GROUPE ENSUITE.
+  //
+  // La Page est le compte officiel de la chaine ; le groupe est la
+  // communaute, et il reste (D-10, 6 decembre : « Page et groupe sont
+  // complementaires, ne pas remplacer systematiquement les liens »).
+  // Deux entrees du meme reseau exigent deux etiquettes distinctes,
+  // sinon le lecteur clique au hasard.
+  ['facebookPage', 'Facebook'],
+  ['facebook', 'Groupe Facebook'],
   ['x', 'X'],
   ['instagram', 'Instagram'],
   ['telegram', 'Telegram'],
@@ -4134,6 +4145,9 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
     social.youtube ? `<a href="${escapeHtml(social.youtube)}">YouTube</a>` : '',
     social.instagram ? `<a href="${escapeHtml(social.instagram)}">Instagram</a>` : '',
     social.whatsapp ? `<a href="${escapeHtml(social.whatsapp)}">WhatsApp</a>` : '',
+    // La page du Flash n'avait AUCUN lien Facebook, alors que c'est la
+    // page la plus visitee et que la Page publie le Flash tous les soirs.
+    social.facebookPage ? `<a href="${escapeHtml(social.facebookPage)}">Facebook</a>` : '',
     '<a href="/grille/">La grille de Tandem TV</a>',
     '<a href="/installer/">Recevoir les notifications</a>',
   ].filter(Boolean).join(' · ');
