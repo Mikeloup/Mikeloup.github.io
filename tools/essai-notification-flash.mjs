@@ -1,0 +1,136 @@
+// Épreuves de la notification du Flash (OS-01).
+//
+// AUCUN FAUX VRAISEMBLABLE (R-07) : les sujets d'épreuve crient qu'ils sont
+// fabriqués. Les dates, elles, sont des dates — il n'y a rien à confondre.
+import assert from 'node:assert/strict';
+import * as n from './notification-flash.mjs';
+
+let total = 0; let rates = 0;
+function ep(nom, f) {
+  total += 1;
+  try { f(); console.log(`  ok   ${nom}`); } catch (e) {
+    rates += 1; console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1;
+  }
+}
+
+const config = { siteUrl: 'https://www.tandemtv.net/' };
+const edition = {
+  slug: '2026-12-06-matin',
+  moment: 'matin',
+  titres: ['PREMIER SUJET D\'EPREUVE', 'DEUXIEME SUJET D\'EPREUVE'],
+};
+
+console.log('\nEPREUVES DE LA NOTIFICATION DU FLASH\n');
+
+// --- l'UUID, éprouvé contre un vecteur PUBLIÉ -------------------------------
+ep('L\'UUID V5 EST CONFORME A UN VECTEUR CONNU', () => {
+  // Vecteur publie et verifiable : dans l'espace DNS, « python.org » donne
+  // 886313e1-3b8a-5372-9b90-0c9aee199e5d. Eprouver l'implementation contre
+  // elle-meme ne prouverait que sa constance, pas sa justesse.
+  const DNS = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+  assert.equal(n.uuid5('python.org', DNS), '886313e1-3b8a-5372-9b90-0c9aee199e5d');
+});
+ep('la version et la variante sont celles de la RFC', () => {
+  const u = n.uuid5('EPREUVE');
+  assert.equal(u[14], '5', 'le 15e caractere porte la version');
+  assert.ok('89ab'.includes(u[19]), 'le 20e caractere porte la variante');
+  assert.match(u, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+});
+ep('LA MEME EDITION DONNE TOUJOURS LA MEME CLE', () => {
+  assert.equal(n.cleIdempotence('2026-12-06-matin'), n.cleIdempotence('2026-12-06-matin'));
+});
+ep('deux editions differentes donnent deux cles differentes', () => {
+  assert.notEqual(n.cleIdempotence('2026-12-06-matin'), n.cleIdempotence('2026-12-06-midi'));
+  assert.notEqual(n.cleIdempotence('2026-12-06-matin'), n.cleIdempotence('2026-12-07-matin'));
+});
+ep('sans slug, pas de cle inventee', () => {
+  assert.equal(n.cleIdempotence(''), null);
+  assert.equal(n.cleIdempotence(undefined), null);
+});
+
+// --- le texte ---------------------------------------------------------------
+ep('le titre nomme le moment de l\'edition', () => {
+  assert.equal(n.texteNotification(edition, { config }).titre, 'Flash Info du matin');
+  assert.equal(n.texteNotification({ ...edition, moment: 'soir' }, { config }).titre,
+    'Flash Info du soir');
+});
+ep('un moment inconnu ne fabrique pas de formule bancale', () => {
+  assert.equal(n.texteNotification({ ...edition, moment: 'nuit' }, { config }).titre, 'Flash Info');
+});
+ep('le corps porte les sujets, separes', () => {
+  const t = n.texteNotification(edition, { config });
+  assert.ok(t.corps.includes('PREMIER SUJET D\'EPREUVE'));
+  assert.ok(t.corps.includes('DEUXIEME SUJET D\'EPREUVE'));
+});
+ep('SANS SUJET, ON N\'INVENTE PAS : on dit ce qu\'on sait', () => {
+  const t = n.texteNotification({ ...edition, titres: [] }, { config });
+  assert.ok(t.corps.length > 10);
+  assert.ok(!t.corps.includes('undefined'));
+});
+ep('UN CORPS TROP LONG EST COUPE ENTRE DEUX SUJETS, jamais au milieu', () => {
+  const longue = {
+    ...edition,
+    titres: ['SUJET D\'EPREUVE NUMERO UN QUI EST DEJA ASSEZ LONG POUR REMPLIR',
+      'SUJET D\'EPREUVE NUMERO DEUX QUI NE DOIT PAS ETRE TRONQUE EN SON MILIEU'],
+  };
+  const t = n.texteNotification(longue, { config });
+  assert.ok(t.corps.length <= 125);
+  assert.ok(t.corps.includes('SUJET D\'EPREUVE NUMERO UN QUI EST DEJA ASSEZ LONG POUR REMPLIR'));
+  assert.ok(!t.corps.includes('SUJET D\'EPREUVE NUMERO DEUX'));
+});
+ep('un seul sujet trop long est tronque plutot que perdu', () => {
+  const t = n.texteNotification({ ...edition, titres: ['A'.repeat(300)] }, { config });
+  assert.ok(t.corps.length <= 125 && t.corps.length > 50);
+});
+ep('l\'adresse mene a l\'edition precise, sans double barre', () => {
+  const t = n.texteNotification(edition, { config });
+  assert.equal(t.url, 'https://www.tandemtv.net/flash-info/#e-2026-12-06-matin');
+});
+ep('sans slug, l\'adresse reste celle de la page du Flash', () => {
+  assert.equal(n.texteNotification({ moment: 'matin' }, { config }).url,
+    'https://www.tandemtv.net/flash-info/');
+});
+
+// --- la charge --------------------------------------------------------------
+ep('la charge porte la cle d\'idempotence', () => {
+  const p = n.charge(edition, { config, appId: 'EPREUVE-APP' });
+  assert.equal(p.idempotency_key, n.cleIdempotence(edition.slug));
+  assert.equal(p.app_id, 'EPREUVE-APP');
+  assert.deepEqual(p.included_segments, ['Subscribed Users']);
+  assert.equal(p.target_channel, 'push');
+});
+
+// --- le verdict, en trois etats ---------------------------------------------
+ep('une reponse avec identifiant vaut ENVOYEE', () => {
+  const v = n.jugerReponse({ http: 200, corps: '{"id":"EPREUVE-0001","recipients":42}' });
+  assert.equal(v.etat, n.ENVOYEE);
+  assert.equal(v.destinataires, 42);
+});
+ep('un bloc « errors » vaut REFUSEE, meme en HTTP 200', () => {
+  const v = n.jugerReponse({ http: 200, corps: '{"errors":["MESSAGE D\'EPREUVE"]}' });
+  assert.equal(v.etat, n.REFUSEE);
+  assert.match(v.detail, /EPREUVE/);
+});
+ep('un HTTP 400 vaut REFUSEE', () => {
+  assert.equal(n.jugerReponse({ http: 400, corps: '{}' }).etat, n.REFUSEE);
+});
+ep('PAS DE REPONSE VAUT INDETERMINE, et non REFUSEE', () => {
+  assert.equal(n.jugerReponse({ http: null, corps: '' }).etat, n.INDETERMINE);
+});
+ep('une reponse illisible vaut INDETERMINE', () => {
+  assert.equal(n.jugerReponse({ http: 200, corps: 'pas du json' }).etat, n.INDETERMINE);
+});
+ep('UN 200 SANS IDENTIFIANT N\'EST PAS UN SUCCES', () => {
+  // Un identifiant rendu est la seule preuve qu'une notification existe.
+  assert.equal(n.jugerReponse({ http: 200, corps: '{"recipients":0}' }).etat, n.INDETERMINE);
+});
+ep('LE MOT « errors » DANS UN TEXTE NE SUFFIT PAS A CONDAMNER (R-14)', () => {
+  // La version du site teste /"errors"/ sur le texte brut. Ici on lit le JSON :
+  // un identifiant qui contiendrait ce mot ne doit pas faire croire a un echec.
+  const v = n.jugerReponse({ http: 200, corps: '{"id":"no-errors-EPREUVE","recipients":1}' });
+  assert.equal(v.etat, n.ENVOYEE);
+});
+
+console.log('');
+console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
+  : `  ${total} épreuve(s), ${rates} ratée(s).`);

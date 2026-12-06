@@ -1,0 +1,61 @@
+name: Notification du Flash
+
+# AUCUNE HORLOGE, ET C'EST VOULU.
+#
+# D-14 : aucune publication publique automatisee avant validation initiale.
+# Une notification de navigateur arrive chez quelqu'un qui n'a rien ouvert.
+# Elle ne part donc que si on la lance, et « publier: non » est le defaut.
+#
+# L'horloge du matin sera posee APRES que Michael aura vu une notification
+# arriver pour de vrai -- et il n'y aura alors plus aucune validation
+# quotidienne, comme le dit la meme decision.
+#
+# Le doublon est impossible : la cle d'idempotence est calculee a partir du
+# slug de l'edition, et OneSignal ne traite la demande qu'une fois, 30 jours
+# durant.
+
+on:
+  workflow_dispatch:
+    inputs:
+      moment:
+        description: "Quelle edition"
+        required: true
+        default: "matin"
+        type: choice
+        options:
+          - "matin"
+          - "midi"
+          - "soir"
+      jour:
+        description: "Jour (AAAA-MM-JJ ; vide = aujourd'hui en Israel)"
+        required: false
+        default: ""
+      publier:
+        description: "Envoyer reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+jobs:
+  notifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves, avant tout
+        run: node tools/essai-notification-flash.mjs
+
+      - name: Notification
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          MOMENT: ${{ inputs.moment }}
+          JOUR: ${{ inputs.jour }}
+          PUBLIER: ${{ inputs.publier }}
+        run: node tools/notification-flash.mjs

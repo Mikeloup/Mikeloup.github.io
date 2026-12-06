@@ -1,0 +1,249 @@
+// -----------------------------------------------------------------------------
+// LA NOTIFICATION DU FLASH DU MATIN (OS-01).
+//
+// Une notification de navigateur par jour, pour l'édition du matin. C'est le
+// seul canal où Tandem TV arrive chez quelqu'un qui n'a rien ouvert — d'où la
+// retenue : UNE par jour, jamais deux, et jamais rétroactive.
+//
+// CE QUI EMPÊCHE LE DOUBLON, ET POURQUOI IL N'Y A PAS DE FICHIER D'ÉTAT.
+//
+// OneSignal accepte une clé d'idempotence sur la création d'une notification.
+// Vérifié dans sa documentation le 6 décembre 2026 :
+//
+//   « OneSignal detects the duplicate and returns the result of the original
+//     request. » — et « Valid for 30 days. »
+//   (documentation.onesignal.com/reference/idempotent-notification-requests)
+//
+// Le champ s'appelle `idempotency_key` ; `external_id` reste accepté, c'est
+// son ancien nom. La valeur doit être un UUID au format RFC 9562.
+//
+// Nous la CALCULONS à partir du slug de l'édition : la même édition donne
+// toujours la même clé, donc deux passages pour le même matin ne peuvent pas
+// donner deux notifications. La garantie vient du prestataire, pas d'un
+// fichier que nous tiendrions — même raisonnement que pour la correspondance
+// YouTube/Facebook, qui n'est pas stockée non plus.
+//
+// CE QUE LA DOCUMENTATION NE DIT PAS, et que je ne suppose donc pas : la forme
+// exacte de la réponse quand la clé est rejouée. On ne lit donc pas la réponse
+// pour décider « déjà envoyée » — on s'appuie sur la garantie annoncée, et on
+// rapporte ce qu'OneSignal a répondu, tel quel.
+//
+// DEUX MODES, ET LE PRUDENT EST CELUI PAR DÉFAUT :
+//   PUBLIER absent ou ≠ « oui » : montre tout, n'envoie rien.
+//   PUBLIER=oui : envoie réellement, et c'est sur l'écran des gens.
+//
+// Variables : ONESIGNAL_API_KEY (obligatoire), MOMENT (défaut « matin »),
+// JOUR, PUBLIER.
+// -----------------------------------------------------------------------------
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DOSSIER = path.join(ROOT, 'data', 'flash');
+
+export const API = 'https://api.onesignal.com/notifications';
+
+/** Les trois états d'un envoi. Jamais deux. */
+export const ENVOYEE = 'envoyee';
+export const REFUSEE = 'refusee';
+export const INDETERMINE = 'indetermine';
+
+/**
+ * L'espace de noms des UUID — celui de l'URL, défini par la RFC.
+ * On ne l'invente pas : c'est une constante publique.
+ */
+export const ESPACE_URL = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
+
+/** Un UUID version 5, déterministe : même nom, même UUID, toujours. */
+export function uuid5(nom, espace = ESPACE_URL) {
+  const h = crypto.createHash('sha1');
+  h.update(Buffer.from(espace.replace(/-/g, ''), 'hex'));
+  h.update(Buffer.from(String(nom), 'utf8'));
+  const b = h.digest();
+  b[6] = (b[6] & 0x0f) | 0x50;   // version 5
+  b[8] = (b[8] & 0x3f) | 0x80;   // variante RFC
+  const s = b.subarray(0, 16).toString('hex');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-`
+    + `${s.slice(16, 20)}-${s.slice(20, 32)}`;
+}
+
+/**
+ * La clé d'idempotence d'une édition.
+ *
+ * Le préfixe évite qu'un autre usage du même slug, un jour, produise la même
+ * clé et fasse taire une notification sans qu'on comprenne pourquoi.
+ */
+export function cleIdempotence(slug) {
+  const s = String(slug || '').trim();
+  if (!s) return null;
+  return uuid5(`tandem-360:notification-flash:${s}`);
+}
+
+const MOMENTS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
+
+/**
+ * Le texte de la notification.
+ *
+ * Court par nature : un titre qui dit ce que c'est, et un corps qui donne une
+ * raison de cliquer — les premiers sujets de l'édition, pas une formule.
+ */
+export function texteNotification(edition, { config = {}, maxCorps = 120 } = {}) {
+  const moment = MOMENTS[edition?.moment] || '';
+  const titre = `Flash Info ${moment}`.trim();
+
+  const sujets = (edition?.titres || []).filter(Boolean);
+  let corps = sujets.join(' · ');
+  if (!corps) {
+    // PAS DE PHRASE INVENTÉE quand l'édition n'a pas de sujets : on dit ce
+    // qu'on sait, et rien de plus.
+    corps = 'L\'essentiel de l\'actualité israélienne en deux minutes et demie.';
+  } else if (corps.length > maxCorps) {
+    // On coupe sur un séparateur de sujets, jamais au milieu d'un titre.
+    const gardes = [];
+    for (const s of sujets) {
+      const essai = [...gardes, s].join(' · ');
+      if (essai.length > maxCorps) break;
+      gardes.push(s);
+    }
+    corps = gardes.length ? `${gardes.join(' · ')}…` : `${sujets[0].slice(0, maxCorps)}…`;
+  }
+
+  const racine = String(config.siteUrl || 'https://www.tandemtv.net').replace(/\/+$/, '');
+  const url = edition?.slug ? `${racine}/flash-info/#e-${edition.slug}` : `${racine}/flash-info/`;
+  return { titre, corps, url };
+}
+
+/** Ce qu'on envoie à OneSignal, en entier. */
+export function charge(edition, { config = {}, appId }) {
+  const { titre, corps, url } = texteNotification(edition, { config });
+  return {
+    app_id: appId,
+    target_channel: 'push',
+    included_segments: ['Subscribed Users'],
+    headings: { en: titre },
+    contents: { en: corps },
+    url,
+    idempotency_key: cleIdempotence(edition?.slug),
+  };
+}
+
+/**
+ * Le verdict sur la réponse d'OneSignal. Trois états.
+ *
+ * Et PAS de jugement sur un mot : la version du site teste
+ * `!/"errors"/.test(body)` sur le texte brut, ce qui prendrait pour un échec
+ * une réponse qui contiendrait ce mot pour une autre raison. On lit le JSON.
+ */
+export function jugerReponse({ http, corps }) {
+  if (http === null || http === undefined) {
+    return { etat: INDETERMINE, detail: 'aucune réponse' };
+  }
+  let d = null;
+  try { d = JSON.parse(String(corps || '')); } catch { /* laissé à null */ }
+  if (!d) return { etat: INDETERMINE, detail: `réponse illisible (HTTP ${http})` };
+  if (d.errors) {
+    const e = Array.isArray(d.errors) ? d.errors.join(' ; ')
+      : (d.errors.invalid_player_ids ? 'identifiants invalides' : JSON.stringify(d.errors));
+    return { etat: REFUSEE, detail: e };
+  }
+  if (http >= 400) return { etat: REFUSEE, detail: `HTTP ${http}` };
+  if (!d.id) return { etat: INDETERMINE, detail: 'réponse sans identifiant' };
+  return { etat: ENVOYEE, detail: d.id, destinataires: d.recipients };
+}
+
+// --- exécution ---------------------------------------------------------------
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const apiKey = process.env.ONESIGNAL_API_KEY;
+  const publier = String(process.env.PUBLIER || '').trim().toLowerCase() === 'oui';
+  const moment = String(process.env.MOMENT || 'matin').trim().toLowerCase();
+  const jour = String(process.env.JOUR || '').trim();
+
+  if (!apiKey) { console.error('ECHEC : ONESIGNAL_API_KEY absent.'); process.exit(1); }
+  if (!['matin', 'midi', 'soir'].includes(moment)) {
+    console.error(`ECHEC : MOMENT « ${moment} » inconnu.`);
+    process.exit(1);
+  }
+
+  const config = JSON.parse(await fs.readFile(path.join(ROOT, 'site.config.json'), 'utf8'));
+  const appId = config.push?.oneSignalAppId;
+  if (!appId) { console.error('ECHEC : aucun oneSignalAppId dans la configuration.'); process.exit(1); }
+
+  // L'ÉDITION ATTENDUE, ET RIEN D'AUTRE. Même raison que pour le Flash sur
+  // Facebook : en automatique, « la plus récente » enverrait l'édition d'hier
+  // soir en guise de flash du matin.
+  const d = jour || new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  const exige = `${d}-${moment}`;
+
+  let fichiers = [];
+  try {
+    fichiers = (await fs.readdir(DOSSIER)).filter((n) => n.endsWith('.json')).sort();
+  } catch (e) {
+    console.error(`ECHEC : le dossier des éditions est illisible (${e.message}).`);
+    process.exit(1);
+  }
+  if (!fichiers.includes(`${exige}.json`)) {
+    console.log('');
+    console.log(`Edition attendue « ${exige} » : pas encore deposee.`);
+    console.log('RIEN N\'A ETE ENVOYE, et c\'est voulu. Le passage suivant reessaiera.');
+    process.exit(0);
+  }
+  const edition = JSON.parse(await fs.readFile(path.join(DOSSIER, `${exige}.json`), 'utf8'));
+
+  const p = charge(edition, { config, appId });
+  console.log('');
+  console.log(`Édition : ${edition.slug}   (${(edition.titres || []).length} sujet(s))`);
+  console.log(`Clé      : ${p.idempotency_key}`);
+  console.log('           la même édition donnera toujours la même clé :');
+  console.log('           OneSignal ne traitera la demande qu\'une fois, 30 jours durant.');
+  console.log('');
+  console.log('--- Notification envisagée --------------------------------------');
+  console.log(`Titre   : ${p.headings.en}`);
+  console.log(`Texte   : ${p.contents.en}`);
+  console.log(`Adresse : ${p.url}`);
+  console.log('-----------------------------------------------------------------');
+  console.log('');
+
+  if (!publier) {
+    console.log('Essai à blanc : RIEN n\'a été envoyé.');
+    console.log('Pour envoyer réellement, relancer avec PUBLIER=oui.');
+    process.exit(0);
+  }
+
+  let http = null; let corps = '';
+  try {
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Key ${apiKey}` },
+      body: JSON.stringify(p),
+    });
+    http = r.status;
+    corps = await r.text();
+  } catch (e) {
+    console.error(`ECHEC : réseau injoignable — ${e.message}`);
+    process.exit(1);
+  }
+
+  const v = jugerReponse({ http, corps });
+  if (v.etat === ENVOYEE) {
+    console.log(`SUCCES : notification ${v.detail}`);
+    console.log(`         ${v.destinataires ?? '?'} destinataire(s) déclarés par OneSignal`);
+    console.log('');
+    console.log('ATTENTION : « destinataires » est ce qu\'OneSignal a accepté d\'envoyer,');
+    console.log('pas ce que les gens ont vu. Un navigateur fermé la recevra plus tard,');
+    console.log('ou jamais. On ne confond pas un envoi avec une lecture.');
+    process.exit(0);
+  }
+  if (v.etat === REFUSEE) {
+    console.error(`ECHEC : OneSignal a refusé — ${v.detail}`);
+    console.error(`        HTTP ${http}`);
+    process.exit(1);
+  }
+  console.error(`INDETERMINE : ${v.detail}`);
+  console.error('Je ne sais pas si la notification est partie. Ce n\'est pas un succès.');
+  process.exit(1);
+}
