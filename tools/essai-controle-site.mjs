@@ -79,6 +79,48 @@ ep('un fil injoignable est INCONNU', () => {
   assert.equal(c.jugerFil({ http: null }).etat, c.INCONNU);
 });
 
+// --- LES LIENS DU PIED DE PAGE (SITE-06, 6 decembre) ------------------------
+{
+  const pied = '<a href="https://www.youtube.com/@tandem_tv">YouTube</a>'
+    + '<a href="https://www.facebook.com/TandemTV.Israel">Facebook</a>'
+    + '<a href="https://www.facebook.com/groups/1425584844147065">Groupe Facebook</a>'
+    + '<a href="https://www.instagram.com/tandem_tv_2/">Instagram</a>';
+
+  ep('un pied de page complet est bon', () => {
+    const j = c.jugerLiens({ http: 200, texte: pied });
+    assert.equal(j.etat, c.BON);
+  });
+  ep('LA DISPARITION DU GROUPE EST UN ECHEC (D-10)', () => {
+    // « Page et groupe sont complementaires, ne pas remplacer
+    // systematiquement les liens. » Si une modification malheureuse retirait
+    // le groupe, il disparaitrait des 2 748 pages d'un coup.
+    const sansGroupe = pied.replace(/<a href="https:\/\/www\.facebook\.com\/groups[^<]*<\/a>/, '');
+    const j = c.jugerLiens({ http: 200, texte: sansGroupe });
+    assert.equal(j.etat, c.MAUVAIS);
+    assert.match(j.detail, /groupe/);
+  });
+  ep('la disparition de la Page est un echec aussi', () => {
+    const sansPage = pied.replace('https://www.facebook.com/TandemTV.Israel', 'https://exemple.invalid');
+    assert.equal(c.jugerLiens({ http: 200, texte: sansPage }).etat, c.MAUVAIS);
+  });
+  ep('le detail NOMME ce qui manque, jamais un refus muet', () => {
+    const j = c.jugerLiens({ http: 200, texte: '<html></html>' });
+    assert.equal(j.etat, c.MAUVAIS);
+    for (const a of c.LIENS_ATTENDUS) assert.ok(j.detail.includes(a.quoi), a.quoi);
+  });
+  ep('une page injoignable est INCONNU, pas MAUVAIS', () => {
+    assert.equal(c.jugerLiens({ http: null, texte: '' }).etat, c.INCONNU);
+  });
+  ep('on peut n\'exiger qu\'un lien, pour la page du Flash', () => {
+    const j = c.jugerLiens({
+      http: 200,
+      texte: '<a href="https://www.facebook.com/TandemTV.Israel">Facebook</a>',
+      attendus: [{ quoi: 'la Page', motif: 'facebook.com/TandemTV.Israel' }],
+    });
+    assert.equal(j.etat, c.BON);
+  });
+}
+
 // --- LES TROIS EDITIONS DU JOUR (SITE-04, 6 decembre) -----------------------
 //
 // Les slugs ci-dessous sont des DATES, pas du contenu : il n'y a rien a

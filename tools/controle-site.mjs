@@ -223,6 +223,37 @@ export function trousACrier(attendues, maintenant = new Date()) {
   return attendues.filter((e) => e.etat === 'manquante' && recents.has(e.jour));
 }
 
+// LES LIENS SOCIAUX DU PIED DE PAGE (SITE-06, posé le 6 décembre).
+//
+// POURQUOI LES SURVEILLER. Le pied de page porte désormais DEUX entrées
+// Facebook : « Facebook », qui mène à la Page, et « Groupe Facebook », qui
+// mène au groupe. Le groupe doit rester — D-10 : « Page et groupe sont
+// complémentaires, ne pas remplacer systématiquement les liens ».
+//
+// Ces deux liens vivent dans une seule liste de `src/render.mjs` et dans une
+// seule clé de la configuration. Une modification malheureuse les ferait
+// disparaître des 2 748 pages d'un coup, sans que rien ne se plaigne — c'est
+// exactement le genre de perte qu'on ne remarque qu'au bout de six mois.
+export const LIENS_ATTENDUS = [
+  { quoi: 'la Page Facebook', motif: 'facebook.com/TandemTV.Israel' },
+  { quoi: 'le groupe Facebook (D-10)', motif: 'facebook.com/groups/1425584844147065' },
+  { quoi: 'l\'étiquette « Groupe Facebook »', motif: 'Groupe Facebook' },
+  { quoi: 'la chaîne YouTube', motif: 'youtube.com/@tandem_tv' },
+  { quoi: 'le compte Instagram', motif: 'instagram.com/tandem_tv_2' },
+];
+
+/** Le pied de page porte-t-il tous les liens attendus ? */
+export function jugerLiens({ http, texte, attendus = LIENS_ATTENDUS }) {
+  if (http === null || http === undefined) return { etat: INCONNU, detail: 'pas de réponse' };
+  if (http >= 400) return { etat: MAUVAIS, detail: `HTTP ${http}` };
+  const t = String(texte || '');
+  const manquants = attendus.filter((a) => !t.includes(a.motif));
+  if (manquants.length) {
+    return { etat: MAUVAIS, detail: `absent(s) : ${manquants.map((m) => m.quoi).join(', ')}` };
+  }
+  return { etat: BON, detail: `${attendus.length} lien(s) présents` };
+}
+
 /** Un fil RSS répond-il, et porte-t-il des épisodes ? */
 export function jugerFil({ http, texte }) {
   if (http === null || http === undefined) return { etat: INCONNU, detail: 'pas de réponse' };
@@ -252,12 +283,29 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     noter('accueil : bandeau du Flash et lecteur vidéo', j.etat, j.detail);
   }
 
+  // 1 bis. LES LIENS DU PIED DE PAGE
+  {
+    const d = await demander(`${SITE}/`);
+    const texte = d.ok ? await d.r.text() : '';
+    const j = jugerLiens({ http: d.ok ? d.r.status : null, texte });
+    noter('pied de page : Page ET groupe Facebook, YouTube, Instagram', j.etat, j.detail);
+  }
+
   // 2. les deux adresses de la page
   for (const chemin of ['/flash-info/', '/flash/']) {
     const d = await demander(`${SITE}${chemin}`);
     const texte = d.ok ? await d.r.text() : '';
     const j = jugerPage({ http: d.ok ? d.r.status : null, texte, attendus: ['Flash Info'] });
     noter(`page ${chemin}`, j.etat, j.detail);
+    // La page du Flash porte son propre lien vers la Page (SITE-06).
+    if (chemin === '/flash-info/') {
+      const k = jugerLiens({
+        http: d.ok ? d.r.status : null,
+        texte,
+        attendus: [{ quoi: 'la Page Facebook', motif: 'facebook.com/TandemTV.Israel' }],
+      });
+      noter('page /flash-info/ : lien vers la Page Facebook', k.etat, k.detail);
+    }
   }
 
   // 3. les vidéos des dernières éditions
