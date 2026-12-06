@@ -79,4 +79,101 @@ ep('un fil injoignable est INCONNU', () => {
   assert.equal(c.jugerFil({ http: null }).etat, c.INCONNU);
 });
 
+// --- LES TROIS EDITIONS DU JOUR (SITE-04, 6 decembre) -----------------------
+//
+// Les slugs ci-dessous sont des DATES, pas du contenu : il n'y a rien a
+// confondre avec du vrai. Ils reproduisent l'etat reel du 6 decembre, ou deux
+// editions manquaient sans que rien ne le dise.
+{
+  // samedi 6 decembre 2026, 12h20 en Israel = 10h20 UTC
+  const M = new Date('2026-12-06T10:20:00Z');
+  const presents = ['2026-12-04-matin', '2026-12-04-midi',
+    '2026-12-05-matin', '2026-12-05-soir', '2026-12-06-matin', '2026-12-06-midi'];
+
+  ep('le jour se lit dans le fuseau d\'Israel, pas celui du serveur', () => {
+    // 22h30 UTC le 5 decembre, c'est deja le 6 en Israel.
+    assert.equal(c.jourEnIsrael(new Date('2026-12-05T22:30:00Z')), '2026-12-06');
+  });
+  ep('le decalage d\'Israel est CALCULE, pas ecrit en dur', () => {
+    assert.equal(c.decalageIsrael('2026-12-06'), '+02:00');
+    // l'heure d'ete : un « +02:00 » en dur se tromperait d'une heure
+    assert.equal(c.decalageIsrael('2026-07-06'), '+03:00');
+  });
+  ep('les trois moments sont matin, midi, soir -- et rien d\'autre', () => {
+    assert.deepEqual(c.MOMENTS.map((m) => m.nom), ['matin', 'midi', 'soir']);
+  });
+  ep('une edition presente est vue presente', () => {
+    const a = c.editionsAttendues({ slugs: presents, maintenant: M, jours: 1 });
+    assert.equal(a.find((e) => e.slug === '2026-12-06-matin').etat, 'presente');
+  });
+  ep('L\'EDITION DU SOIR N\'EST PAS MANQUANTE A MIDI : elle est A VENIR', () => {
+    const a = c.editionsAttendues({ slugs: presents, maintenant: M, jours: 1 });
+    assert.equal(a.find((e) => e.slug === '2026-12-06-soir').etat, 'a-venir');
+  });
+  ep('LES DEUX TROUS REELS SONT TROUVES', () => {
+    const a = c.editionsAttendues({ slugs: presents, maintenant: M, jours: 3 });
+    const manquantes = a.filter((e) => e.etat === 'manquante').map((e) => e.slug);
+    assert.deepEqual(manquantes, ['2026-12-04-soir', '2026-12-05-midi']);
+  });
+  ep('le delai de grace empeche de crier trop tot', () => {
+    // 13h00 en Israel : l'edition de midi n'a que 30 minutes de retard.
+    const a = c.editionsAttendues({
+      slugs: ['2026-12-06-matin'], maintenant: new Date('2026-12-06T11:00:00Z'), jours: 1,
+    });
+    assert.equal(a.find((e) => e.slug === '2026-12-06-midi').etat, 'a-venir');
+  });
+  ep('passe le delai de grace, le manque est declare', () => {
+    // 15h00 en Israel : deux heures et demie de retard.
+    const a = c.editionsAttendues({
+      slugs: ['2026-12-06-matin'], maintenant: new Date('2026-12-06T13:00:00Z'), jours: 1,
+    });
+    assert.equal(a.find((e) => e.slug === '2026-12-06-midi').etat, 'manquante');
+  });
+  ep('ON NE CRIE QUE POUR LES TROUS RECENTS', () => {
+    // Au 6 decembre, des deux trous reels seul celui du 5 est dans les deux
+    // derniers jours. Crier chaque matin pour celui du 4 jusqu'a la fin des
+    // temps, c'est apprendre a ne plus ecouter (R-14).
+    const a = c.editionsAttendues({ slugs: presents, maintenant: M, jours: 7 });
+    assert.deepEqual(c.trousACrier(a, M).map((e) => e.slug), ['2026-12-05-midi']);
+  });
+  ep('les trous anciens sont vus mais ne crient pas', () => {
+    const a = c.editionsAttendues({ slugs: presents, maintenant: M, jours: 7 });
+    const tous = a.filter((e) => e.etat === 'manquante').length;
+    assert.ok(tous > c.trousACrier(a, M).length, 'il doit rester des trous non criants');
+  });
+  ep('sans aucune edition connue, tout ce qui est echu manque', () => {
+    // A 12h20 en Israel, seul le matin est echu : midi passe a 12h30 et porte
+    // en plus deux heures de grace. C'est l'epreuve qui me l'a appris -- je
+    // l'avais ecrite en attendant « matin, midi ».
+    const a = c.editionsAttendues({ slugs: [], maintenant: M, jours: 1 });
+    assert.deepEqual(a.filter((e) => e.etat === 'manquante').map((e) => e.moment), ['matin']);
+    assert.deepEqual(a.filter((e) => e.etat === 'a-venir').map((e) => e.moment),
+      ['midi', 'soir']);
+  });
+  ep('AVANT LA PREMIERE EDITION, IL N\'Y A PAS DE TROU', () => {
+    // Le Flash a commence le 1er decembre au soir. Sans cette borne, le
+    // controle reprochait au service de ne pas avoir existe le 30 novembre.
+    const a = c.editionsAttendues({
+      slugs: ['2026-12-01-soir', '2026-12-02-matin'], maintenant: M, jours: 7,
+    });
+    assert.ok(!a.some((e) => e.jour === '2026-11-30'), 'le 30 novembre ne doit pas etre juge');
+    assert.ok(!a.some((e) => e.slug === '2026-12-01-matin'), 'avant la premiere, rien a juger');
+    assert.ok(!a.some((e) => e.slug === '2026-12-01-midi'), 'avant la premiere, rien a juger');
+    assert.equal(a[0].slug, '2026-12-01-soir');
+  });
+  ep('la borne se lit dans les donnees, pas dans une date ecrite en dur', () => {
+    const a = c.editionsAttendues({ slugs: ['2026-12-05-soir'], maintenant: M, jours: 7 });
+    assert.equal(a[0].slug, '2026-12-05-soir');
+    assert.ok(!a.some((e) => e.jour < '2026-12-05'));
+  });
+  ep('en fin de journee, les trois sont echues', () => {
+    // 23h00 en Israel : plus rien n'est « a venir ».
+    const a = c.editionsAttendues({
+      slugs: [], maintenant: new Date('2026-12-06T21:00:00Z'), jours: 1,
+    });
+    assert.deepEqual(a.filter((e) => e.etat === 'manquante').map((e) => e.moment),
+      ['matin', 'midi', 'soir']);
+  });
+}
+
 console.log(rates ? `\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).` : `\n  ${n} épreuve(s), 0 ratée(s).`);

@@ -102,6 +102,127 @@ export function jugerVideo({ http, type, ranges, httpRange, debut }) {
   return { etat: BON, detail: `${type}, lecture partielle acceptée${ranges ? `, ranges: ${ranges}` : ''}` };
 }
 
+// LES TROIS ÉDITIONS DU JOUR (SITE-04, posé le 6 décembre).
+//
+// POURQUOI. Le contrôle du matin a révélé deux trous que personne n'avait vus :
+// l'édition du SOIR du 4 décembre et celle de MIDI du 5 décembre n'ont jamais
+// été déposées. Pas supprimées — jamais créées. Vérifié dans git : aucun commit
+// ne les a jamais portées.
+//
+// Et c'est la même faute que le jeton Instagram : une ABSENCE que rien ne
+// regardait. Un fichier qui manque ne se plaint pas. Le site affiche les neuf
+// dernières éditions existantes et paraît complet ; la page du Flash ne dit pas
+// « il en manque deux ».
+//
+// TROIS ÉTATS, ENCORE. Une édition dont l'heure n'est pas passée n'est pas
+// manquante : elle est À VENIR. Les confondre ferait crier le contrôle du matin
+// tous les jours à propos du soir.
+export const MOMENTS = [
+  { nom: 'matin', heure: 7, minute: 30 },
+  { nom: 'midi', heure: 12, minute: 30 },
+  { nom: 'soir', heure: 19, minute: 30 },
+];
+
+/**
+ * Le délai de grâce après l'heure d'antenne, en minutes.
+ *
+ * Le dépôt ne suit pas l'antenne à la seconde : mesuré sur les dépôts réels,
+ * il arrive entre 30 et 65 minutes après (08h09, 08h35, 12h33, 12h00, 19h00).
+ * Deux heures laissent de la marge sans rendre le contrôle aveugle.
+ */
+export const GRACE_MINUTES = 120;
+
+/** La date du jour en Israël, « AAAA-MM-JJ ». C'est le fuseau de l'antenne. */
+export function jourEnIsrael(maintenant = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(maintenant);
+}
+
+/**
+ * Les éditions attendues sur les `jours` derniers jours, et leur état.
+ *
+ * Rend une liste de `{ slug, jour, moment, etat }` où `etat` vaut :
+ *   'presente'  — le fichier existe ;
+ *   'manquante' — son heure est passée depuis plus de GRACE_MINUTES et elle
+ *                 n'est pas là ;
+ *   'a-venir'   — son heure n'est pas encore passée. CE N'EST PAS UN MANQUE.
+ */
+export function editionsAttendues({ slugs = [], maintenant = new Date(), jours = 7 } = {}) {
+  const connus = new Set(slugs);
+  // AVANT LA PREMIERE EDITION, IL N'Y A PAS DE TROU.
+  //
+  // Le Flash a commence le 1er decembre 2026 au soir. Sans cette borne, le
+  // controle declarait « manquantes » les trois editions du 30 novembre et
+  // deux du 1er -- c'est-a-dire qu'il reprochait au service de ne pas avoir
+  // existe. Trouve en le faisant tourner sur l'etat reel, avant de le poser.
+  //
+  // La borne se lit dans les donnees et non dans une date ecrite en dur : le
+  // plus ancien slug connu. Les slugs sont faits pour que l'ordre du texte
+  // soit l'ordre du temps -- sauf a l'interieur d'un jour, ou « matin » <
+  // « midi » < « soir » par chance de l'alphabet. On compare donc le jour,
+  // puis le rang du moment.
+  const rang = (s) => {
+    const m = String(s).match(/^(\d{4}-\d{2}-\d{2})-(matin|midi|soir)$/);
+    if (!m) return null;
+    return `${m[1]}-${MOMENTS.findIndex((x) => x.nom === m[2])}`;
+  };
+  const rangs = slugs.map(rang).filter(Boolean).sort();
+  const premier = rangs.length ? rangs[0] : null;
+
+  const out = [];
+  for (let d = jours - 1; d >= 0; d -= 1) {
+    // On recule jour par jour dans le calendrier d'Israël, sans arithmétique
+    // sur les heures : un changement d'heure décalerait tout d'une heure.
+    const jour = jourEnIsrael(new Date(maintenant.getTime() - d * 86400000));
+    for (const m of MOMENTS) {
+      const slug = `${jour}-${m.nom}`;
+      if (premier && rang(slug) < premier) continue;   // avant la premiere edition
+      if (connus.has(slug)) { out.push({ slug, jour, moment: m.nom, etat: 'presente' }); continue; }
+      // L'heure d'antenne de ce moment-là, lue dans le fuseau d'Israël.
+      const limite = new Date(`${jour}T${String(m.heure).padStart(2, '0')}:`
+        + `${String(m.minute).padStart(2, '0')}:00${decalageIsrael(jour)}`);
+      const echue = maintenant.getTime() - limite.getTime() > GRACE_MINUTES * 60000;
+      out.push({ slug, jour, moment: m.nom, etat: echue ? 'manquante' : 'a-venir' });
+    }
+  }
+  return out;
+}
+
+/**
+ * Le décalage d'Israël pour un jour donné, sous la forme « +02:00 ».
+ *
+ * Calculé, pas récité : Israël passe à l'heure d'été et un « +02:00 » écrit en
+ * dur se tromperait d'une heure la moitié de l'année.
+ */
+export function decalageIsrael(jour) {
+  const midi = new Date(`${jour}T12:00:00Z`);
+  const ici = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false,
+  }).format(midi);
+  const h = Number(ici) - 12;
+  const signe = h < 0 ? '-' : '+';
+  return `${signe}${String(Math.abs(h)).padStart(2, '0')}:00`;
+}
+
+/**
+ * Faut-il crier ? Seulement pour les trous RÉCENTS.
+ *
+ * Deux trous de la semaine dernière ne doivent pas faire échouer la chaîne
+ * chaque matin jusqu'à la fin des temps : on s'habituerait, et R-14 vient
+ * justement d'être écrite là-dessus. On crie pour aujourd'hui et hier — les
+ * seuls où l'on peut encore agir — et on LISTE les plus anciens sans crier.
+ */
+export const CRIER_JOURS = 2;
+
+export function trousACrier(attendues, maintenant = new Date()) {
+  const recents = new Set();
+  for (let d = 0; d < CRIER_JOURS; d += 1) {
+    recents.add(jourEnIsrael(new Date(maintenant.getTime() - d * 86400000)));
+  }
+  return attendues.filter((e) => e.etat === 'manquante' && recents.has(e.jour));
+}
+
 /** Un fil RSS répond-il, et porte-t-il des épisodes ? */
 export function jugerFil({ http, texte }) {
   if (http === null || http === undefined) return { etat: INCONNU, detail: 'pas de réponse' };
@@ -141,10 +262,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   // 3. les vidéos des dernières éditions
   let editions = [];
+  let slugs = [];
   try {
-    const noms = (await fs.readdir(path.join(ROOT, 'data', 'flash')))
-      .filter((n) => n.endsWith('.json')).sort().slice(-4);
-    for (const n of noms) {
+    const tous = (await fs.readdir(path.join(ROOT, 'data', 'flash')))
+      .filter((n) => n.endsWith('.json')).sort();
+    slugs = tous.map((n) => n.replace(/\.json$/, ''));
+    for (const n of tous.slice(-4)) {
       editions.push(JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'flash', n), 'utf8')));
     }
   } catch (e) {
@@ -171,6 +294,48 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const mo = tete.ok && tete.r.headers.get('content-length')
       ? ` ${(Number(tete.r.headers.get('content-length')) / 1048576).toFixed(1)} Mo` : '';
     noter(`vidéo ${ed.slug}`, j.etat, j.detail + mo);
+  }
+
+  // 3 bis. LES TROIS ÉDITIONS DE CHAQUE JOUR SONT-ELLES LÀ ?
+  if (slugs.length) {
+    const attendues = editionsAttendues({ slugs });
+    const manquantes = attendues.filter((e) => e.etat === 'manquante');
+    const aVenir = attendues.filter((e) => e.etat === 'a-venir');
+    const crier = trousACrier(attendues);
+
+    console.log('');
+    console.log('  Les trois éditions de chaque jour, sur sept jours :');
+    let jour = '';
+    let ligne = '';
+    for (const e of attendues) {
+      if (e.jour !== jour) {
+        if (ligne) console.log(ligne);
+        jour = e.jour;
+        ligne = `         ${jour} `;
+      }
+      const marque = e.etat === 'presente' ? ' ok ' : (e.etat === 'manquante' ? 'MANQUE' : 'a venir');
+      ligne += ` ${e.moment}:${marque}`;
+    }
+    if (ligne) console.log(ligne);
+    if (aVenir.length) {
+      console.log(`         ${aVenir.length} édition(s) à venir — ce n'est PAS un manque.`);
+    }
+    console.log('');
+
+    // On note deux contrôles distincts : les trous récents font échouer, les
+    // anciens sont dits sans faire échouer. Un trou de la semaine dernière
+    // qui crie chaque matin, c'est une alarme qu'on apprend à ignorer.
+    noter(`éditions des ${CRIER_JOURS} derniers jours`,
+      crier.length ? MAUVAIS : BON,
+      crier.length ? `manquante(s) : ${crier.map((e) => e.slug).join(', ')}`
+        : 'toutes celles dont l\'heure est passée sont là');
+    if (manquantes.length > crier.length) {
+      const vieux = manquantes.filter((e) => !crier.includes(e));
+      console.log(`         trous plus anciens, pour mémoire (sans échec) : `
+        + `${vieux.map((e) => e.slug).join(', ')}`);
+    }
+  } else {
+    noter('éditions du jour', INCONNU, 'aucune édition lisible dans data/flash/');
   }
 
   // 4. les onze fils podcast

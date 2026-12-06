@@ -24,9 +24,9 @@ on:
   workflow_dispatch:
     inputs:
       fenetre:
-        description: "Fenetre, en jours (3 = l'automatique ; 60 = voir la liste de rattrapage)"
+        description: "Fenetre, en jours — LAISSER VIDE pour la fiche de rattrapage ; 60 pour tout voir"
         required: false
-        default: "3"
+        default: ""
       combien:
         description: "Combien de publications au plus"
         required: false
