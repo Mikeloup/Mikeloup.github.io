@@ -1,30 +1,34 @@
 name: Flash Info sur Facebook
 
-# DEUX FACONS DE PARTIR, ET ELLES NE SE RESSEMBLENT PAS.
+# LE DEPOT DE L'EDITION DECLENCHE LA PUBLICATION.
 #
-# A LA MAIN : mode apercu par defaut. « publier: oui » est le seul chemin
-# vers une publication reelle, et il faut le choisir expressement.
+# Le Mac mini depose l'edition du soir par un commit dans data/flash/. C'est
+# deja un evenement : il suffisait de l'ecouter. Le 6 decembre l'edition est
+# arrivee a 20h01 ; cette chaine serait partie a 20h02. Les horloges, elles,
+# ont tourne a 2h09 et 3h14 du matin -- 4 h 54 et 5 h 59 de retard -- et
+# l'edition n'a jamais ete publiee.
 #
-# TOUT SEUL : une video native par jour, EDITION DU SOIR, 20h15 locale, avec
-# un second passage a 21h15. Le second ne fait rien si le premier a reussi --
-# le garde-fou du doublon relit la Page avant d'envoyer.
+# LES HORLOGES RESTENT, EN FILET. Si un depot passait sans declencher, elles
+# reessaient. Et comme l'outil juge desormais la FRAICHEUR et non la date du
+# calendrier, un passage tardif refuse de lui-meme : il le dit, et ne publie
+# pas une actualite de la veille.
 #
-# POURQUOI « MOMENT: soir » ET NON « la plus recente ». A la main, prendre la
-# plus recente est commode. En automatique c'est un piege : si l'edition du
-# soir n'est pas encore deposee, « la plus recente » serait celle de midi, et
-# la chaine publierait le mauvais flash en croyant bien faire. Avec MOMENT,
-# si l'edition attendue manque, la chaine le DIT et ne publie rien.
-#
-# 18h15 et 19h15 UTC = 20h15 et 21h15 en Israel.
+# UN SEUL A LA FOIS. Un depot et une horloge peuvent tomber ensemble ; deux
+# publieurs qui lisent la Page en meme temps y verraient tous deux « absente ».
+# C'est exactement ce qui avait produit quinze doublons sur Instagram en
+# novembre. On ne coupe jamais celui qui est en cours.
 
 on:
+  push:
+    paths:
+      - 'data/flash/**'
   schedule:
     - cron: '15 18 * * *'
     - cron: '15 19 * * *'
   workflow_dispatch:
     inputs:
       edition:
-        description: "Edition (ex. 2026-12-05-soir ; vide = la plus recente)"
+        description: "Edition (ex. 2026-12-06-soir ; vide = la plus recente du soir)"
         required: false
         default: ""
       publier:
@@ -35,6 +39,13 @@ on:
         options:
           - "non"
           - "oui"
+
+concurrency:
+  group: facebook-flash
+  cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   flash:
@@ -49,11 +60,29 @@ jobs:
       - name: Les epreuves du module, avant tout
         run: node tools/essai-facebook-module.mjs
 
+      - name: Les epreuves du journal
+        run: node tools/essai-journal.mjs
+
       - name: Flash
         env:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           EDITION: ${{ inputs.edition }}
-          MOMENT: ${{ github.event_name == 'schedule' && 'soir' || '' }}
-          PUBLIER: ${{ github.event_name == 'schedule' && 'oui' || inputs.publier }}
+          MOMENT: soir
+          PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
         run: node tools/facebook-flash.mjs
+
+      - name: Inscrire la preuve au depot
+        if: always()
+        run: |
+          git diff --quiet -- data/journal-facebook.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git config user.name  "Tandem 360"
+          git config user.email "tandem360@users.noreply.github.com"
+          git add -- data/journal-facebook.jsonl
+          git commit -m "Journal : publication du Flash sur Facebook [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push && exit 0
+            echo "  nouvelle tentative ($i)"; sleep 5
+          done
+          echo "::warning::le journal n'a pas pu etre pousse ; la publication, elle, a eu lieu"

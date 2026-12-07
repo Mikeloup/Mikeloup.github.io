@@ -152,6 +152,73 @@ export function sansEchoDuTitre(titre, descriptif) {
   return { texte: reste, coupe: true, phrase: phrase.trim() };
 }
 
+// LA FRAICHEUR D'UNE EDITION — écrit le 7 décembre, après une panne.
+//
+// Le 6 au soir, le Flash n'est pas parti sur Facebook. GitHub a lancé les deux
+// passages avec 4 h 54 et 5 h 59 de retard : ils ont tourné à 2h09 et 3h14 du
+// matin, le 7. L'outil exigeait « l'édition du soir DU JOUR » ; le jour était
+// devenu le 7 ; il a cherché une édition qui n'existait pas et s'est arrêté
+// proprement. GitHub a écrit « success ».
+//
+// La bonne question n'est pas « quel jour sommes-nous » mais **quel âge a
+// cette actualité**. Une édition du soir publiée à 2 h du matin n'a plus
+// d'intérêt, quel que soit le jour que porte le calendrier.
+
+/** Les heures d'antenne, en Israël. */
+export const HEURES_ANTENNE = { matin: [7, 30], midi: [12, 30], soir: [19, 30] };
+
+/**
+ * Le décalage d'Israël pour un jour donné, sous la forme « +02:00 ».
+ *
+ * Calculé et non récité : Israël passe à l'heure d'été, et un « +02:00 » écrit
+ * en dur se tromperait d'une heure la moitié de l'année.
+ */
+export function decalageIsrael(jour) {
+  const midi = new Date(`${jour}T12:00:00Z`);
+  const h = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false,
+  }).format(midi)) - 12;
+  return `${h < 0 ? '-' : '+'}${String(Math.abs(h)).padStart(2, '0')}:00`;
+}
+
+/**
+ * L'âge d'une édition, en heures, compté depuis son heure d'antenne.
+ *
+ * Rend `null` quand la date ou le moment sont illisibles — et `null` n'est pas
+ * zéro. Ne pas savoir quel âge a une actualité est une raison de ne pas la
+ * publier, pas de la publier.
+ */
+export function ageEnHeures(edition, maintenant = new Date()) {
+  const j = String(edition?.date || '');
+  const m = HEURES_ANTENNE[edition?.moment];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(j) || !m) return null;
+  const t = new Date(`${j}T${String(m[0]).padStart(2, '0')}:`
+    + `${String(m[1]).padStart(2, '0')}:00${decalageIsrael(j)}`);
+  if (Number.isNaN(t.getTime())) return null;
+  return (maintenant.getTime() - t.getTime()) / 3600000;
+}
+
+/**
+ * Faut-il publier cette édition ? Trois états, et chacun porte sa raison.
+ *
+ * `fraiche` — elle part. `perimee` — on le dit et on ne publie pas.
+ * `inconnu` — on ne sait pas quel âge elle a, donc on ne publie pas non plus.
+ */
+export function jugerFraicheur(edition, { maintenant = new Date(), max = 6 } = {}) {
+  const age = ageEnHeures(edition, maintenant);
+  if (age === null) {
+    return { etat: 'inconnu', age: null, phrase: 'âge inconnu — date ou moment illisibles' };
+  }
+  if (age > max) {
+    return {
+      etat: 'perimee',
+      age,
+      phrase: `${age.toFixed(1)} h depuis l'antenne, au-delà des ${max} h admises`,
+    };
+  }
+  return { etat: 'fraiche', age, phrase: `${age.toFixed(1)} h depuis l'antenne` };
+}
+
 // CE QUI ARRETE LA REPRISE DU DESCRIPTIF.
 //
 // Un descriptif YouTube se termine presque toujours par un bloc de service :

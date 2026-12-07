@@ -1,26 +1,27 @@
 name: Emissions longues sur Facebook
 
-# DEUX FACONS DE PARTIR, ET ELLES NE SE RESSEMBLENT PAS.
+# APRES CHAQUE DEPLOIEMENT DU SITE, soit toutes les quinze minutes environ --
+# le Mac mini poussant la grille a cette cadence. Delai attendu entre la mise
+# en ligne d'une video sur YouTube et sa publication sur Facebook : moins de
+# vingt minutes.
 #
-# A LA MAIN : mode apercu par defaut, et la fenetre est reglable. Une fenetre
-# large en apercu donne la LISTE DE RATTRAPAGE sans rien publier -- c'est
-# ainsi qu'on repond a FB-10 sans ecrire un outil de plus.
+# POURQUOI PLUS D'HORLOGE QUOTIDIENNE. Les deux passages de 12h27 et 18h27 ont
+# tourne le 6 decembre avec 2 h 22 et 6 h 24 de retard. Une horloge GitHub
+# n'est pas un rendez-vous, c'est une intention.
 #
-# TOUT SEUL : deux passages par jour, une publication au plus a chaque fois,
-# la plus ancienne des candidates d'abord. Les emissions ne paraissent pas a
-# heure fixe, d'ou deux passages ; et le garde-fou de l'empreinte fait que le
-# second ne double jamais le premier.
+# Une horloge de nuit reste, en filet : si les deploiements s'arretaient, elle
+# rattraperait au calme.
 #
-# 10h27 et 16h27 UTC = 12h27 et 18h27 en Israel. Des minutes decalees : a
-# l'heure pile, les executeurs de GitHub sont encombres.
-#
-# POURQUOI PAS A 20h : l'horloge du Flash tient 18h15 et 19h15 UTC. On ne met
-# pas deux chaines Facebook cote a cote.
+# UN SEUL A LA FOIS : les deploiements se terminent parfois en rafale, et deux
+# publieurs simultanes liraient tous deux « absente de la Page ». C'est ce qui
+# avait produit quinze doublons sur Instagram en novembre.
 
 on:
+  workflow_run:
+    workflows: ["Publier le site Tandem TV"]
+    types: [completed]
   schedule:
-    - cron: '27 10 * * *'
-    - cron: '27 16 * * *'
+    - cron: '37 3 * * *'
   workflow_dispatch:
     inputs:
       fenetre:
@@ -40,8 +41,17 @@ on:
           - "non"
           - "oui"
 
+concurrency:
+  group: facebook-emissions
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
 jobs:
   emissions:
+    # Un deploiement rate ne met rien en ligne : inutile d'essayer.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -56,12 +66,30 @@ jobs:
       - name: Les epreuves du relais
         run: node tools/essai-facebook-emissions.mjs
 
+      - name: Les epreuves du journal
+        run: node tools/essai-journal.mjs
+
       - name: Relais
         env:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           FENETRE_JOURS: ${{ github.event_name == 'workflow_dispatch' && inputs.fenetre || '' }}
-          COMBIEN: ${{ github.event_name == 'schedule' && '1' || inputs.combien }}
-          PUBLIER: ${{ github.event_name == 'schedule' && 'oui' || inputs.publier }}
+          COMBIEN: ${{ github.event_name == 'workflow_dispatch' && inputs.combien || '1' }}
+          PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
         run: node tools/facebook-emissions.mjs
+
+      - name: Inscrire la preuve au depot
+        if: always()
+        run: |
+          git diff --quiet -- data/journal-facebook.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git config user.name  "Tandem 360"
+          git config user.email "tandem360@users.noreply.github.com"
+          git add -- data/journal-facebook.jsonl
+          git commit -m "Journal : publication d'une emission sur Facebook [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push && exit 0
+            echo "  nouvelle tentative ($i)"; sleep 5
+          done
+          echo "::warning::le journal n'a pas pu etre pousse ; la publication, elle, a eu lieu"

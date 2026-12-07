@@ -56,6 +56,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yt from '../src/youtube.mjs';
 import * as fb from '../src/facebook.mjs';
+import * as jrn from '../src/journal.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -330,6 +331,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const lien = fb.lienDe(video);
     const resultat = await fb.publierLien({ token, pageId, message, link: lien });
     if (!resultat.ok) {
+      await jrn.inscrire(ROOT, {
+        canal: 'facebook', type: 'emission-lien', quoi: video.id,
+        etat: jrn.ECHOUE, detail: resultat.erreur,
+      });
       console.error(`ECHEC sur ${video.id} : ${resultat.erreur}`);
       ratees += 1;
       continue;
@@ -348,6 +353,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       ratees += 1;
       continue;
     }
+    // LA PREUVE, ECRITE DANS LE DEPOT (voir src/journal.mjs).
+    const note = await jrn.inscrire(ROOT, {
+      canal: 'facebook', type: 'emission-lien', quoi: video.id,
+      etat: jrn.PUBLIE, id: relu.publication.id,
+      adresse: relu.publication.permalink_url || '',
+      detail: String(video.title || '').slice(0, 120),
+    });
+    if (!note.ok) console.log(`(journal non ecrit : ${note.erreur})`);
     console.log(`SUCCES : ${video.id} → publication ${relu.publication.id}`);
     console.log(`         ${relu.publication.permalink_url || '(sans adresse rendue)'}`);
     faites += 1;

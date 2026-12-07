@@ -22,6 +22,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as fb from '../src/facebook.mjs';
+import * as jrn from '../src/journal.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER = path.join(ROOT, 'data', 'flash');
@@ -57,29 +58,58 @@ if (!fichiers.length) { console.error('ECHEC : aucune édition dans data/flash/.
 // MOMENT et JOUR fabriquent donc le slug ATTENDU, et rien d'autre ne passe.
 const moment = String(process.env.MOMENT || '').trim().toLowerCase();
 const jour = String(process.env.JOUR || '').trim();
-let exige = '';
-if (moment) {
+
+// CE QUI A RATE LE 6 DECEMBRE AU SOIR, ET POURQUOI LA REGLE CHANGE.
+//
+// La version precedente exigeait « l'edition du soir DU JOUR », le jour etant
+// celui d'Israel au moment de l'execution. C'etait juste tant que l'horloge
+// partait a l'heure. Or GitHub a lance les deux passages avec 4 h 54 et 5 h 59
+// de retard : ils ont tourne a 2h09 et 3h14 du matin, le 7. Le « jour » etait
+// donc devenu le 7, l'outil a cherche l'edition du soir du 7, ne l'a pas
+// trouvee, et s'est arrete proprement. GitHub a ecrit « success ».
+//
+// Le garde-fou ecrit pour empecher de publier le mauvais flash a transforme un
+// retard en silence. C'est une faute de conception, pas une panne de Meta.
+//
+// LA REGLE EST DESORMAIS LA FRAICHEUR, PAS LA DATE DU CALENDRIER.
+// On prend la plus recente edition du moment demande, et on regarde son AGE
+// par rapport a son heure d'antenne. Fraiche, elle part ; perimee, on le DIT
+// et on ne publie rien -- « ne jamais publier retroactivement une actualite
+// perimee simplement pour completer une grille » (consigne du 7 decembre).
+// Les trois fonctions vivent dans src/facebook.mjs, avec leurs epreuves.
+
+const fraicheurMax = Number(process.env.FRAICHEUR_HEURES) > 0
+  ? Number(process.env.FRAICHEUR_HEURES) : 6;
+
+let nom;
+if (jour && moment) {
+  nom = `${jour}-${moment}.json`;
+} else if (voulue) {
+  nom = `${voulue}.json`;
+} else if (moment) {
   if (!['matin', 'midi', 'soir'].includes(moment)) {
     console.error(`ECHEC : MOMENT « ${moment} » inconnu.`);
     process.exit(1);
   }
-  // Le jour par defaut est celui d'Israel, pas celui du serveur : une chaine
-  // qui tourne a 18h15 UTC est deja le lendemain nulle part, mais autant que
-  // la date vienne du bon fuseau.
-  const d = jour || new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  exige = `${d}-${moment}`;
+  // La plus recente edition de ce moment -- les slugs se trient dans l'ordre
+  // du temps pour un meme moment.
+  const duMoment = fichiers.filter((f) => f.endsWith(`-${moment}.json`));
+  if (!duMoment.length) {
+    console.log('');
+    console.log(`Aucune edition « ${moment} » dans data/flash/.`);
+    console.log('RIEN N\'A ETE PUBLIE, et c\'est voulu.');
+    process.exit(0);
+  }
+  nom = duMoment[duMoment.length - 1];
+} else {
+  nom = fichiers[fichiers.length - 1];
 }
 
-const nom = exige ? `${exige}.json` : (voulue ? `${voulue}.json` : fichiers[fichiers.length - 1]);
-if (exige && !fichiers.includes(nom)) {
-  // CE N'EST PAS UN ECHEC : l'edition n'est pas encore deposee. Le passage
-  // suivant la trouvera. On le dit clairement plutot que de publier autre
-  // chose.
+if (!fichiers.includes(nom)) {
   console.log('');
-  console.log(`Edition attendue « ${exige} » : pas encore deposee.`);
+  console.log(`Edition « ${nom.replace(/\.json$/, '')} » : pas encore deposee.`);
   console.log('RIEN N\'A ETE PUBLIE, et c\'est voulu. Le passage suivant reessaiera.');
+  console.log(`   Les cinq dernières : ${fichiers.slice(-5).map((f) => f.replace(/\.json$/, '')).join(', ')}`);
   process.exit(0);
 }
 if (!fichiers.includes(nom)) {
@@ -98,9 +128,38 @@ if (!fb.lireSlug(edition.slug)) {
 }
 
 console.log('');
-const pourquoi = exige ? `exigée par MOMENT=${moment}`
-  : (voulue ? 'choisie à la main' : 'la plus récente');
+const pourquoi = (jour && moment) ? 'désignée par JOUR et MOMENT'
+  : (voulue ? 'choisie à la main' : (moment ? `la plus récente « ${moment} »` : 'la plus récente'));
 console.log(`Édition : ${edition.slug}   (${fichiers.length} connues, ${pourquoi})`);
+
+// LA FRAICHEUR, AVANT TOUT LE RESTE.
+const f = fb.jugerFraicheur(edition, { max: fraicheurMax });
+const age = f.age;
+if (age === null) {
+  console.log('          age INCONNU — date ou moment illisibles.');
+} else {
+  console.log(`          ${age.toFixed(1)} h depuis son heure d'antenne `
+    + `(limite : ${fraicheurMax} h)`);
+}
+// On ne juge la fraicheur que lorsque l'edition n'a PAS ete designee a la
+// main : un rattrapage explicite reste possible, mais jamais par accident.
+const choisieALaMain = Boolean(voulue || (jour && moment));
+if (!choisieALaMain) {
+  if (age === null) {
+    console.log('');
+    console.log('ARRET : je ne sais pas quel age a cette edition, donc je ne publie pas.');
+    console.log('Ne pas savoir n\'est pas une raison d\'envoyer.');
+    process.exit(0);
+  }
+  if (age > fraicheurMax) {
+    console.log('');
+    console.log(`PERIMEE : ${age.toFixed(1)} h, au-dela des ${fraicheurMax} h admises.`);
+    console.log('RIEN N\'A ETE PUBLIE, et c\'est voulu : une actualite publiee avec');
+    console.log('des heures de retard perd l\'essentiel de son interet, et personne');
+    console.log('ne complete une grille en publiant du vieux.');
+    process.exit(0);
+  }
+}
 const releve = edition.relu === true ? 'relu avant diffusion'
   : (edition.relu === false ? 'diffusé sans relecture' : 'pas encore passé à l\'antenne');
 console.log(`          ${releve} · ${edition.mots ?? '?'} mots · ${edition.duree_s ?? '?'} s`);
@@ -173,6 +232,10 @@ const resultat = await fb.publierVideo({
   token, pageId, fileUrl: adresse, title: titre, description: texte,
 });
 if (!resultat.ok) {
+  await jrn.inscrire(ROOT, {
+    canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
+    etat: jrn.ECHOUE, detail: resultat.erreur,
+  });
   console.error(`ECHEC : ${resultat.erreur}`);
   if (resultat.code) console.error(`        code Meta ${resultat.code}`);
   console.error('');
@@ -196,6 +259,17 @@ if (String(relu.video?.id) !== String(resultat.id)) {
     + `(${relu.video?.id}). Je ne confirme rien.`);
   process.exit(1);
 }
+// LA PREUVE, ECRITE DANS LE DEPOT.
+// Un « success » de GitHub ne distingue pas une chaine qui a publie d'une
+// chaine qui n'avait rien a publier. Cette ligne-ci, si.
+const note = await jrn.inscrire(ROOT, {
+  canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
+  etat: jrn.PUBLIE, id: relu.video.id,
+  adresse: relu.video.permalink_url || '',
+  detail: `age ${age === null ? '?' : age.toFixed(1)} h a la publication`,
+});
+if (!note.ok) console.log(`(journal non ecrit : ${note.erreur})`);
+
 console.log(`SUCCES : vidéo ${relu.video.id}`);
 console.log(`         ${relu.video.permalink_url || '(sans adresse rendue)'}`);
 console.log(`         créée le ${relu.video.created_time || '?'}`);

@@ -376,6 +376,68 @@ global.fetch = vrai;
 
 // LE COMPTE DES RATEES EST SUR LA DERNIERE LIGNE, TOUJOURS.
 // Le 5 décembre, une épreuve fausse est passée inaperçue parce que je
+// --- LA FRAICHEUR D'UNE EDITION (7 décembre, après la panne du soir) --------
+{
+  const soir = { slug: '2026-12-06-soir', date: '2026-12-06', moment: 'soir' };
+
+  await epreuve('le décalage d\'Israël est CALCULÉ, pas écrit en dur', async () => {
+    assert.equal(fb.decalageIsrael('2026-12-06'), '+02:00');
+    assert.equal(fb.decalageIsrael('2026-07-06'), '+03:00');
+  });
+  await epreuve('une édition publiée juste après l\'antenne a quelques minutes', async () => {
+    // 20h02 en Israël, soit 18h02 UTC : 32 minutes après 19h30.
+    const a = fb.ageEnHeures(soir, new Date('2026-12-06T18:02:00Z'));
+    assert.ok(a > 0.5 && a < 0.6, `age inattendu : ${a}`);
+  });
+  await epreuve('LA PANNE DU 6 DECEMBRE, REJOUEE — et ce que la fraicheur n\'aurait PAS sauve', async () => {
+    // 19h30 en Israel, c'est 17h30 UTC. Les passages retardes ont tourne a
+    // 00h09 et 01h14 UTC : l'edition avait donc 6 h 39 et 7 h 44.
+    //
+    // J'avais d'abord ecrit « 4 h 39 » dans cette epreuve, en comptant depuis
+    // l'heure de l'horloge au lieu de l'heure d'antenne. L'epreuve a rate et
+    // le code avait raison. La lecon vaut d'etre ecrite ici : la fraicheur
+    // SEULE n'aurait pas sauve la soiree du 6 -- a 2h du matin, refuser est
+    // le bon comportement. Ce qui repare vraiment, c'est le declenchement sur
+    // le depot de l'edition, qui aurait publie a 20h02.
+    assert.ok(Math.abs(fb.ageEnHeures(soir, new Date('2026-12-07T00:09:00Z')) - 6.65) < 0.02);
+    assert.equal(fb.jugerFraicheur(soir, { maintenant: new Date('2026-12-07T00:09:00Z') }).etat,
+      'perimee');
+  });
+  await epreuve('AU MOMENT DU DEPOT, elle est fraiche et elle part', async () => {
+    // 20h01 locale = 18h01 UTC : trente et une minutes apres l'antenne.
+    const v = fb.jugerFraicheur(soir, { maintenant: new Date('2026-12-06T18:01:00Z') });
+    assert.equal(v.etat, 'fraiche');
+    assert.ok(v.age < 0.6);
+  });
+  await epreuve('LE LENDEMAIN MATIN, ELLE EST PERIMEE ET NE PART PAS', async () => {
+    const v = fb.jugerFraicheur(soir, { maintenant: new Date('2026-12-07T06:20:00Z') });
+    assert.equal(v.etat, 'perimee');
+    assert.match(v.phrase, /au-delà des 6 h/);
+  });
+  await epreuve('la limite est réglable', async () => {
+    const t = new Date('2026-12-07T06:20:00Z');
+    assert.equal(fb.jugerFraicheur(soir, { maintenant: t, max: 24 }).etat, 'fraiche');
+  });
+  await epreuve('UN AGE INCONNU N\'EST PAS UN AGE DE ZERO', async () => {
+    // Ne pas savoir quel age a une actualite est une raison de ne pas la
+    // publier, pas de la publier.
+    assert.equal(fb.ageEnHeures({ date: 'pas-une-date', moment: 'soir' }), null);
+    assert.equal(fb.ageEnHeures({ date: '2026-12-06', moment: 'nuit' }), null);
+    assert.equal(fb.ageEnHeures(null), null);
+    assert.equal(fb.jugerFraicheur({}).etat, 'inconnu');
+  });
+  await epreuve('les trois heures d\'antenne sont 7h30, 12h30 et 19h30', async () => {
+    assert.deepEqual(fb.HEURES_ANTENNE.matin, [7, 30]);
+    assert.deepEqual(fb.HEURES_ANTENNE.midi, [12, 30]);
+    assert.deepEqual(fb.HEURES_ANTENNE.soir, [19, 30]);
+  });
+  await epreuve('une édition à venir a un âge négatif, et n\'est pas périmée', async () => {
+    const v = fb.jugerFraicheur(soir, { maintenant: new Date('2026-12-06T16:00:00Z') });
+    assert.ok(v.age < 0);
+    assert.equal(v.etat, 'fraiche');
+  });
+}
+
 // --- L'ECHO DU TITRE EN TETE DU DESCRIPTIF (6 décembre) ----------------------
 //
 // Les textes ci-dessous sont fabriqués. Aucun ne doit pouvoir être pris pour
