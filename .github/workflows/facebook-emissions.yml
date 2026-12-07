@@ -82,12 +82,12 @@ jobs:
       - name: Inscrire la preuve au depot
         if: always()
         run: |
-          git diff --quiet -- data/journal-facebook.jsonl && {
-            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git add -- data/journal-facebook.jsonl data/etat-facebook.json 2>/dev/null || true
+          git diff --cached --quiet && {
+            echo "rien de change : ni publication, ni etat nouveau."; exit 0; }
           git config user.name  "Tandem 360"
           git config user.email "tandem360@users.noreply.github.com"
-          git add -- data/journal-facebook.jsonl
-          git commit -m "Journal : publication d'une emission sur Facebook [skip ci]"
+          git commit -m "Facebook : etat du relais et journal des publications [skip ci]"
           for i in 1 2 3; do
             git pull --rebase --quiet origin main && git push && exit 0
             echo "  nouvelle tentative ($i)"; sleep 5

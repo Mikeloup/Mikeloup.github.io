@@ -285,6 +285,43 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`   ${t.id}  ${etat}`);
   }
 
+  // L'ETAT COMPLET, ECRIT DANS LE DEPOT A CHAQUE PASSAGE.
+  //
+  // Michael, 7 decembre : « Je veux la preuve que les publications sont
+  // reellement visibles. » Le journal inscrit ce qui PART ; ce fichier-ci dit
+  // ce que le relais A VU, y compris quand il ne publie rien -- et « il n'a
+  // rien publie » a trois causes tres differentes qu'on ne distingue pas
+  // depuis l'exterieur : rien de candidat, tout deja sur la Page, ou une
+  // lecture impossible.
+  //
+  // Les champs sont volontairement STABLES : l'age est arrondi au jour, sans
+  // quoi le fichier changerait a chaque passage et le depot recevrait
+  // quatre-vingt-seize commits par jour pour rien.
+  const etat = {
+    _comment: 'Ce que le relais a vu au dernier passage. Ecrit par tools/facebook-emissions.mjs.',
+    jour: new Date().toISOString().slice(0, 10),
+    page: { nom: qui.page.name, abonnes: qui.page.fan_count ?? null },
+    fenetre_jours: fenetre,
+    publications_relues: lues.ok ? lues.publications.length : null,
+    candidates: table.map((t) => ({
+      id: t.id,
+      titre: String(t.titre || '').slice(0, 90),
+      jours: Math.round(ageEnJours(t.publieLe) ?? -1),
+      surFacebook: t.surFacebook,
+    })),
+    ecartees: ecartees.map((e) => ({
+      id: e.video.id,
+      titre: String(e.video.title || '').slice(0, 70),
+      raison: e.raison.replace(/[\d.]+ jour\(s\)/, 'N jour(s)'),
+    })),
+  };
+  try {
+    await fs.writeFile(path.join(ROOT, 'data', 'etat-facebook.json'),
+      `${JSON.stringify(etat, null, 1)}\n`, 'utf8');
+  } catch (e) {
+    console.log(`(etat non ecrit : ${e.message})`);
+  }
+
   const aPublier = table.filter((t) => t.surFacebook !== true).slice(0, combien);
   const indetermine = aPublier.some((t) => t.surFacebook === null);
 
