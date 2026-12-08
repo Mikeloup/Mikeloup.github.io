@@ -44,6 +44,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          # Ajoutes le 8 decembre. Sans eux, la rubrique Facebook du releve
+          # restait « indisponible » -- et c'est le canal qui progresse le plus
+          # vite : 0 abonne le 5 decembre, 58 le 8. Ce sont les deux memes
+          # secrets que le relais des emissions utilise deja ; aucun nouveau
+          # secret a creer.
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
         run: node tools/statistiques-reference.mjs
 
