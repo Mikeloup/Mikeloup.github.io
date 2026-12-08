@@ -23,6 +23,18 @@ on:
         options:
           - "oui"
           - "non"
+      rubrique_flash:
+        # La rubrique Flash Info (NL-01) est eteinte par defaut, parce que ce
+        # workflow part tout seul le vendredi avec envoyer = oui : la livrer
+        # active, c'etait l'envoyer sans que personne l'ait regardee. Mettre
+        # « oui » ICI avec envoyer = non, c'est l'apercu que demande NL-03.
+        description: "Montrer la rubrique Flash Info ? (apercu de NL-01)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
 
 jobs:
   lettre:
@@ -39,4 +51,8 @@ jobs:
           KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
           ENVOYER: ${{ inputs.envoyer || 'oui' }}
           FORCER: ${{ inputs.forcer || 'non' }}
+          # Vide sur le declenchement automatique : le vendredi, seule la
+          # configuration decide. Un oubli d'input ne peut donc pas allumer
+          # la rubrique a l'insu de tout le monde.
+          RUBRIQUE_FLASH: ${{ inputs.rubrique_flash || '' }}
         run: node tools/lettre-hebdo.mjs

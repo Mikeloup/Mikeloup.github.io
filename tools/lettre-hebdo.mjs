@@ -161,21 +161,72 @@ const parPeriode = toutes
   .filter(publieeRecemment)
   .sort((a, b) => date(b) - date(a));
 
-let quotidienDejaPris = false;
-const recentes = parPeriode.filter((v) => {
-  if (!estQuotidien(v)) return true;
-  if (quotidienDejaPris) return false;
-  quotidienDejaPris = true;   // la liste est triée : c'est la plus récente
-  return true;
-});
-const ecartees = parPeriode.length - recentes.length;
-if (ecartees) {
-  console.log(`Lettre : ${ecartees} édition(s) plus ancienne(s) du rendez-vous quotidien `
-    + `écartée(s) — seule la dernière figure dans la lettre.`);
+// LA RUBRIQUE DU FLASH INFO (NL-01, 8 décembre).
+//
+// La consigne du 11 septembre tient toujours : UNE seule édition citée, jamais
+// plusieurs. Ce qui change, c'est sa place.
+//
+// Le Flash paraît trois fois par jour. La lettre prend la vidéo la plus
+// récente comme une : c'était donc presque toujours une édition du Flash, et
+// le SUJET DE L'E-MAIL portait son titre. Les émissions de la semaine — celles
+// qu'un abonné n'a pas vues passer, et la raison d'être de cette lettre —
+// arrivaient derrière.
+//
+// Le Flash sort donc de la liste principale et reçoit son bloc, comme il a sa
+// rubrique et son bandeau sur le site. La une revient aux émissions.
+//
+// ÉTEINTE PAR DÉFAUT, ET CE N'EST PAS DE LA TIMIDITÉ.
+//
+// NL-03 exige « un aperçu avant le premier envoi modifié ». Or ce script part
+// TOUT SEUL le vendredi à 7h23 UTC, et sur ce déclenchement `envoyer` vaut
+// « oui ». Livrer la rubrique active, c'est donc l'envoyer vendredi à treize
+// abonnés sans que personne l'ait regardée. La décision de l'avoir est prise
+// (NL-01) ; celle de la laisser partir ne l'est pas.
+//
+// TROIS FAÇONS DE L'ALLUMER, de la plus légère à la plus définitive :
+//   RUBRIQUE_FLASH=oui                       pour UNE exécution — c'est
+//                                            l'aperçu, et ça n'engage rien ;
+//   newsletter.hebdomadaire.rubriqueFlash    à true dans site.config.json,
+//                                            une fois l'aperçu validé ;
+//   et pour l'éteindre de nouveau, la même ligne à false.
+const rubriqueFlash = String(process.env.RUBRIQUE_FLASH || '').toLowerCase() === 'oui'
+  || hebdo.rubriqueFlash === true;
+
+const flashs = parPeriode.filter(estQuotidien);
+let recentes;
+if (rubriqueFlash) {
+  recentes = parPeriode.filter((v) => !estQuotidien(v));
+  if (flashs.length) {
+    console.log(`Lettre : ${flashs.length} édition(s) du Flash Info sortie(s) de la liste `
+      + `principale — elles ont leur rubrique, et une seule y est nommée.`);
+  }
+} else {
+  let quotidienDejaPris = false;
+  recentes = parPeriode.filter((v) => {
+    if (!estQuotidien(v)) return true;
+    if (quotidienDejaPris) return false;
+    quotidienDejaPris = true;   // la liste est triée : c'est la plus récente
+    return true;
+  });
+  const ecartees = parPeriode.length - recentes.length;
+  if (ecartees) {
+    console.log(`Lettre : ${ecartees} édition(s) plus ancienne(s) du rendez-vous quotidien `
+      + `écartée(s) — seule la dernière figure dans la lettre.`);
+  }
 }
 
 if (!recentes.length) {
-  console.log("Lettre : aucune vidéo depuis la dernière lettre. Rien n'est envoyé.");
+  // ON DIT LAQUELLE DES DEUX SITUATIONS C'EST. « Aucune vidéo » serait faux
+  // s'il y a eu vingt éditions du Flash et pas une émission : la lettre ne
+  // part pas, mais la raison n'est pas la même, et la confondre ferait croire
+  // à une semaine vide alors que l'antenne a tourné.
+  if (rubriqueFlash && flashs.length) {
+    console.log(`Lettre : ${flashs.length} édition(s) du Flash Info cette semaine, mais AUCUNE `
+      + 'émission. Rien n\'est envoyé : une lettre qui ne porterait que le Flash '
+      + 'n\'apporte rien à qui le suit déjà sur le site.');
+  } else {
+    console.log("Lettre : aucune vidéo depuis la dernière lettre. Rien n'est envoyé.");
+  }
   process.exit(0);
 }
 
@@ -218,8 +269,22 @@ const sujet = (hebdo.sujet || '{titre}')
   .replace(/\{emission\}/g, une.c || config.siteName)
   .replace(/\{site\}/g, config.siteName);
 
+// L'ADRESSE DE LA RUBRIQUE : /flash-info/, ET PAS /flash/.
+//
+// Ce n'est pas un choix de style. build.mjs porte la mesure du 4 décembre :
+// « /flash/index.html rendait 200 avec le bon contenu, tandis que /flash/ et
+// /flash echouaient ». /flash-info/ est l'adresse de référence depuis ce
+// jour-là ; /flash/ n'est gardée que pour les liens déjà partagés. Mettre la
+// seconde dans une lettre serait envoyer treize personnes sur une page qui
+// peut ne pas répondre.
+const flash = rubriqueFlash && flashs.length ? {
+  combien: flashs.length,
+  derniere: flashs[0],
+  lien: `${String(config.siteUrl || '').replace(/\/$/, '')}/flash-info/`,
+} : null;
+
 const contenu = R.lettreHebdo(config, {
-  une, autres, aRevoir, intro, date: dateLettre,
+  une, autres, aRevoir, flash, intro, date: dateLettre,
 });
 
 console.log('--- Lettre hebdomadaire ------------------------------------------');
@@ -227,6 +292,15 @@ console.log(`Sujet   : ${sujet}`);
 console.log(`Intro   : ${intro}`);
 console.log(`En tête : ${une.t}`);
 autres.forEach((v) => console.log(`Aussi   : ${v.t}`));
+if (flash) {
+  console.log(`Flash   : ${flash.combien} édition(s) cette semaine, une seule nommée :`);
+  console.log(`          ${flash.derniere.t}`);
+  console.log(`          lien de la rubrique : ${flash.lien}`);
+} else if (rubriqueFlash) {
+  console.log('Flash   : aucune édition cette semaine — pas de rubrique dans la lettre.');
+} else {
+  console.log('Flash   : rubrique désactivée (newsletter.hebdomadaire.rubriqueFlash = false).');
+}
 aRevoir.forEach((v) => console.log(`À revoir: ${v.t} (${v.v} vues)`));
 console.log('------------------------------------------------------------------');
 

@@ -3395,7 +3395,7 @@ ${grille?.pourNavigateur?.length
  *     liste de nouveautés — quelque chose qu'un flux RSS fait mieux.
  */
 export function lettreHebdo(config, {
-  une, autres = [], aRevoir = [], intro = '', date = '',
+  une, autres = [], aRevoir = [], flash = null, intro = '', date = '',
 } = {}) {
   const base = String(config.siteUrl || '').replace(/\/$/, '');
   const lien = (v) => `${base}/video/${v.i}/`;
@@ -3422,6 +3422,43 @@ export function lettreHebdo(config, {
   <p style="margin:32px 0 14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:${MARINE};border-top:1px solid #e4dfd3;padding-top:18px;">${escapeHtml(titre)}</p>
   ${liste.map(ligne).join('')}` : '');
 
+  // LA RUBRIQUE DU FLASH INFO (NL-01, 8 décembre).
+  //
+  // UNE SEULE ÉDITION EST NOMMÉE, et c'est voulu. Michael, 11 septembre 2026 :
+  // « dans la newsletter ne mets qu'une seule vidéo du flash info (la
+  // dernière) même s'il y en a plusieurs ». La règle est tenue au pied de la
+  // lettre : on cite la plus récente, on compte les autres, on ne les liste
+  // pas.
+  //
+  // CE QUI CHANGE, C'EST SA PLACE. Le Flash paraît trois fois par jour. En
+  // prenant simplement la vidéo la plus récente, la lettre lui donnait presque
+  // toujours la une — et le sujet de l'e-mail portait son titre. Les émissions
+  // de la semaine, celles qu'un abonné n'a pas vues passer, arrivaient
+  // derrière. Le Flash a maintenant son bloc, comme il a sa rubrique et son
+  // bandeau sur le site, et la une revient aux émissions.
+  //
+  // Le bloc disparaît tout seul s'il n'y a rien à montrer : une rubrique vide
+  // qui annonce « 0 édition » serait pire que pas de rubrique.
+  const blocFlash = (f) => {
+    if (!f || !f.lien || !f.combien) return '';
+    const combien = Number(f.combien) || 0;
+    const phrase = combien === 1
+      ? 'Une édition cette semaine.'
+      : `${combien} éditions cette semaine, trois fois par jour — matin, midi et soir.`;
+    const derniere = f.derniere && f.derniere.i ? `
+  <p style="margin:0 0 12px;font-size:16px;line-height:1.35;">
+    La dernière :
+    <a href="${escapeHtml(lien(f.derniere))}" style="color:${MARINE};text-decoration:none;font-weight:bold;">${escapeHtml(f.derniere.t || '')}</a>
+  </p>` : '';
+    return `
+  <p style="margin:32px 0 14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:${MARINE};border-top:1px solid #e4dfd3;padding-top:18px;">Le Flash Info</p>
+  <p style="${P}">${escapeHtml(phrase)}</p>
+  ${derniere}
+  <p style="margin:0 0 8px;">
+    <a href="${escapeHtml(f.lien)}" style="color:${MARINE};text-decoration:underline;">Voir toutes les éditions</a>
+  </p>`;
+  };
+
   const tete = une ? `
   ${une.c ? `<p style="margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:${MARINE};">${escapeHtml(une.c)}</p>` : ''}
   <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;color:${MARINE};">
@@ -3441,6 +3478,7 @@ export function lettreHebdo(config, {
   ${intro ? `<p style="${P}">${escapeHtml(intro)}</p>` : ''}
   ${tete}
   ${bloc('Aussi cette semaine', autres)}
+  ${blocFlash(flash)}
   ${bloc('À revoir', aRevoir)}
   <p style="margin:32px 0 8px;font-size:14px;line-height:1.5;color:#555;border-top:1px solid #e4dfd3;padding-top:18px;">
     Vous recevez cette lettre parce que vous vous êtes inscrit sur ${escapeHtml(config.siteName)}.
