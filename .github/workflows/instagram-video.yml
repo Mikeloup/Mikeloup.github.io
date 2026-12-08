@@ -31,6 +31,25 @@ on:
           - "non"
           - "oui"
 
+# LE VERROU (08/12/2026).
+#
+# Ce workflow part a CHAQUE deploiement du site, et le Mac mini pousse la
+# grille toutes les 15 minutes. Sans verrou, deux executions peuvent se
+# chevaucher -- et « deja en ligne ? » n'est pas atomique : les deux
+# constatent « pas encore », et les deux publient la meme video.
+#
+# C'est le dernier chemin qui restait vers le doublon du 11-13 novembre. Les
+# autres sont fermes : la legende porte l'identifiant youtu.be en derniere
+# ligne, relu avant ET apres l'envoi (src/instagram.mjs), plafond de 3 par
+# 24 h, 180 min entre deux plaquettes, fenetre de 48 h, plancher au 28/10.
+#
+# cancel-in-progress: false, et SURTOUT PAS true : interrompre un passage au
+# milieu d'une publication laisserait un conteneur cree chez Meta sans qu'on
+# sache s'il a ete publie. On attend son tour, on n'annule pas.
+concurrency:
+  group: instagram-video
+  cancel-in-progress: false
+
 jobs:
   publier:
     # Un deploiement rate ne met aucune image en ligne : inutile d'essayer.
