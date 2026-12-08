@@ -451,12 +451,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const note = await jrn.inscrire(ROOT, {
       canal: 'facebook', type: 'emission-lien', quoi: video.id,
       etat: jrn.PUBLIE, id: relu.publication.id,
-      adresse: relu.publication.permalink_url || '',
+      // Complétée, comme pour le Flash : Meta rend parfois un chemin relatif.
+      adresse: fb.adresseComplete(relu.publication.permalink_url),
       detail: String(video.title || '').slice(0, 120),
     });
     if (!note.ok) console.log(`(journal non ecrit : ${note.erreur})`);
     console.log(`SUCCES : ${video.id} → publication ${relu.publication.id}`);
-    console.log(`         ${relu.publication.permalink_url || '(sans adresse rendue)'}`);
+    console.log(`         ${fb.adresseComplete(relu.publication.permalink_url) || '(sans adresse rendue)'}`);
     faites += 1;
   }
 

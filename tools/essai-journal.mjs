@@ -91,6 +91,50 @@ await ep('le resume sait se limiter a une journee', async () => {
   assert.equal(r.echoue, 1);
 });
 
+// --- A-T-ELLE DEJA ETE PUBLIEE ? (8 decembre) -------------------------------
+//
+// Cette question existe pour ne pas crier sur une edition deja sortie. Le
+// workflow du Flash part sur TOUT depot dans data/flash/ avec MOMENT fige sur
+// « soir » : chaque matin il reprend le soir de la VEILLE et le trouve vieux
+// de douze heures. Sans cette question, le refus bruyant deviendrait deux
+// fausses alarmes par jour.
+const LIGNES = [
+  { canal: 'facebook', quoi: '2026-12-08-soir', etat: j.PUBLIE, id: 'EPREUVE1' },
+  { canal: 'facebook', quoi: '2026-12-07-soir', etat: j.ECHOUE, detail: 'perimee' },
+  { canal: 'instagram', quoi: '2026-12-08-soir', etat: j.PUBLIE, id: 'EPREUVE2' },
+];
+
+await ep('LE CAS REEL : publiee hier soir, relue ce matin -> deja publiee', async () => {
+  assert.equal(j.aEtePublie(LIGNES, { canal: 'facebook', quoi: '2026-12-08-soir' }), true);
+});
+await ep('UN ECHEC N\'EST PAS UNE PUBLICATION : la perimee du 7 ne compte pas', async () => {
+  assert.equal(j.aEtePublie(LIGNES, { canal: 'facebook', quoi: '2026-12-07-soir' }), false);
+});
+await ep('LE CANAL COMPTE : publiee sur Instagram ne vaut pas publiee sur Facebook', async () => {
+  assert.equal(j.aEtePublie(LIGNES, { canal: 'facebook', quoi: '2026-12-06-soir' }), false);
+  assert.equal(j.aEtePublie(LIGNES, { canal: 'instagram', quoi: '2026-12-08-soir' }), true);
+});
+await ep('un journal vide rend false -- et alors on CRIE, ce qui est voulu', async () => {
+  assert.equal(j.aEtePublie([], { canal: 'facebook', quoi: '2026-12-08-soir' }), false);
+  assert.equal(j.aEtePublie(null, { canal: 'facebook', quoi: '2026-12-08-soir' }), false);
+});
+await ep('sans canal ou sans quoi, on ne pretend rien savoir', async () => {
+  assert.equal(j.aEtePublie(LIGNES, { canal: 'facebook' }), false);
+  assert.equal(j.aEtePublie(LIGNES, { quoi: '2026-12-08-soir' }), false);
+  assert.equal(j.aEtePublie(LIGNES, {}), false);
+  assert.equal(j.aEtePublie(LIGNES), false);
+});
+await ep('UNE LIGNE ILLISIBLE DANS LE LOT NE FAIT PAS TOMBER LA QUESTION', async () => {
+  const sales = [null, undefined, { etat: 'illisible', brut: 'xxx' }, ...LIGNES];
+  assert.equal(j.aEtePublie(sales, { canal: 'facebook', quoi: '2026-12-08-soir' }), true);
+});
+await ep('la question se pose aussi sur un journal relu depuis le disque', async () => {
+  const lues = await j.lire(racine);
+  // EPREUVE1 y a ete inscrit plus haut, canal « facebook », type « flash ».
+  assert.equal(j.aEtePublie(lues, { canal: 'facebook', quoi: '2026-12-06-soir' }), true);
+  assert.equal(j.aEtePublie(lues, { canal: 'facebook', quoi: 'JAMAIS-VU' }), false);
+});
+
 await fs.rm(racine, { recursive: true, force: true });
 
 console.log('');

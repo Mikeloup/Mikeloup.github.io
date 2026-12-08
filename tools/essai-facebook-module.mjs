@@ -527,6 +527,46 @@ await epreuve('la legende ne perd rien quand il n\'y a pas d\'echo', async () =>
 // regardais la fin de la sortie au lieu de la lire. « 41 épreuve(s) » ne
 // disait rien du nombre de réussites. Désormais la dernière ligne porte les
 // deux chiffres, et le mot ECHEC quand il y a lieu.
+// --- L'ADRESSE COMPLETE (8 decembre) ----------------------------------------
+//
+// Le journal des publications n'existe que pour pouvoir etre ouvert des mois
+// plus tard, sans jeton. Or Meta a rendu « /reel/1158849966528304/ » pour la
+// premiere video native du Flash : un chemin relatif n'ouvre rien.
+
+await epreuve('LE CAS REEL : le chemin relatif du 8 decembre devient un vrai lien', async () => {
+  assert.equal(fb.adresseComplete('/reel/1158849966528304/'),
+    'https://www.facebook.com/reel/1158849966528304/');
+});
+await epreuve('une adresse DEJA complete n\'est pas touchee', async () => {
+  const u = 'https://www.facebook.com/122103959811567682/posts/122105936019567682';
+  assert.equal(fb.adresseComplete(u), u);
+  assert.equal(fb.adresseComplete('http://exemple.invalid/x'), 'http://exemple.invalid/x');
+});
+await epreuve('un chemin sans barre de tete recoit la barre', async () => {
+  assert.equal(fb.adresseComplete('reel/123/'), 'https://www.facebook.com/reel/123/');
+});
+await epreuve('une adresse sans schema (« // ») recoit https', async () => {
+  assert.equal(fb.adresseComplete('//www.facebook.com/x'), 'https://www.facebook.com/x');
+});
+await epreuve('UN VIDE RESTE UN VIDE : on n\'invente pas de lien', async () => {
+  assert.equal(fb.adresseComplete(''), '');
+  assert.equal(fb.adresseComplete(null), '');
+  assert.equal(fb.adresseComplete(undefined), '');
+  assert.equal(fb.adresseComplete('   '), '');
+});
+await epreuve('UN AUTRE SCHEMA EST REFUSE, pas rafistole', async () => {
+  // Mieux vaut aucune adresse qu'une fausse : le journal est une preuve.
+  assert.equal(fb.adresseComplete('mailto:quelquun@exemple.invalid'), '');
+  assert.equal(fb.adresseComplete('javascript:alert(1)'), '');
+  assert.equal(fb.adresseComplete('ftp://exemple.invalid/x'), '');
+});
+await epreuve('les espaces autour sont retires', async () => {
+  assert.equal(fb.adresseComplete('  /reel/9/  '), 'https://www.facebook.com/reel/9/');
+});
+await epreuve('l\'hote est exporte, pour qu\'on puisse le lire au lieu de le deviner', async () => {
+  assert.equal(fb.HOTE, 'https://www.facebook.com');
+});
+
 if (rates > 0) {
   console.log(`\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 } else {

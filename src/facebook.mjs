@@ -482,6 +482,33 @@ export function legendeFlash(edition, { config = {} } = {}) {
 }
 
 /** L'adresse de la vidéo 16/9 d'une édition, ou '' si elle manque. */
+/** L'hôte public de Facebook, pour compléter une adresse relative. */
+export const HOTE = 'https://www.facebook.com';
+
+/**
+ * Une adresse de publication COMPLÈTE, utilisable telle quelle.
+ *
+ * POURQUOI (8 décembre). Le journal des publications n'existe que pour qu'on
+ * puisse vérifier, des mois plus tard, sans jeton et sans tableau de bord.
+ * Or Meta ne rend pas toujours une adresse absolue : pour la première vidéo
+ * native du Flash, le 8 décembre à 17h38, `permalink_url` valait
+ * « /reel/1158849966528304/ ». Le journal a donc inscrit un chemin relatif,
+ * qui n'ouvre rien. Pour les publications de Page, Meta rend bien une URL
+ * entière — d'où l'incohérence entre deux lignes du même fichier.
+ *
+ * UNE ADRESSE QU'ON NE SAIT PAS COMPLÉTER NE VAUT PAS MIEUX QU'UN VIDE. Un
+ * autre schéma que http(s) n'est pas une adresse de publication : on préfère
+ * ne rien inscrire plutôt qu'un lien faux, qui ferait croire à une preuve.
+ */
+export function adresseComplete(permalink) {
+  const s = String(permalink || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith('//')) return `https:${s}`;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return '';   // mailto:, javascript:, …
+  return `${HOTE}${s.startsWith('/') ? '' : '/'}${s}`;
+}
+
 export function videoDe(edition) {
   const v = edition?.videos || {};
   return String(v['16x9'] || '').trim();

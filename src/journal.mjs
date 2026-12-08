@@ -88,6 +88,36 @@ export async function lire(racine) {
 }
 
 /**
+ * Cette chose a-t-elle DÉJÀ été publiée, d'après le journal ?
+ *
+ * POURQUOI CETTE QUESTION EXISTE (8 décembre).
+ *
+ * Le workflow du Flash se déclenche sur TOUT dépôt dans data/flash/, et son
+ * MOMENT est figé sur « soir ». Donc chaque matin, le dépôt de l'édition du
+ * matin fait partir une exécution qui sélectionne l'édition du SOIR DE LA
+ * VEILLE, la trouve vieille de douze heures, et la déclare périmée.
+ *
+ * C'est sans conséquence tant que ce refus est muet. Mais dès qu'on le rend
+ * bruyant — et il doit l'être, c'est tout l'objet du changement — il faut
+ * savoir distinguer « cette édition n'a jamais atteint Facebook » de « cette
+ * édition est sortie hier soir, et c'est juste le mauvais moment pour la
+ * regarder ». Sans cette distinction, on fabrique deux fausses alarmes par
+ * jour, tous les jours : exactement l'alarme qu'on apprend à ignorer.
+ *
+ * UN JOURNAL VIDE REND « false ». Ne pas trouver n'est pas une preuve
+ * d'absence — mais ici l'erreur sûre est de crier : une fausse alarme est
+ * bruyante et réparable, un silence ne se remarque pas. C'est le même choix
+ * que partout ailleurs cette semaine.
+ */
+export function aEtePublie(lignes, { canal, quoi } = {}) {
+  if (!canal || !quoi) return false;
+  return (lignes || []).some((l) => l
+    && l.canal === canal
+    && l.quoi === quoi
+    && l.etat === PUBLIE);
+}
+
+/**
  * Ce que le journal dit d'une journée, pour un rapport.
  *
  * Rend des comptes par état — et une ligne illisible est comptée comme telle,

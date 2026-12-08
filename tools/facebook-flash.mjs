@@ -149,6 +149,20 @@ if (!choisieALaMain) {
     console.log('');
     console.log('ARRET : je ne sais pas quel age a cette edition, donc je ne publie pas.');
     console.log('Ne pas savoir n\'est pas une raison d\'envoyer.');
+    // Ne pas savoir n'est pas une raison de se taire non plus. Une édition
+    // dont la date est illisible est un défaut de données — plus grave qu'une
+    // édition simplement en retard. Même garde-fou qu'en dessous : on demande
+    // d'abord au journal, pour ne pas crier sur une édition déjà sortie.
+    const vues = await jrn.lire(ROOT);
+    if (!jrn.aEtePublie(vues, { canal: 'facebook', quoi: edition.slug })) {
+      const p = `${edition.slug} : âge illisible — n'a PAS atteint Facebook`;
+      const r = await jrn.inscrire(ROOT, {
+        canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
+        etat: jrn.INDETERMINE, detail: p,
+      });
+      if (!r.ok) console.log(`(journal non ecrit : ${r.erreur})`);
+      console.log(`::error title=Flash d'âge illisible::${p}`);
+    }
     process.exit(0);
   }
   if (age > fraicheurMax) {
@@ -157,6 +171,39 @@ if (!choisieALaMain) {
     console.log('RIEN N\'A ETE PUBLIE, et c\'est voulu : une actualite publiee avec');
     console.log('des heures de retard perd l\'essentiel de son interet, et personne');
     console.log('ne complete une grille en publiant du vieux.');
+
+    // MAIS ON NE SE TAIT PLUS (8 décembre).
+    //
+    // Ce refus était juste, et muet : exit 0, GitHub en vert, et personne ne
+    // savait que le Flash du soir n'avait pas atteint Facebook. C'est arrivé
+    // les 3, 5, 6 et 7 décembre, quatre soirs de suite, et Michael l'a appris
+    // de moi plusieurs jours plus tard.
+    //
+    // D'ABORD DEMANDER AU JOURNAL. Ce workflow part sur TOUT dépôt dans
+    // data/flash/ avec MOMENT figé sur « soir » : chaque matin, le dépôt de
+    // l'édition du matin le fait sélectionner le soir de la VEILLE, vieux de
+    // douze heures. Crier là serait une fausse alarme quotidienne — et une
+    // alarme quotidienne sans objet est une alarme qu'on débranche.
+    const lignes = await jrn.lire(ROOT);
+    if (jrn.aEtePublie(lignes, { canal: 'facebook', quoi: edition.slug })) {
+      console.log('');
+      console.log('Et le journal la porte DEJA comme publiée : rien à signaler.');
+      console.log('(ce passage est simplement arrivé après coup — c\'est normal :');
+      console.log(' le dépôt d\'une autre édition déclenche aussi cette chaîne.)');
+      process.exit(0);
+    }
+
+    const phrase = `${edition.slug} : périmée de ${age.toFixed(1)} h `
+      + `(limite ${fraicheurMax} h) — n'a PAS atteint Facebook`;
+    const n = await jrn.inscrire(ROOT, {
+      canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
+      etat: jrn.ECHOUE, detail: phrase,
+    });
+    if (!n.ok) console.log(`(journal non ecrit : ${n.erreur})`);
+    // « ::error » devient une annotation rouge sur l'exécution. Même patron que
+    // le catalogue YouTube périmé et le refus OneSignal : on ne fait pas
+    // échouer la chaîne, mais on laisse une trace qu'on ne peut pas ne pas voir.
+    console.log(`::error title=Flash du soir non publié::${phrase}`);
     process.exit(0);
   }
 }
@@ -262,16 +309,22 @@ if (String(relu.video?.id) !== String(resultat.id)) {
 // LA PREUVE, ECRITE DANS LE DEPOT.
 // Un « success » de GitHub ne distingue pas une chaine qui a publie d'une
 // chaine qui n'avait rien a publier. Cette ligne-ci, si.
+// L'ADRESSE EST COMPLETEE AVANT D'ETRE INSCRITE (8 décembre).
+// La première vidéo native, le 8 décembre à 17h38, a reçu de Meta un chemin
+// RELATIF : « /reel/1158849966528304/ ». Le journal l'a inscrit tel quel, et un
+// chemin relatif n'ouvre rien — alors que ce fichier n'existe que pour pouvoir
+// être ouvert des mois plus tard.
+const lien = fb.adresseComplete(relu.video.permalink_url);
 const note = await jrn.inscrire(ROOT, {
   canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
   etat: jrn.PUBLIE, id: relu.video.id,
-  adresse: relu.video.permalink_url || '',
+  adresse: lien,
   detail: `age ${age === null ? '?' : age.toFixed(1)} h a la publication`,
 });
 if (!note.ok) console.log(`(journal non ecrit : ${note.erreur})`);
 
 console.log(`SUCCES : vidéo ${relu.video.id}`);
-console.log(`         ${relu.video.permalink_url || '(sans adresse rendue)'}`);
+console.log(`         ${lien || '(sans adresse rendue)'}`);
 console.log(`         créée le ${relu.video.created_time || '?'}`);
 if (relu.video.status) {
   console.log(`         état de l'encodage : ${JSON.stringify(relu.video.status)}`);
