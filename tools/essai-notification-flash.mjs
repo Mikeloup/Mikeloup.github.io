@@ -111,6 +111,17 @@ ep('un bloc « errors » vaut REFUSEE, meme en HTTP 200', () => {
   assert.equal(v.etat, n.REFUSEE);
   assert.match(v.detail, /EPREUVE/);
 });
+ep('ANO-10 : « personne n\'est abonne » n\'est PAS un refus', () => {
+  const v = n.jugerReponse({
+    http: 400, corps: '{"errors":["All included players are not subscribed"]}',
+  });
+  assert.equal(v.etat, n.PERSONNE);
+  assert.notEqual(v.etat, n.REFUSEE);
+});
+ep('une formulation inconnue reste un REFUS : on se trompe du cote du bruit', () => {
+  const v = n.jugerReponse({ http: 400, corps: '{"errors":["MESSAGE INCONNU D\'EPREUVE"]}' });
+  assert.equal(v.etat, n.REFUSEE);
+});
 ep('un HTTP 400 vaut REFUSEE', () => {
   assert.equal(n.jugerReponse({ http: 400, corps: '{}' }).etat, n.REFUSEE);
 });

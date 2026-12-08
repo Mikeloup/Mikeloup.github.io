@@ -30,6 +30,7 @@ import {
   reglesDuQuotidien, idsDuRendezVous, reprisesDuQuotidien, estLeRendezVousQuotidien,
 } from './src/rendez-vous-quotidien.mjs';
 import * as insta from './src/instagram.mjs';
+import * as push from './src/push.mjs';
 import { ficheDuSoir } from './tools/ce-soir.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -2754,13 +2755,40 @@ async function notifyNewVideos(config, allVideos, known) {
         body: JSON.stringify(payload),
       });
       const body = await res.text();
-      if (res.ok && !/\"errors\"/.test(body)) {
-        log(`Notification envoyée : ${video.title}`);
+
+      // LE VERDICT VIT DANS src/push.mjs, ET NULLE PART AILLEURS (ANO-10).
+      //
+      // Ce qu'il y avait ici : `res.ok && !/"errors"/.test(body)`. Deux
+      // fautes. Chercher un MOT dans le texte brut, d'abord — c'est R-14, et
+      // une réponse contenant « errors » pour une autre raison passait pour un
+      // échec. Et surtout, un refus n'était qu'un `warn` : la construction se
+      // terminait en vert, personne ne voyait rien.
+      //
+      // Troisième point, celui qui donne son nom à ANO-10 : « All included
+      // players are not subscribed » n'est pas un refus, c'est « il n'y a
+      // personne à prévenir ». Le compte a zéro abonné, donc cette réponse
+      // arrive à chaque vidéo. La compter comme un échec fabriquait une alarme
+      // permanente — celle qu'on apprend à ignorer, et dans laquelle un vrai
+      // refus se noierait.
+      const verdict = push.juger({ http: res.status, corps: body });
+      const quoi = push.quoiDire(verdict, video.title);
+      if (quoi.crier) {
+        // ON NE FAIT PAS ECHOUER LA CONSTRUCTION : le site vaut mieux que la
+        // notification. MAIS ON CRIE. Même patron que le catalogue YouTube
+        // périmé plus haut : « ::error » devient une annotation visible sur
+        // l'exécution, au lieu d'un avertissement dans un journal que personne
+        // n'ouvre.
+        warn(quoi.phrase);
+        console.log(`::error title=Notification refusée::${quoi.phrase.replace(/\n/g, ' ')}`);
       } else {
-        warn(`Notification refusée pour « ${video.title} » — HTTP ${res.status} ${body.slice(0, 300)}`);
+        log(quoi.phrase);
       }
     } catch (err) {
-      warn(`Notification impossible pour « ${video.title} » : ${err.message}`);
+      // Une exception, c'est l'indéterminé par excellence : on ne sait même pas
+      // si la requête est partie. Elle crie aussi.
+      const phrase = `Notification impossible pour « ${video.title} » : ${err.message}`;
+      warn(phrase);
+      console.log(`::error title=Notification impossible::${phrase.replace(/\n/g, ' ')}`);
     }
   }
 }

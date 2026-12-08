@@ -40,16 +40,23 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import * as push from '../src/push.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER = path.join(ROOT, 'data', 'flash');
 
 export const API = 'https://api.onesignal.com/notifications';
 
-/** Les trois états d'un envoi. Jamais deux. */
-export const ENVOYEE = 'envoyee';
-export const REFUSEE = 'refusee';
-export const INDETERMINE = 'indetermine';
+/**
+ * Les états d'un envoi. QUATRE depuis le 8 décembre, et ils vivent dans
+ * src/push.mjs — parce que build.mjs en avait sa propre version, plus
+ * ancienne et fausse, et que deux copies d'une règle finissent toujours par
+ * ne plus être d'accord.
+ */
+export const ENVOYEE = push.ENVOYEE;
+export const PERSONNE = push.PERSONNE;
+export const REFUSEE = push.REFUSEE;
+export const INDETERMINE = push.INDETERMINE;
 
 /**
  * L'espace de noms des UUID — celui de l'URL, défini par la RFC.
@@ -131,27 +138,20 @@ export function charge(edition, { config = {}, appId }) {
 }
 
 /**
- * Le verdict sur la réponse d'OneSignal. Trois états.
+ * Le verdict sur la réponse d'OneSignal.
  *
- * Et PAS de jugement sur un mot : la version du site teste
- * `!/"errors"/.test(body)` sur le texte brut, ce qui prendrait pour un échec
- * une réponse qui contiendrait ce mot pour une autre raison. On lit le JSON.
+ * LE CORPS DE CETTE RÈGLE A DÉMÉNAGÉ dans src/push.mjs le 8 décembre. Il était
+ * écrit ici ET dans build.mjs, et les deux versions divergeaient : celle-ci
+ * lisait le JSON, celle de build.mjs cherchait le mot « errors » dans le texte
+ * brut. Ce commentaire-là le disait déjà — et la correction n'avait jamais été
+ * reportée. Une règle à deux endroits finit toujours par exister en deux
+ * versions dont une est fausse.
+ *
+ * Ce qui reste ici n'est qu'un relais, gardé pour les appelants et les
+ * épreuves écrits avant le déménagement.
  */
 export function jugerReponse({ http, corps }) {
-  if (http === null || http === undefined) {
-    return { etat: INDETERMINE, detail: 'aucune réponse' };
-  }
-  let d = null;
-  try { d = JSON.parse(String(corps || '')); } catch { /* laissé à null */ }
-  if (!d) return { etat: INDETERMINE, detail: `réponse illisible (HTTP ${http})` };
-  if (d.errors) {
-    const e = Array.isArray(d.errors) ? d.errors.join(' ; ')
-      : (d.errors.invalid_player_ids ? 'identifiants invalides' : JSON.stringify(d.errors));
-    return { etat: REFUSEE, detail: e };
-  }
-  if (http >= 400) return { etat: REFUSEE, detail: `HTTP ${http}` };
-  if (!d.id) return { etat: INDETERMINE, detail: 'réponse sans identifiant' };
-  return { etat: ENVOYEE, detail: d.id, destinataires: d.recipients };
+  return push.juger({ http, corps });
 }
 
 // --- exécution ---------------------------------------------------------------
@@ -236,6 +236,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log('ATTENTION : « destinataires » est ce qu\'OneSignal a accepté d\'envoyer,');
     console.log('pas ce que les gens ont vu. Un navigateur fermé la recevra plus tard,');
     console.log('ou jamais. On ne confond pas un envoi avec une lecture.');
+    process.exit(0);
+  }
+  // PERSONNE N'EST ABONNE N'EST PAS UN ECHEC (ANO-10).
+  //
+  // OneSignal répond « All included players are not subscribed » quand il n'y
+  // a personne à prévenir. Le compte en est là : zéro abonné. Cet outil
+  // sortait en 1, donc chaque passage se terminait en rouge — et une alarme
+  // qui sonne tous les jours sans raison est une alarme qu'on débranche.
+  //
+  // Ce n'est pas une panne à réparer, c'est une audience à construire : rien
+  // dans le code ne fera apparaître des abonnés. On sort donc en 0, en le
+  // disant clairement.
+  if (v.etat === PERSONNE) {
+    console.log(`RIEN A FAIRE : ${v.detail}`);
+    console.log('');
+    console.log('Ce n\'est pas une panne. La chaîne fonctionne ; il n\'y a simplement');
+    console.log('personne d\'abonné aux notifications du navigateur. Tant que ce');
+    console.log('chiffre est zéro, aucune notification ne servira à rien.');
     process.exit(0);
   }
   if (v.etat === REFUSEE) {
