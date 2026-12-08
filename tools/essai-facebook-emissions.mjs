@@ -226,6 +226,112 @@ epreuve('on relit assez de publications pour couvrir des mois', () => {
   assert.ok(rel.RELUES >= 50, 'une fenetre de lecture trop courte raterait les empreintes');
 });
 
+// --- LES NOUVEAUTES D'ABORD (D-23, 8 decembre) ------------------------------
+//
+// Le relais ne publie qu'UNE video par passage. Pendant un rattrapage, le tri
+// par age seul faisait attendre l'emission du matin derriere tout l'arriere.
+
+epreuve('LA FRONTIERE EST LA FENETRE ORDINAIRE : 3 jours pile est encore neuf', () => {
+  assert.equal(rel.estNouvelle(emission({ publishedAt: il_y_a(3) }), { maintenant: MAINTENANT }), true);
+  assert.equal(rel.estNouvelle(emission({ publishedAt: il_y_a(3.1) }), { maintenant: MAINTENANT }), false);
+});
+epreuve('une date illisible ne fait pas une nouveaute', () => {
+  assert.equal(rel.estNouvelle(emission({ publishedAt: 'pas-une-date' }), { maintenant: MAINTENANT }), false);
+  assert.equal(rel.estNouvelle(undefined, { maintenant: MAINTENANT }), false);
+});
+epreuve('la frontiere NE SUIT PAS la fenetre elargie : 20 jours reste du rattrapage', () => {
+  // Meme en plein rattrapage de 30 jours, une video de 20 jours n'est pas neuve.
+  assert.equal(
+    rel.estNouvelle(emission({ publishedAt: il_y_a(20) }), { maintenant: MAINTENANT, ordinaire: 3 }),
+    false,
+  );
+});
+
+epreuve('HORS RATTRAPAGE, L\'ORDRE EST EXACTEMENT CELUI D\'AVANT', () => {
+  // La regression qui compte : quand la fenetre effective vaut la fenetre
+  // ordinaire, toutes les retenues sont neuves et le tri retombe sur l'age.
+  const videos = [
+    emission({ id: 'EPREUVE0003', publishedAt: il_y_a(0.5) }),
+    emission({ id: 'EPREUVE0001', publishedAt: il_y_a(2.5) }),
+    emission({ id: 'EPREUVE0002', publishedAt: il_y_a(1.5) }),
+  ];
+  const { retenues, nouvelles, rattrapage } = rel.trier(videos, { maintenant: MAINTENANT, fenetre: 3 });
+  assert.deepEqual(retenues.map((v) => v.id), ['EPREUVE0001', 'EPREUVE0002', 'EPREUVE0003']);
+  assert.equal(nouvelles, 3);
+  assert.equal(rattrapage, 0);
+});
+
+epreuve('EN RATTRAPAGE, L\'EMISSION DU MATIN PASSE DEVANT TOUT L\'ARRIERE', () => {
+  const videos = [
+    emission({ id: 'EPREUVE0030', publishedAt: il_y_a(28) }),
+    emission({ id: 'EPREUVE0020', publishedAt: il_y_a(20) }),
+    emission({ id: 'EPREUVE0001', publishedAt: il_y_a(0.3) }),   // ce matin
+    emission({ id: 'EPREUVE0010', publishedAt: il_y_a(10) }),
+  ];
+  const { retenues, nouvelles, rattrapage } = rel.trier(videos, { maintenant: MAINTENANT, fenetre: 30 });
+  // Celle qui part avec COMBIEN=1, c'est la premiere.
+  assert.equal(retenues[0].id, 'EPREUVE0001', 'la nouveaute doit partir la premiere');
+  assert.equal(nouvelles, 1);
+  assert.equal(rattrapage, 3);
+});
+
+epreuve('DANS CHAQUE GROUPE, l\'ordre de diffusion est preserve', () => {
+  const videos = [
+    emission({ id: 'EPREUVE0025', publishedAt: il_y_a(25) }),
+    emission({ id: 'EPREUVE0002', publishedAt: il_y_a(2) }),
+    emission({ id: 'EPREUVE0012', publishedAt: il_y_a(12) }),
+    emission({ id: 'EPREUVE0001', publishedAt: il_y_a(0.2) }),
+  ];
+  const { retenues } = rel.trier(videos, { maintenant: MAINTENANT, fenetre: 30 });
+  assert.deepEqual(retenues.map((v) => v.id), [
+    'EPREUVE0002', 'EPREUVE0001',   // les deux neuves, de la plus ancienne a la plus recente
+    'EPREUVE0025', 'EPREUVE0012',   // puis le rattrapage, pareil
+  ]);
+});
+
+epreuve('une nouveaute arrivee en cours de rattrapage double la file au passage suivant', () => {
+  // Le cas reel : le rattrapage tourne, et une emission sort. Au passage
+  // suivant, c'est elle qui part -- pas la suivante de l'arriere.
+  const arriere = [
+    emission({ id: 'EPREUVE0018', publishedAt: il_y_a(18) }),
+    emission({ id: 'EPREUVE0015', publishedAt: il_y_a(15) }),
+  ];
+  const avant = rel.trier(arriere, { maintenant: MAINTENANT, fenetre: 30 });
+  assert.equal(avant.retenues[0].id, 'EPREUVE0018');
+
+  const apres = rel.trier(
+    [...arriere, emission({ id: 'EPREUVE0000', publishedAt: il_y_a(0.1) })],
+    { maintenant: MAINTENANT, fenetre: 30 },
+  );
+  assert.equal(apres.retenues[0].id, 'EPREUVE0000');
+});
+
+epreuve('LE RATTRAPAGE N\'OUVRE PAS LA PORTE : les autres refus tiennent toujours', () => {
+  // Une fenetre de 30 jours n'excuse ni un format court, ni une video privee.
+  //
+  // EPREUVE CORRIGEE le 8 decembre. J'avais ecrit « isShort: true » sur une
+  // video de 1800 s, et accuse le code de la laisser passer. Le code avait
+  // raison : entreDansLeSite() ne lit JAMAIS isShort -- il ecarte les formats
+  // courts par la DUREE (90 s). Une video de trente minutes marquee Short est
+  // une donnee impossible. Un vrai format court dure 45 s.
+  const videos = [
+    emission({ id: 'EPREUVE0040', publishedAt: il_y_a(5), privacy: 'private' }),
+    emission({ id: 'EPREUVE0041', publishedAt: il_y_a(5), duration: 45, isShort: true }),
+    emission({ id: 'EPREUVE0042', publishedAt: il_y_a(5) }),
+  ];
+  const { retenues, ecartees } = rel.trier(videos, { maintenant: MAINTENANT, fenetre: 30 });
+  assert.deepEqual(retenues.map((v) => v.id), ['EPREUVE0042']);
+  assert.equal(ecartees.length, 2);
+  assert.ok(ecartees.some((e) => /trop courte/.test(e.raison)), 'le format court est refuse sur sa duree');
+});
+
+epreuve('sans aucune candidate, les comptes valent zero et non undefined', () => {
+  const r = rel.trier([], { maintenant: MAINTENANT, fenetre: 30 });
+  assert.equal(r.nouvelles, 0);
+  assert.equal(r.rattrapage, 0);
+  assert.deepEqual(r.retenues, []);
+});
+
 console.log('');
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

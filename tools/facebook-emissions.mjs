@@ -163,20 +163,63 @@ export function pourquoiPas(v, { maintenant = new Date(), fenetre = FENETRE_JOUR
 }
 
 /**
+ * Cette vidéo est-elle une NOUVEAUTÉ, ou du rattrapage ?
+ *
+ * La frontière est la fenêtre ORDINAIRE (trois jours), jamais la fenêtre
+ * élargie du moment : une vidéo de vingt jours reste du rattrapage même
+ * pendant un rattrapage de trente jours. C'est tout l'objet de la distinction.
+ *
+ * Un âge illisible ne fait pas une nouveauté. En pratique le cas ne se
+ * présente pas — pourquoiPas() écarte déjà ces vidéos — mais la fonction est
+ * exportée et peut être appelée ailleurs : elle répond « non » plutôt que de
+ * laisser passer ce qu'elle ne sait pas dater.
+ */
+export function estNouvelle(v, { maintenant = new Date(), ordinaire = FENETRE_JOURS } = {}) {
+  const age = ageEnJours(v?.publishedAt, maintenant);
+  return age !== null && age <= ordinaire;
+}
+
+/**
  * Le tri complet : qui part, qui ne part pas, et pourquoi.
  *
- * Les retenues sortent de la plus ANCIENNE à la plus récente, pour que l'ordre
- * de publication suive l'ordre de diffusion.
+ * LES NOUVEAUTÉS D'ABORD (D-23, 8 décembre).
+ *
+ * Le relais ne publie qu'UNE vidéo par passage (COMBIEN_DEFAUT). Tant que la
+ * fenêtre vaut trois jours, l'ordre « de la plus ancienne à la plus récente »
+ * suffit : toutes les candidates sont récentes, et publier dans l'ordre de
+ * diffusion est le bon comportement.
+ *
+ * Mais pendant un RATTRAPAGE la fenêtre s'élargit — trente jours, par exemple.
+ * Avec le tri par âge seul, une émission diffusée ce matin passait DERRIÈRE
+ * tout l'arriéré : à une publication par passage, elle attendait que les
+ * vingt-neuf autres soient sorties. L'actualité sortait en dernier, ce qui est
+ * exactement l'inverse de ce qu'on veut.
+ *
+ * On trie donc en deux temps : les nouveautés avant le rattrapage, puis, DANS
+ * CHAQUE GROUPE, de la plus ancienne à la plus récente. L'ordre de diffusion
+ * est préservé là où il a un sens, et une nouveauté ne fait plus la queue.
+ *
+ * HORS RATTRAPAGE, RIEN NE CHANGE : si la fenêtre effective vaut la fenêtre
+ * ordinaire, toutes les retenues sont des nouveautés, le premier critère est
+ * toujours nul, et le tri retombe exactement sur l'ancien. C'est éprouvé.
  */
-export function trier(videos, { maintenant = new Date(), fenetre = FENETRE_JOURS } = {}) {
+export function trier(videos, {
+  maintenant = new Date(), fenetre = FENETRE_JOURS, ordinaire = FENETRE_JOURS,
+} = {}) {
   const retenues = []; const ecartees = [];
   for (const v of videos || []) {
     const raison = pourquoiPas(v, { maintenant, fenetre });
     if (raison) ecartees.push({ video: v, raison });
     else retenues.push(v);
   }
-  retenues.sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
-  return { retenues, ecartees };
+  const neuve = (v) => (estNouvelle(v, { maintenant, ordinaire }) ? 0 : 1);
+  retenues.sort((a, b) => {
+    const d = neuve(a) - neuve(b);
+    if (d !== 0) return d;
+    return new Date(a.publishedAt) - new Date(b.publishedAt);
+  });
+  const nouvelles = retenues.filter((v) => neuve(v) === 0).length;
+  return { retenues, ecartees, nouvelles, rattrapage: retenues.length - nouvelles };
 }
 
 /**
@@ -252,7 +295,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`YouTube        : ${videos.length} fiche(s) lues sur les ${ids.length} dernières mises en ligne.`);
 
   // --- 3. QUI PART, QUI NE PART PAS, ET POURQUOI -----------------------------
-  const { retenues, ecartees } = trier(videos, { fenetre });
+  // UN SEUL INSTANT POUR TOUT LE PASSAGE. Sans lui, le tri et l'affichage
+  // appellent chacun new Date() : une vidéo pile sur la frontière des trois
+  // jours pouvait être triée comme nouveauté et affichée comme rattrapage.
+  const maintenant = new Date();
+  const { retenues, ecartees, nouvelles, rattrapage: enRetard } = trier(videos, { fenetre, maintenant });
   console.log('');
   console.log(`Fenêtre        : ${fenetre} jour(s) — ${f.pourquoi}.`);
   console.log(`                 Au plus ${combien} publication(s) ce passage.`);
@@ -262,11 +309,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`   - ${e.video.id}  ${String(e.video.title || '').slice(0, 52).padEnd(52)} ${e.raison}`);
   }
   console.log('');
-  console.log(`Candidates (${retenues.length}), de la plus ancienne à la plus récente :`);
+  // LES NOUVEAUTES D'ABORD (D-23). On l'affiche par groupe, sans quoi la
+  // priorite serait invisible : une liste triee ressemble a n'importe quelle
+  // autre liste triee.
+  console.log(`Candidates (${retenues.length}) : ${nouvelles} nouveauté(s)`
+    + `${enRetard ? `, puis ${enRetard} de rattrapage` : ''} —`
+    + ' dans chaque groupe, de la plus ancienne à la plus récente :');
   for (const v of retenues) {
-    const age = ageEnJours(v.publishedAt);
-    console.log(`   + ${v.id}  ${String(v.title || '').slice(0, 52).padEnd(52)} `
+    const age = ageEnJours(v.publishedAt, maintenant);
+    const groupe = estNouvelle(v, { maintenant }) ? 'nouveauté ' : 'rattrapage';
+    console.log(`   + ${groupe} ${v.id}  ${String(v.title || '').slice(0, 42).padEnd(42)} `
       + `${age === null ? 'âge inconnu' : `${age.toFixed(1)} j`}`);
+  }
+  if (enRetard && nouvelles) {
+    console.log(`                 Les ${nouvelles} nouveauté(s) passent AVANT les `
+      + `${enRetard} de rattrapage.`);
   }
 
   // --- 4. LE SECOND GARDE-FOU : L'EMPREINTE SUR LA PAGE ----------------------
