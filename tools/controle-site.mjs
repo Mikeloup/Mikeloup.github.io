@@ -28,6 +28,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Importé sous « edi » et non « ed » : la boucle des vidéos, plus bas, nomme
+// déjà sa variable de boucle « ed ». Un import « ed » l'aurait ombrée.
+import * as edi from '../src/editions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -114,79 +117,43 @@ export function jugerVideo({ http, type, ranges, httpRange, debut }) {
 // dernières éditions existantes et paraît complet ; la page du Flash ne dit pas
 // « il en manque deux ».
 //
-// TROIS ÉTATS, ENCORE. Une édition dont l'heure n'est pas passée n'est pas
-// manquante : elle est À VENIR. Les confondre ferait crier le contrôle du matin
-// tous les jours à propos du soir.
-export const MOMENTS = [
-  { nom: 'matin', heure: 7, minute: 30 },
-  { nom: 'midi', heure: 12, minute: 30 },
-  { nom: 'soir', heure: 19, minute: 30 },
-];
-
-/**
- * Le délai de grâce après l'heure d'antenne, en minutes.
- *
- * Le dépôt ne suit pas l'antenne à la seconde : mesuré sur les dépôts réels,
- * il arrive entre 30 et 65 minutes après (08h09, 08h35, 12h33, 12h00, 19h00).
- * Deux heures laissent de la marge sans rendre le contrôle aveugle.
- */
-export const GRACE_MINUTES = 120;
+// CINQ ÉTATS DEPUIS LE 8 DÉCEMBRE, ET NON PLUS TROIS.
+//
+// Trois ne suffisaient pas. « Manquante » mettait dans le même sac une panne
+// et une relâche voulue, et D-24 demande qu'on les sépare. La logique vit
+// maintenant dans src/editions.mjs, qui sait dire : publiée, volontairement
+// non produite, annulée après incident, manquante sans justification, ou
+// inconnue — plus « à venir », qui n'est pas un verdict mais une heure pas
+// encore passée. Les confondre faisait crier le contrôle du matin à propos du
+// soir, tous les jours.
+//
+// Ce qui suit n'est plus qu'un relais vers ce module : UNE SEULE
+// IMPLÉMENTATION, pour que les deux ne puissent jamais se contredire.
+export const MOMENTS = edi.MOMENTS;
+export const GRACE_MINUTES = edi.GRACE_MINUTES;
 
 /** La date du jour en Israël, « AAAA-MM-JJ ». C'est le fuseau de l'antenne. */
-export function jourEnIsrael(maintenant = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(maintenant);
-}
+export const jourEnIsrael = edi.jourEnIsrael;
 
 /**
- * Les éditions attendues sur les `jours` derniers jours, et leur état.
+ * LE RELAIS DE COMPATIBILITÉ, en trois états.
  *
- * Rend une liste de `{ slug, jour, moment, etat }` où `etat` vaut :
- *   'presente'  — le fichier existe ;
- *   'manquante' — son heure est passée depuis plus de GRACE_MINUTES et elle
- *                 n'est pas là ;
- *   'a-venir'   — son heure n'est pas encore passée. CE N'EST PAS UN MANQUE.
+ * Rend `{ slug, jour, moment, etat }` avec l'ancien vocabulaire : 'presente',
+ * 'manquante', 'a-venir'. IL N'Y A PLUS DE LOGIQUE ICI — tout vient de
+ * src/editions.mjs, appelé SANS déclaration.
+ *
+ * Conséquence à connaître : à travers ce relais, une édition déclarée « pas
+ * de Flash ce soir-là » ressortirait quand même « manquante ». C'est pourquoi
+ * le contrôle, plus bas, n'y passe plus : il appelle edi.juger() avec les
+ * déclarations. Ce relais ne sert qu'aux épreuves écrites avant le 8 décembre.
  */
 export function editionsAttendues({ slugs = [], maintenant = new Date(), jours = 7 } = {}) {
-  const connus = new Set(slugs);
-  // AVANT LA PREMIERE EDITION, IL N'Y A PAS DE TROU.
-  //
-  // Le Flash a commence le 1er decembre 2026 au soir. Sans cette borne, le
-  // controle declarait « manquantes » les trois editions du 30 novembre et
-  // deux du 1er -- c'est-a-dire qu'il reprochait au service de ne pas avoir
-  // existe. Trouve en le faisant tourner sur l'etat reel, avant de le poser.
-  //
-  // La borne se lit dans les donnees et non dans une date ecrite en dur : le
-  // plus ancien slug connu. Les slugs sont faits pour que l'ordre du texte
-  // soit l'ordre du temps -- sauf a l'interieur d'un jour, ou « matin » <
-  // « midi » < « soir » par chance de l'alphabet. On compare donc le jour,
-  // puis le rang du moment.
-  const rang = (s) => {
-    const m = String(s).match(/^(\d{4}-\d{2}-\d{2})-(matin|midi|soir)$/);
-    if (!m) return null;
-    return `${m[1]}-${MOMENTS.findIndex((x) => x.nom === m[2])}`;
-  };
-  const rangs = slugs.map(rang).filter(Boolean).sort();
-  const premier = rangs.length ? rangs[0] : null;
-
-  const out = [];
-  for (let d = jours - 1; d >= 0; d -= 1) {
-    // On recule jour par jour dans le calendrier d'Israël, sans arithmétique
-    // sur les heures : un changement d'heure décalerait tout d'une heure.
-    const jour = jourEnIsrael(new Date(maintenant.getTime() - d * 86400000));
-    for (const m of MOMENTS) {
-      const slug = `${jour}-${m.nom}`;
-      if (premier && rang(slug) < premier) continue;   // avant la premiere edition
-      if (connus.has(slug)) { out.push({ slug, jour, moment: m.nom, etat: 'presente' }); continue; }
-      // L'heure d'antenne de ce moment-là, lue dans le fuseau d'Israël.
-      const limite = new Date(`${jour}T${String(m.heure).padStart(2, '0')}:`
-        + `${String(m.minute).padStart(2, '0')}:00${decalageIsrael(jour)}`);
-      const echue = maintenant.getTime() - limite.getTime() > GRACE_MINUTES * 60000;
-      out.push({ slug, jour, moment: m.nom, etat: echue ? 'manquante' : 'a-venir' });
-    }
-  }
-  return out;
+  return edi.juger({ slugs, maintenant, jours }).map((j) => ({
+    slug: j.slug,
+    jour: j.jour,
+    moment: j.moment,
+    etat: j.etat === edi.PUBLIEE ? 'presente' : j.etat,
+  }));
 }
 
 /**
@@ -195,15 +162,7 @@ export function editionsAttendues({ slugs = [], maintenant = new Date(), jours =
  * Calculé, pas récité : Israël passe à l'heure d'été et un « +02:00 » écrit en
  * dur se tromperait d'une heure la moitié de l'année.
  */
-export function decalageIsrael(jour) {
-  const midi = new Date(`${jour}T12:00:00Z`);
-  const ici = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false,
-  }).format(midi);
-  const h = Number(ici) - 12;
-  const signe = h < 0 ? '-' : '+';
-  return `${signe}${String(Math.abs(h)).padStart(2, '0')}:00`;
-}
+export const decalageIsrael = edi.decalageIsrael;
 
 /**
  * Faut-il crier ? Seulement pour les trous RÉCENTS.
@@ -213,14 +172,10 @@ export function decalageIsrael(jour) {
  * justement d'être écrite là-dessus. On crie pour aujourd'hui et hier — les
  * seuls où l'on peut encore agir — et on LISTE les plus anciens sans crier.
  */
-export const CRIER_JOURS = 2;
+export const CRIER_JOURS = edi.CRIER_JOURS;
 
 export function trousACrier(attendues, maintenant = new Date()) {
-  const recents = new Set();
-  for (let d = 0; d < CRIER_JOURS; d += 1) {
-    recents.add(jourEnIsrael(new Date(maintenant.getTime() - d * 86400000)));
-  }
-  return attendues.filter((e) => e.etat === 'manquante' && recents.has(e.jour));
+  return edi.aCrier(attendues, maintenant);
 }
 
 // LES LIENS SOCIAUX DU PIED DE PAGE (SITE-06, posé le 6 décembre).
@@ -344,43 +299,84 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     noter(`vidéo ${ed.slug}`, j.etat, j.detail + mo);
   }
 
-  // 3 bis. LES TROIS ÉDITIONS DE CHAQUE JOUR SONT-ELLES LÀ ?
+  // 3 bis. LES TROIS ÉDITIONS DE CHAQUE JOUR SONT-ELLES LÀ — ET SINON, POURQUOI ?
+  //
+  // Cinq états depuis le 8 décembre (D-24). Une absence n'est « manquante »
+  // que si RIEN ne l'explique ; une relâche voulue se déclare dans
+  // data/editions-declarees.json et ne crie pas.
   if (slugs.length) {
-    const attendues = editionsAttendues({ slugs });
-    const manquantes = attendues.filter((e) => e.etat === 'manquante');
-    const aVenir = attendues.filter((e) => e.etat === 'a-venir');
-    const crier = trousACrier(attendues);
+    const dec = await edi.lireDeclarations(ROOT);
+
+    // UN FICHIER DE DÉCLARATIONS ILLISIBLE EST UNE PANNE EN SOI, et elle se
+    // dit à part : sans lui on ne sait plus distinguer un trou d'une relâche.
+    if (!dec.lisible) {
+      noter('déclarations d\'éditions', MAUVAIS, `${edi.FICHIER} — ${dec.erreur}`);
+    }
+
+    const jugements = edi.juger({
+      slugs,
+      declarations: dec.declarations,
+      declarationsLisibles: dec.lisible,
+    });
+    const compte = edi.resume(jugements);
+    const crier = edi.aCrier(jugements);
+
+    const MARQUE = {
+      [edi.PUBLIEE]: '  ok   ',
+      [edi.SANS_FLASH]: 'relâche',
+      [edi.ANNULEE]: 'annulée',
+      [edi.MANQUANTE]: 'MANQUE ',
+      [edi.INCONNU]: '   ?   ',
+      [edi.A_VENIR]: 'a venir',
+    };
 
     console.log('');
     console.log('  Les trois éditions de chaque jour, sur sept jours :');
     let jour = '';
     let ligne = '';
-    for (const e of attendues) {
+    for (const e of jugements) {
       if (e.jour !== jour) {
         if (ligne) console.log(ligne);
         jour = e.jour;
         ligne = `         ${jour} `;
       }
-      const marque = e.etat === 'presente' ? ' ok ' : (e.etat === 'manquante' ? 'MANQUE' : 'a venir');
-      ligne += ` ${e.moment}:${marque}`;
+      ligne += ` ${e.moment}:${MARQUE[e.etat] || '   ?   '}`;
     }
     if (ligne) console.log(ligne);
-    if (aVenir.length) {
-      console.log(`         ${aVenir.length} édition(s) à venir — ce n'est PAS un manque.`);
+    console.log(`         ${compte.publiee} publiée(s) · ${compte.manquante} manquante(s)`
+      + ` · ${compte['sans-flash']} relâche(s) · ${compte.annulee} annulée(s)`
+      + ` · ${compte.inconnu} inconnue(s) · ${compte['a-venir']} à venir`);
+    if (compte['a-venir']) {
+      console.log('         Une édition à venir n\'est PAS un manque.');
     }
+
+    // CE QUI A ÉTÉ DÉCLARÉ EST DIT AVEC SON MOTIF. Une absence excusée en
+    // silence redeviendrait une absence que personne ne regarde.
+    const expliquees = jugements.filter(
+      (e) => e.etat === edi.SANS_FLASH || e.etat === edi.ANNULEE,
+    );
+    for (const e of expliquees) console.log(`         ${edi.phrase(e)}`);
+
+    // Les doutes se disent aussi, et ils comptent comme des alarmes.
+    const douteuses = jugements.filter((e) => e.etat === edi.INCONNU);
+    for (const e of douteuses) console.log(`         ${edi.phrase(e)}`);
     console.log('');
 
     // On note deux contrôles distincts : les trous récents font échouer, les
     // anciens sont dits sans faire échouer. Un trou de la semaine dernière
     // qui crie chaque matin, c'est une alarme qu'on apprend à ignorer.
-    noter(`éditions des ${CRIER_JOURS} derniers jours`,
+    noter(`éditions des ${edi.CRIER_JOURS} derniers jours`,
       crier.length ? MAUVAIS : BON,
-      crier.length ? `manquante(s) : ${crier.map((e) => e.slug).join(', ')}`
-        : 'toutes celles dont l\'heure est passée sont là');
-    if (manquantes.length > crier.length) {
-      const vieux = manquantes.filter((e) => !crier.includes(e));
-      console.log(`         trous plus anciens, pour mémoire (sans échec) : `
+      crier.length ? crier.map((e) => `${e.slug} (${e.etat})`).join(', ')
+        : 'toutes celles dont l\'heure est passée sont là ou expliquées');
+
+    const vieux = jugements.filter(
+      (e) => e.etat === edi.MANQUANTE && !crier.includes(e),
+    );
+    if (vieux.length) {
+      console.log('         trous plus anciens, pour mémoire (sans échec) : '
         + `${vieux.map((e) => e.slug).join(', ')}`);
+      console.log(`         Pour en expliquer un, l'inscrire dans ${edi.FICHIER}.`);
     }
   } else {
     noter('éditions du jour', INCONNU, 'aucune édition lisible dans data/flash/');
