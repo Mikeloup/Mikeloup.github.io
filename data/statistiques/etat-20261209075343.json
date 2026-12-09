@@ -1,0 +1,100 @@
+{
+  "_quand": "2026-12-09T07:53:43.303Z",
+  "_pourquoi": "État initial avant le lancement de Tandem 360. Toute comparaison future part d'ici.",
+  "youtube": {
+    "chaine": {
+      "etat": "mesure",
+      "valeur": "TANDEM TV",
+      "unite": null,
+      "note": "@tandem_tv"
+    },
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 14200,
+      "unite": "abonnés",
+      "note": "ARRONDI par YouTube au-delà de 1 000 : ne bouge qu'au passage d'un palier. Inutilisable pour suivre une évolution quotidienne."
+    },
+    "vues_totales": {
+      "etat": "mesure",
+      "valeur": 2222920,
+      "unite": "vues",
+      "note": null
+    },
+    "videos_publiees": {
+      "etat": "mesure",
+      "valeur": 1224,
+      "unite": "vidéos",
+      "note": null
+    }
+  },
+  "instagram": {
+    "compte": {
+      "etat": "mesure",
+      "valeur": "tandem_tv_2",
+      "unite": null,
+      "note": null
+    },
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 3030,
+      "unite": "abonnés",
+      "note": null
+    },
+    "publications": {
+      "etat": "mesure",
+      "valeur": 437,
+      "unite": "publications",
+      "note": null
+    },
+    "portee_jour": {
+      "etat": "mesure",
+      "valeur": 354,
+      "unite": "comptes atteints",
+      "note": "journée s'achevant le 2026-12-08T08:00:00"
+    }
+  },
+  "site": {
+    "pages_vues_7j": {
+      "etat": "mesure",
+      "valeur": 775,
+      "unite": "pages vues sur 7 jours",
+      "note": null
+    },
+    "visites_7j": {
+      "etat": "mesure",
+      "valeur": 701,
+      "unite": "visites sur 7 jours",
+      "note": null
+    }
+  },
+  "newsletter": {
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 13,
+      "unite": "abonnés actifs",
+      "note": null
+    }
+  },
+  "notifications": {
+    "abonnes": {
+      "etat": "mesure",
+      "valeur": 17,
+      "unite": "inscrits",
+      "note": "GET /apps/{id}, en-tête Key, champ messageable_players (atteignables)"
+    }
+  },
+  "facebook": {
+    "page": {
+      "etat": "mesure",
+      "valeur": "Tandem TV",
+      "unite": null,
+      "note": "https://www.facebook.com/1523578667498870"
+    },
+    "audience": {
+      "etat": "mesure",
+      "valeur": 64,
+      "unite": "abonnés",
+      "note": "Page publiée"
+    }
+  }
+}
