@@ -482,6 +482,90 @@ export function legendeFlash(edition, { config = {} } = {}) {
 }
 
 /** L'adresse de la vidéo 16/9 d'une édition, ou '' si elle manque. */
+// -----------------------------------------------------------------------------
+// QUE FAIRE QUAND ON NE SAIT PAS SI C'EST DÉJÀ PUBLIÉ (9 décembre)
+//
+// Deux défauts trouvés en auditant les 6, 7 et 8 décembre.
+//
+// LE PREMIER. Le Mac dépose chaque édition DEUX FOIS, à vingt ou quarante
+// minutes d'intervalle — vérifié sur quatre éditions : 06-soir 18h01 puis
+// 18h21, 08-matin 05h49 puis 06h10, 08-soir 17h37 puis 18h18. Le second dépôt
+// relance la chaîne sur une édition déjà publiée. Le garde-fou refusait
+// correctement — et sortait en 1, donc une CROIX ROUGE par soir qui signifie
+// que tout s'est bien passé. Le danger n'est pas la croix, c'est qu'elle
+// apprend à ne plus regarder les croix.
+//
+// LE SECOND, plus grave. « Cette vidéo est-elle déjà sur la Page ? » a TROIS
+// réponses : oui, non, et « je n'ai pas pu demander ». Sur la troisième, le
+// code publiait quand même, en écrivant « on publie parce que vous l'avez
+// demandé explicitement ». C'était vrai au déclenchement manuel. Le
+// déclenchement automatique, lui, met PUBLIER=oui tout seul : personne n'a
+// rien demandé. La phrase était devenue fausse sans que personne la relise, et
+// le garde-fou s'ouvrait exactement quand il devait se fermer.
+//
+// LE JOURNAL EST UNE SECONDE SOURCE. Quand la Page ne répond pas, le journal
+// du dépôt, lui, est lisible — et il ne porte que des publications relues et
+// confirmées. S'il dit que l'édition est sortie, on le croit.
+//
+// ET LE CHOIX, ASSUMÉ : en automatique, on préfère RATER UNE PUBLICATION
+// plutôt qu'en faire DEUX. Une publication manquée se relance à la main en
+// trente secondes ; un doublon sur la Page se supprime à la main aussi, mais
+// après que tout le monde l'a vu.
+// -----------------------------------------------------------------------------
+
+/** On publie. */
+export const PUBLIER = 'publier';
+/** C'est déjà fait : on s'arrête, et ce n'est pas une panne. */
+export const RIEN_A_FAIRE = 'rien-a-faire';
+/** On ne sait pas, et on ne publie pas à l'aveugle. */
+export const S_ABSTENIR = 's-abstenir';
+
+/**
+ * Que faire, sachant ce qu'on sait du doublon.
+ *
+ * `deja` vaut true, false, ou **null quand la Page n'a pas répondu** — et
+ * c'est tout l'objet de cette fonction : null n'est pas false.
+ *
+ * Rend `{ action, crier, phrase }`. `crier` ne vaut vrai que pour
+ * l'abstention : ne pas savoir est un vrai événement, à voir.
+ */
+export function decisionDoublon({
+  deja = null, forcer = false, aLaMain = false, auJournal = false,
+} = {}) {
+  // FORCER passe avant tout : c'est l'échappatoire explicite, et elle doit
+  // rester prévisible. Qui l'écrit sait ce qu'il fait.
+  if (forcer) {
+    return { action: PUBLIER, crier: false, phrase: 'FORCER=oui : on publie, quel que soit le verdict du doublon.' };
+  }
+  if (deja === true) {
+    return { action: RIEN_A_FAIRE, crier: false, phrase: 'Déjà sur la Page : rien à faire.' };
+  }
+  if (deja === false) {
+    return { action: PUBLIER, crier: false, phrase: 'Absente de la Page : on publie.' };
+  }
+  // À partir d'ici, la Page n'a pas répondu.
+  if (auJournal) {
+    return {
+      action: RIEN_A_FAIRE, crier: false,
+      phrase: 'La Page n\'a pas répondu, mais le journal du dépôt porte déjà cette édition '
+        + 'comme publiée. Deux sources valent mieux qu\'une : on ne republie pas.',
+    };
+  }
+  if (aLaMain) {
+    return {
+      action: PUBLIER, crier: false,
+      phrase: 'La Page n\'a pas répondu et le journal ne dit rien. Vous avez demandé cette '
+        + 'publication à la main : on publie, et vous le saurez.',
+    };
+  }
+  return {
+    action: S_ABSTENIR, crier: true,
+    phrase: 'La Page n\'a pas répondu et le journal ne dit rien : je ne sais pas si l\'édition '
+      + 'y est déjà. En automatique, on ne publie pas à l\'aveugle — mieux vaut une '
+      + 'publication manquée qu\'un doublon.',
+  };
+}
+
 /** L'hôte public de Facebook, pour compléter une adresse relative. */
 export const HOTE = 'https://www.facebook.com';
 

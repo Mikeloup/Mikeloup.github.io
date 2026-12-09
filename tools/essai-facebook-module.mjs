@@ -567,6 +567,78 @@ await epreuve('l\'hote est exporte, pour qu\'on puisse le lire au lieu de le dev
   assert.equal(fb.HOTE, 'https://www.facebook.com');
 });
 
+// --- LA DECISION SUR LE DOUBLON (9 decembre) --------------------------------
+//
+// Deux defauts trouves en auditant les 6, 7 et 8 decembre : un refus correct
+// sortait en echec, et le garde-fou s'ouvrait quand la Page ne repondait pas.
+
+await epreuve('DEJA SUR LA PAGE N EST PAS UNE PANNE : rien a faire, et on ne crie pas', async () => {
+  const d = fb.decisionDoublon({ deja: true });
+  assert.equal(d.action, fb.RIEN_A_FAIRE);
+  assert.equal(d.crier, false);
+  assert.match(d.phrase, /Déjà sur la Page/);
+});
+await epreuve('absente de la Page : on publie', async () => {
+  assert.equal(fb.decisionDoublon({ deja: false }).action, fb.PUBLIER);
+});
+
+await epreuve('EN AUTOMATIQUE, PAGE MUETTE : ON S ABSTIENT, ET ON CRIE', async () => {
+  // Le defaut du 8 decembre : le code publiait, en ecrivant « vous l'avez
+  // demande explicitement » -- alors que le declenchement automatique met
+  // PUBLIER=oui tout seul.
+  const d = fb.decisionDoublon({ deja: null, aLaMain: false });
+  assert.equal(d.action, fb.S_ABSTENIR);
+  assert.equal(d.crier, true);
+  assert.match(d.phrase, /pas a l'aveugle|pas à l'aveugle/);
+});
+await epreuve('A LA MAIN, page muette : on publie -- vous avez demande', async () => {
+  const d = fb.decisionDoublon({ deja: null, aLaMain: true });
+  assert.equal(d.action, fb.PUBLIER);
+  assert.equal(d.crier, false);
+});
+await epreuve('LE JOURNAL EST UNE SECONDE SOURCE : page muette mais deja au journal', async () => {
+  const d = fb.decisionDoublon({ deja: null, aLaMain: false, auJournal: true });
+  assert.equal(d.action, fb.RIEN_A_FAIRE);
+  assert.equal(d.crier, false);
+  assert.match(d.phrase, /journal/);
+});
+await epreuve('le journal tranche AUSSI quand on est a la main', async () => {
+  assert.equal(fb.decisionDoublon({ deja: null, aLaMain: true, auJournal: true }).action,
+    fb.RIEN_A_FAIRE);
+});
+
+await epreuve('FORCER PASSE AVANT TOUT, et reste previsible', async () => {
+  for (const cas of [{ deja: true }, { deja: null }, { deja: null, auJournal: true },
+    { deja: false }, { deja: true, aLaMain: true }]) {
+    assert.equal(fb.decisionDoublon({ ...cas, forcer: true }).action, fb.PUBLIER,
+      `forcer devrait publier pour ${JSON.stringify(cas)}`);
+  }
+});
+
+await epreuve('SANS AUCUN ARGUMENT, on s abstient -- jamais on ne publie par defaut', async () => {
+  // La direction sure : ce qu'on ne sait pas ne doit pas faire publier.
+  const d = fb.decisionDoublon();
+  assert.equal(d.action, fb.S_ABSTENIR);
+  assert.equal(d.crier, true);
+});
+await epreuve('ON NE CRIE QUE POUR L ABSTENTION', async () => {
+  const cas = [
+    { deja: true }, { deja: false }, { deja: null, auJournal: true },
+    { deja: null, aLaMain: true }, { forcer: true },
+  ];
+  for (const c of cas) assert.equal(fb.decisionDoublon(c).crier, false, JSON.stringify(c));
+  assert.equal(fb.decisionDoublon({ deja: null }).crier, true);
+});
+await epreuve('les trois actions sont distinctes, et chacune porte une phrase', async () => {
+  const vues = new Set();
+  for (const c of [{ deja: true }, { deja: false }, { deja: null }]) {
+    const d = fb.decisionDoublon(c);
+    vues.add(d.action);
+    assert.ok(typeof d.phrase === 'string' && d.phrase.length > 20, 'phrase trop courte');
+  }
+  assert.equal(vues.size, 3);
+});
+
 if (rates > 0) {
   console.log(`\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 } else {

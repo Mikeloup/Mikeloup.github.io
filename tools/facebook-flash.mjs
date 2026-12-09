@@ -266,13 +266,41 @@ if (!publier) {
 }
 
 // --- 6. PUBLICATION REELLE ----------------------------------------------------
-if (deja === true && !forcer) {
-  console.error('ARRET : déjà publiée. Relancer avec FORCER=oui pour passer outre.');
-  process.exit(1);
-}
+//
+// LA DÉCISION VIT DANS src/facebook.mjs, ET ELLE EST ÉPROUVÉE. Ce qui suit ne
+// fait que l'appliquer. Voir le long commentaire de decisionDoublon() pour les
+// deux défauts du 8 décembre qui l'ont rendue nécessaire.
+//
+// « À la main » se lit dans GITHUB_EVENT_NAME, que GitHub pose lui-même. En
+// son absence — exécution locale — on considère que ce N'EST PAS à la main :
+// c'est la direction sûre, et FORCER=oui reste là pour passer outre.
+const aLaMain = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+
+// Le journal, seconde source quand la Page n'a pas répondu. On ne le lit que
+// dans ce cas : inutile d'ouvrir un fichier quand Meta a déjà tranché.
+let auJournal = false;
 if (deja === null) {
-  console.log('AVERTISSEMENT : le garde-fou du doublon n\'a pas pu se prononcer.');
-  console.log('On publie parce que vous l\'avez demandé explicitement.');
+  auJournal = jrn.aEtePublie(await jrn.lire(ROOT), { canal: 'facebook', quoi: edition.slug });
+}
+
+const choix = fb.decisionDoublon({ deja, forcer, aLaMain, auJournal });
+console.log(choix.phrase);
+
+if (choix.action === fb.RIEN_A_FAIRE) {
+  // CE N'EST PAS UNE PANNE. Sortir en 1 ici donnait une croix rouge par soir,
+  // puisque le Mac redépose chaque édition vingt à quarante minutes plus tard.
+  process.exit(0);
+}
+if (choix.action === fb.S_ABSTENIR) {
+  const p = `${edition.slug} : doublon indécidable (la Page n'a pas répondu) — rien n'a été publié`;
+  const r = await jrn.inscrire(ROOT, {
+    canal: 'facebook', type: 'flash-video-native', quoi: edition.slug,
+    etat: jrn.INDETERMINE, detail: p,
+  });
+  if (!r.ok) console.log(`(journal non ecrit : ${r.erreur})`);
+  console.log(`::error title=Flash non publié, doublon indécidable::${p}`);
+  console.log('Pour publier quand même : relancer à la main, ou FORCER=oui.');
+  process.exit(0);
 }
 
 const resultat = await fb.publierVideo({
