@@ -31,6 +31,22 @@ import path from 'node:path';
 /** Le chemin du journal, relatif à la racine du dépôt. */
 export const FICHIER = 'data/journal-facebook.jsonl';
 
+/**
+ * Le journal du contrôle du site (10 décembre 2026).
+ *
+ * POURQUOI UN SECOND FICHIER, ET PAS UN SECOND MODULE. Le registre dit depuis
+ * le 8 décembre que « le nombre de contrôles réussis n'est pas lisible : les
+ * journaux demandent une clé ». Un verdict qui ne vit que dans les journaux
+ * GitHub n'est lisible par personne ici : ni le conteneur ni le Mac n'ont la
+ * clé. C'est ce qui a rendu FB-07 démontrable et SITE-02 indémontrable — le
+ * publieur Facebook écrit sa preuve DANS LE DÉPÔT, le contrôle du site ne
+ * l'écrivait nulle part.
+ *
+ * Le format de ligne, l'écriture et la relecture restent CEUX-CI, partagés.
+ * Deux modules de journal divergeraient (R-25).
+ */
+export const FICHIER_CONTROLE = 'data/journal-controle-site.jsonl';
+
 /** Les états qu'une ligne peut porter. Trois, jamais deux. */
 export const PUBLIE = 'publie';
 export const ECHOUE = 'echoue';
@@ -64,21 +80,43 @@ export function ligne({
  * UN ECHEC D'ECRITURE NE DOIT PAS FAIRE ECHOUER UNE PUBLICATION REUSSIE :
  * la publication, elle, a bien eu lieu. On le signale et on continue.
  */
-export async function inscrire(racine, champs) {
-  const chemin = path.join(racine, FICHIER);
+export async function inscrire(racine, champs, { fichier = FICHIER, max = 0 } = {}) {
+  const chemin = path.join(racine, fichier);
   try {
     await fs.mkdir(path.dirname(chemin), { recursive: true });
     await fs.appendFile(chemin, `${ligne(champs)}\n`, 'utf8');
-    return { ok: true, chemin: FICHIER };
+    if (Number(max) > 0) await elaguer(chemin, Number(max));
+    return { ok: true, chemin: fichier };
   } catch (e) {
     return { ok: false, erreur: e.message };
   }
 }
 
+/**
+ * Ne garde que les `max` dernières lignes d'un journal.
+ *
+ * POURQUOI. Le contrôle du site s'exécutera plusieurs fois par jour, pour
+ * toujours. Un fichier qu'on n'élague jamais est un fichier que personne ne
+ * nettoiera, et il finira par peser plus que le site. On coupe par le DÉBUT :
+ * les lignes récentes sont les seules qui servent à juger.
+ *
+ * ÉCRITURE EN DEUX TEMPS, parce qu'une coupure au mauvais moment laisserait un
+ * journal tronqué : on écrit à côté, puis on renomme — un renommage est
+ * atomique sur le même système de fichiers.
+ */
+async function elaguer(chemin, max) {
+  const brut = await fs.readFile(chemin, 'utf8');
+  const lignes = brut.split('\n').filter(Boolean);
+  if (lignes.length <= max) return;
+  const tmp = `${chemin}.en-cours`;
+  await fs.writeFile(tmp, `${lignes.slice(-max).join('\n')}\n`, 'utf8');
+  await fs.rename(tmp, chemin);
+}
+
 /** Relit le journal. Rend un tableau, vide si le fichier n'existe pas. */
-export async function lire(racine) {
+export async function lire(racine, { fichier = FICHIER } = {}) {
   try {
-    const brut = await fs.readFile(path.join(racine, FICHIER), 'utf8');
+    const brut = await fs.readFile(path.join(racine, fichier), 'utf8');
     return brut.split('\n').filter(Boolean).map((l) => {
       try { return JSON.parse(l); } catch { return { etat: 'illisible', brut: l }; }
     });

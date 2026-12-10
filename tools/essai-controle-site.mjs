@@ -1,12 +1,27 @@
 // Épreuves du contrôle du site. Tous les jeux sont marqués comme fabriqués.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as c from './controle-site.mjs';
+import * as jrn from '../src/journal.mjs';
 
 let n = 0, rates = 0;
 function ep(nom, f) {
   n += 1;
-  try { f(); console.log(`  ok   ${nom}`); }
-  catch (e) { rates += 1; console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1; }
+  try {
+    const r = f();
+    // UNE EPREUVE QUI REND UNE PROMESSE AFFICHAIT « ok » PUIS ECHOUAIT APRES.
+    // Attrape le 10 decembre dans le bac a sable : deux epreuves ecrites en
+    // « async () => » rendaient une promesse, le try la laissait passer, et le
+    // compteur annoncait « 0 ratee » pendant que le code de sortie valait 1.
+    // Un compteur qui ne peut pas voir un echec ne garde rien (R-14).
+    if (r && typeof r.then === 'function') {
+      throw new Error('epreuve asynchrone dans une suite synchrone : '
+        + 'ecrire l\'epreuve sans « async », ou attendre la promesse');
+    }
+    console.log(`  ok   ${nom}`);
+  } catch (e) {
+    rates += 1; console.log(`  RATE ${nom}\n       ${e.message}`); process.exitCode = 1;
+  }
 }
 
 ep('la racine du site perd sa barre finale', () => {
@@ -217,5 +232,124 @@ ep('un fil injoignable est INCONNU', () => {
       ['matin', 'midi', 'soir']);
   });
 }
+
+// -----------------------------------------------------------------------------
+// LE VERDICT ECRIT DANS LE DEPOT, ET LE DECLENCHEUR (10 decembre 2026)
+// -----------------------------------------------------------------------------
+console.log('\n--- LE VERDICT, ET CE QUI LE DECLENCHE ---');
+
+const R = (quoi, etat, detail = '') => ({ quoi, etat, detail });
+
+ep('ZERO CONTROLE N EST PAS UN CONTROLE REUSSI', () => {
+  // C'est le cas qui compte : une execution arretee avant d'avoir rien
+  // regarde ne doit pas ecrire un vert au journal (R-01).
+  for (const vide of [[], null, undefined, 'texte', [null, 'x', 42]]) {
+    const r = c.resumeDuControle(vide);
+    assert.equal(r.etat, c.INCONNU, `${JSON.stringify(vide)} devrait valoir inconnu`);
+    assert.equal(r.total, 0);
+  }
+  const l = c.lignesDuControle({ resultats: [] });
+  assert.equal(l.length, 1);
+  assert.equal(l[0].etat, c.INCONNU);
+  assert.match(l[0].detail, /AUCUN controle execute/);
+});
+
+ep('tout au vert : un seul etat, et c\'est bon', () => {
+  const r = c.resumeDuControle([R('a', c.BON), R('b', c.BON, '3 episode(s)')]);
+  assert.equal(r.etat, c.BON);
+  assert.equal(r.bons, 2);
+  assert.equal(r.mauvais.length, 0);
+  assert.equal(r.sansReponse.length, 0);
+});
+
+ep('UN SEUL MAUVAIS L EMPORTE SUR DIX BONS', () => {
+  const r = c.resumeDuControle([
+    R('a', c.BON), R('b', c.BON), R('c', c.MAUVAIS, 'HTTP 404'), R('d', c.BON),
+  ]);
+  assert.equal(r.etat, c.MAUVAIS);
+  assert.equal(r.bons, 3);
+  assert.deepEqual(r.mauvais.map((x) => x.quoi), ['c']);
+});
+
+ep('UN SANS-REPONSE N EST PAS UN SUCCES', () => {
+  const r = c.resumeDuControle([R('a', c.BON), R('b', c.INCONNU, 'reseau refuse')]);
+  assert.equal(r.etat, c.INCONNU);
+  assert.deepEqual(r.sansReponse.map((x) => x.quoi), ['b']);
+});
+
+ep('UN ETAT INATTENDU REJOINT LES SANS-REPONSE, il ne passe pas pour bon', () => {
+  // Si quelqu'un invente un quatrieme etat un jour, il ne doit pas etre
+  // compte comme une reussite par distraction.
+  const r = c.resumeDuControle([R('a', c.BON), R('b', 'peut-etre'), R('c', '')]);
+  assert.equal(r.etat, c.INCONNU);
+  assert.equal(r.bons, 1);
+  assert.equal(r.sansReponse.length, 2);
+});
+
+ep('le resume compte les trois etats, et le dit', () => {
+  const l = c.lignesDuControle({
+    resultats: [R('a', c.BON), R('b', c.MAUVAIS, 'HTTP 500'), R('c', c.INCONNU, 'refuse')],
+    declencheur: 'push',
+  });
+  assert.match(l[0].detail, /3 controle\(s\) : 1 bon\(s\), 1 mauvais, 1 sans reponse/);
+  assert.match(l[0].detail, /\[push\]/);
+});
+
+ep('CHAQUE DEFAUT A SA PROPRE LIGNE, nommee en entier', () => {
+  // Le resume est tronque a 300 caracteres par le journal : si les defauts ne
+  // vivaient que dedans, c'est justement ce qu'on cherche qui serait coupe.
+  const long = 'x'.repeat(400);
+  const l = c.lignesDuControle({
+    resultats: [R('video 2026-12-10-soir', c.MAUVAIS, long), R('fil flash-info', c.INCONNU, 'rien')],
+    id: '48578152704',
+    adresse: 'https://github.com/Mikeloup/Mikeloup.github.io/actions/runs/48578152704',
+  });
+  assert.equal(l.length, 3);
+  assert.equal(l[1].quoi, 'video 2026-12-10-soir');
+  assert.equal(l[1].type, 'defaut');
+  assert.equal(l[1].detail, long);
+  assert.equal(l[2].quoi, 'fil flash-info');
+  assert.equal(l[2].type, 'sans-reponse');
+  for (const x of l) {
+    assert.equal(x.canal, c.CANAL);
+    assert.equal(x.id, '48578152704');
+    assert.match(x.adresse, /actions\/runs\/48578152704$/);
+  }
+});
+
+ep('un controle lance a la main n\'a pas de numero, et ce n\'est pas une anomalie', () => {
+  const l = c.lignesDuControle({ resultats: [R('a', c.BON)], declencheur: 'a la main' });
+  assert.equal(l[0].id, '');
+  assert.equal(l[0].adresse, '');
+  assert.equal(l[0].etat, c.BON);
+});
+
+ep('les lignes passent le formateur du journal sans rien perdre', () => {
+  const j = jrn;
+  const l = c.lignesDuControle({ resultats: [R('a', c.BON), R('b', c.MAUVAIS, 'HTTP 404')] });
+  for (const x of l) {
+    const relu = JSON.parse(j.ligne(x));
+    assert.equal(relu.canal, 'site');
+    assert.ok(relu.quand.endsWith('Z'));
+    assert.equal(typeof relu.etat, 'string');
+    assert.ok(relu.etat.length > 0);
+  }
+});
+
+ep('LE CONTROLE PART D UN DEPOT, PAS SEULEMENT D UNE HORLOGE (R-19)', () => {
+  const y = fs.readFileSync(new URL('../.github/workflows/controle-site.yml', import.meta.url), 'utf8');
+  // Les lignes de commentaire ne valent pas verification : le defaut du
+  // 9 decembre etait exactement celui-la (R-20).
+  const code = y.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.match(code, /^on:/m, 'le workflow doit declarer ses declencheurs');
+  assert.match(code, /^\s{2}push:/m, 'il doit partir d\'un depot');
+  assert.match(code, /'data\/flash\/\*\*'/, 'et ce depot est celui des editions');
+  assert.match(code, /^\s{2}schedule:/m, 'l\'horloge reste, en filet');
+  assert.match(code, /cancel-in-progress:\s*false/, 'jamais d\'annulation en cours de route');
+  assert.match(code, /contents:\s*write/, 'il doit pouvoir inscrire son verdict');
+  assert.match(code, /if:\s*always\(\)/, 'le verdict s\'inscrit AUSSI quand le controle echoue');
+  assert.match(code, /journal-controle-site\.jsonl/, 'et c\'est bien ce fichier-la');
+  assert.match(code, /\[skip ci\]/, 'le commit du journal ne doit pas relancer la construction');
+});
 
 console.log(rates ? `\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).` : `\n  ${n} épreuve(s), 0 ratée(s).`);

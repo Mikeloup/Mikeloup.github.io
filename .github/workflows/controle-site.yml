@@ -1,13 +1,64 @@
 name: Controle du site
 
-# Ce controle ne publie RIEN. Il regarde le site public comme un visiteur.
-# Une horloge quotidienne, apres l'edition du matin, et un declenchement a
-# la main quand on veut verifier tout de suite.
+# Ce controle ne publie RIEN. Il regarde le site public comme un visiteur,
+# depuis une machine qui n'est ni le Mac ni le conteneur de travail -- les deux
+# ont un filtre reseau qui refuse le domaine des videos.
+#
+# IL PART D'UN EVENEMENT DEPUIS LE 10 DECEMBRE 2026, ET PLUS D'UNE HORLOGE.
+#
+# POURQUOI. Mesure du registre, trois jours de suite : l'horloge de 08h41 UTC
+# n'a pas tourne le 9 decembre, ni le 10 ; celles du 6 et du 7 ont echoue ; le
+# seul passage reussi de la semaine est celui du 8 a 20h51 UTC. Consequence :
+# SITE-02 (la lecture reelle des videos), SITE-04 (le detecteur a cinq etats),
+# SITE-08 et POD-05 sont INOBSERVES depuis le 6 decembre. Et c'est precisement
+# le detecteur a cinq etats qui dirait si les trois editions jamais deposees
+# (ANO-09) etaient voulues ou subies.
+#
+# En face, le DEPOT d'une edition declenche la publication Facebook en 40
+# secondes, mesure deux soirs de suite. C'est R-19 : ce qui compte part d'un
+# evenement, jamais d'une horloge.
+#
+# POURQUOI LE DEPOT SUFFIT, SANS ATTENDRE LA RECONSTRUCTION DU SITE.
+# C'est la question qui pouvait transformer ce controle en fausse alarme
+# quotidienne, et la reponse est dans le code : des quatre familles de
+# controle, trois ne dependent pas du deploiement.
+#   - les videos sont demandees DIRECTEMENT au domaine R2, et le Mac les y
+#     depose avant d'ecrire la fiche -- c'est ce qui permet a Facebook de
+#     publier 40 s apres ;
+#   - le detecteur a cinq etats lit data/flash/ DANS LE DEPOT ;
+#   - les pages (accueil, /flash-info/, /flash/) et les onze fils podcast sont
+#     juges sur ce qu'ils portent TOUJOURS -- le bandeau, le lecteur, les
+#     liens, « au moins un episode » -- jamais sur la presence de l'edition du
+#     jour. Un site pas encore reconstruit les passe donc aussi bien.
+# Si un jour un controle exige l'edition du jour SUR LA PAGE, il faudra
+# attendre le deploiement : la remarque est ici pour celui qui l'ecrira.
+#
+# L'HORLOGE RESTE, EN FILET. Elle fait le tour complet une fois par jour meme
+# si aucune edition n'est deposee -- un samedi de relache, par exemple. Elle
+# arrive en retard ou pas du tout : c'est admis, elle n'est plus le seul
+# chemin.
 
 on:
+  push:
+    paths:
+      - 'data/flash/**'
+      - 'data/editions-declarees.json'
   schedule:
     - cron: '41 8 * * *'
   workflow_dispatch:
+
+# JAMAIS D'ANNULATION EN COURS DE ROUTE. Le Mac depose chaque edition deux a
+# trois fois (FB-18) : deux executions peuvent se suivre de pres. Annuler la
+# premiere effacerait un verdict a moitie ecrit, et un journal tronque est pire
+# qu'un journal absent.
+concurrency:
+  group: controle-site
+  cancel-in-progress: false
+
+# Pour inscrire le verdict au depot. Le controle lui-meme ne publie rien,
+# nulle part : il ecrit UNE chose, son propre compte rendu.
+permissions:
+  contents: write
 
 jobs:
   controle:
@@ -17,7 +68,32 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+
       - name: Les epreuves du controle
         run: node tools/essai-controle-site.mjs
+
+      - name: Les epreuves du journal
+        run: node tools/essai-journal.mjs
+
       - name: Controle du site public
+        id: controle
         run: node tools/controle-site.mjs
+
+      # LE VERDICT S'INSCRIT MEME QUAND LE CONTROLE ECHOUE -- surtout, meme.
+      # « if: always() » est le coeur de cette etape : un controle rouge dont
+      # personne ne peut lire ce qu'il a vu, c'est l'etat dans lequel SITE-02
+      # est reste quatre jours.
+      - name: Inscrire le verdict au depot
+        if: always()
+        run: |
+          git diff --quiet -- data/journal-controle-site.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git config user.name  "Tandem 360"
+          git config user.email "tandem360@users.noreply.github.com"
+          git add -- data/journal-controle-site.jsonl
+          git commit -m "Journal : verdict du controle du site [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push && exit 0
+            echo "  nouvelle tentative ($i)"; sleep 5
+          done
+          echo "::warning::le verdict n'a pas pu etre pousse ; le controle, lui, a bien eu lieu"

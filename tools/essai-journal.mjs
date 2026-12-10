@@ -137,6 +137,97 @@ await ep('la question se pose aussi sur un journal relu depuis le disque', async
 
 await fs.rm(racine, { recursive: true, force: true });
 
+// -----------------------------------------------------------------------------
+// LE SECOND JOURNAL : CELUI DU CONTROLE DU SITE (10 decembre 2026)
+//
+// Le controle du site rendait 0 ou 1, et personne ne pouvait lire CE QU'IL
+// AVAIT VU : les journaux GitHub demandent une cle que ni le conteneur ni le
+// Mac n'ont. Il ecrit donc son verdict dans le depot, comme le publieur
+// Facebook ecrit le sien -- MEME format, MEME module, un fichier de plus.
+// Deux modules de journal divergeraient.
+// -----------------------------------------------------------------------------
+console.log('\n--- LE JOURNAL DU CONTROLE DU SITE ---');
+
+const bac = await fs.mkdtemp(path.join(os.tmpdir(), 'journal2-'));
+
+await ep('LES DEUX JOURNAUX NE SE MELANGENT PAS', async () => {
+  await j.inscrire(bac, { canal: 'facebook', type: 'flash', quoi: 'A', etat: j.PUBLIE });
+  await j.inscrire(bac, { canal: 'site', type: 'controle', quoi: 'B', etat: 'bon' },
+    { fichier: j.FICHIER_CONTROLE });
+  const fb = await j.lire(bac);
+  const site = await j.lire(bac, { fichier: j.FICHIER_CONTROLE });
+  assert.deepEqual(fb.map((l) => l.quoi), ['A']);
+  assert.deepEqual(site.map((l) => l.quoi), ['B']);
+  assert.notEqual(j.FICHIER, j.FICHIER_CONTROLE);
+});
+
+await ep('sans option, on ecrit et on relit le journal Facebook — rien n\'a bouge', async () => {
+  const r = await j.inscrire(bac, { canal: 'facebook', type: 'flash', quoi: 'C', etat: j.PUBLIE });
+  assert.equal(r.ok, true);
+  assert.equal(r.chemin, j.FICHIER);
+  const fb = await j.lire(bac);
+  assert.deepEqual(fb.map((l) => l.quoi), ['A', 'C']);
+});
+
+await ep('UN JOURNAL ELAGUE GARDE LES DERNIERES LIGNES, PAS LES PREMIERES', async () => {
+  // Ce sont les lignes recentes qui servent a juger. Couper par la fin
+  // reviendrait a conserver l'histoire et perdre l'actualite.
+  const bac2 = await fs.mkdtemp(path.join(os.tmpdir(), 'journal3-'));
+  for (let k = 1; k <= 12; k += 1) {
+    await j.inscrire(bac2, { canal: 'site', type: 'controle', quoi: `n${k}`, etat: 'bon' },
+      { fichier: j.FICHIER_CONTROLE, max: 5 });
+  }
+  const lu = await j.lire(bac2, { fichier: j.FICHIER_CONTROLE });
+  assert.equal(lu.length, 5);
+  assert.deepEqual(lu.map((l) => l.quoi), ['n8', 'n9', 'n10', 'n11', 'n12']);
+  await fs.rm(bac2, { recursive: true, force: true });
+});
+
+await ep('l\'elagage laisse un fichier entier : aucune ligne coupee en deux', async () => {
+  const bac3 = await fs.mkdtemp(path.join(os.tmpdir(), 'journal4-'));
+  for (let k = 1; k <= 9; k += 1) {
+    await j.inscrire(bac3, {
+      canal: 'site', type: 'controle', quoi: `m${k}`, etat: 'bon',
+      detail: 'un detail assez long pour que la coupure se voie si elle est mal placee',
+    }, { fichier: j.FICHIER_CONTROLE, max: 4 });
+  }
+  const brut = await fs.readFile(path.join(bac3, j.FICHIER_CONTROLE), 'utf8');
+  assert.ok(brut.endsWith('\n'), 'le fichier doit finir par une fin de ligne');
+  for (const l of brut.split('\n').filter(Boolean)) JSON.parse(l);   // leve si tronque
+  assert.ok(!(await fs.readdir(path.join(bac3, 'data'))).some((n) => n.endsWith('.en-cours')),
+    'le fichier de travail ne doit pas rester');
+  await fs.rm(bac3, { recursive: true, force: true });
+});
+
+await ep('sans max, rien n\'est elague : le journal Facebook garde tout', async () => {
+  const bac4 = await fs.mkdtemp(path.join(os.tmpdir(), 'journal5-'));
+  for (let k = 1; k <= 7; k += 1) {
+    await j.inscrire(bac4, { canal: 'facebook', type: 'flash', quoi: `p${k}`, etat: j.PUBLIE });
+  }
+  assert.equal((await j.lire(bac4)).length, 7);
+  await fs.rm(bac4, { recursive: true, force: true });
+});
+
+await ep('un max absurde n\'efface pas le journal', async () => {
+  const bac5 = await fs.mkdtemp(path.join(os.tmpdir(), 'journal6-'));
+  for (const max of [0, -3, Number.NaN, 'beaucoup']) {
+    await j.inscrire(bac5, { canal: 'site', type: 'controle', quoi: 'q', etat: 'bon' },
+      { fichier: j.FICHIER_CONTROLE, max });
+  }
+  assert.equal((await j.lire(bac5, { fichier: j.FICHIER_CONTROLE })).length, 4);
+  await fs.rm(bac5, { recursive: true, force: true });
+});
+
+await ep('LA LECTURE D\'UN JOURNAL ABSENT REND UNE LISTE VIDE, ELLE NE LEVE PAS', async () => {
+  assert.deepEqual(await j.lire(path.join(bac, 'nulle-part'), { fichier: j.FICHIER_CONTROLE }), []);
+  const r = await j.inscrire('/dev/null/impossible', { canal: 'site', quoi: 'x', etat: 'bon' },
+    { fichier: j.FICHIER_CONTROLE, max: 10 });
+  assert.equal(r.ok, false);
+  assert.ok(r.erreur, 'on doit pouvoir dire pourquoi');
+});
+
+await fs.rm(bac, { recursive: true, force: true });
+
 console.log('');
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);

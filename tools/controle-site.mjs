@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 // Importé sous « edi » et non « ed » : la boucle des vidéos, plus bas, nomme
 // déjà sa variable de boucle « ed ». Un import « ed » l'aurait ombrée.
 import * as edi from '../src/editions.mjs';
+import * as jrn from '../src/journal.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -220,6 +221,102 @@ export function jugerFil({ http, texte }) {
   return { etat: BON, detail: `${episodes} épisode(s)` };
 }
 
+// -----------------------------------------------------------------------------
+// LE VERDICT, ÉCRIT DANS LE DÉPÔT (10 décembre 2026)
+//
+// POURQUOI. Le registre porte depuis le 8 décembre une ligne qui dit tout :
+// « le nombre de contrôles réussis n'est pas lisible : les journaux demandent
+// une clé ». Ce contrôle tournait, rendait 0 ou 1, et personne ne pouvait dire
+// CE QU'IL AVAIT VU — ni moi depuis le conteneur, ni depuis le Mac. Un verdict
+// illisible ne vaut pas mieux qu'un verdict absent.
+//
+// Le publieur Facebook, lui, est démontrable : il écrit chaque publication
+// dans `data/journal-facebook.jsonl`, avec son identifiant et son adresse.
+// C'est la seule raison pour laquelle FB-07 est prouvé et SITE-02 non. Le
+// contrôle écrit donc le sien, dans le MÊME format et par le MÊME module.
+//
+// DEUX NIVEAUX DE LIGNE, et c'est voulu : une ligne de RÉSUMÉ par exécution,
+// qu'on peut compter et dater, puis une ligne par contrôle qui cloche ou qui
+// n'a pas répondu — nommée en entier, parce qu'un résumé tronqué à 300
+// caractères perdrait justement ce qu'on cherche.
+// -----------------------------------------------------------------------------
+
+/** Le canal, au sens du journal : ce n'est pas une publication, c'est le site. */
+export const CANAL = 'site';
+
+/** Combien de lignes le journal du contrôle garde. Au-delà, les plus vieilles partent. */
+export const LIGNES_GARDEES = 2000;
+
+/**
+ * Ce que l'ensemble des contrôles vaut, pris comme un tout.
+ *
+ * ZÉRO CONTRÔLE N'EST PAS UN CONTRÔLE RÉUSSI. Si la liste est vide, l'état est
+ * `inconnu` : cela veut dire que l'exécution s'est arrêtée avant d'avoir
+ * regardé quoi que ce soit, et un vert à cet endroit serait exactement le
+ * « message rassurant sorti d'un échec » de R-01.
+ *
+ * UN ÉTAT INATTENDU NE COMPTE PAS COMME UN SUCCÈS non plus : il rejoint les
+ * « sans réponse ». Trois états, jamais deux (R-02).
+ */
+export function resumeDuControle(resultats) {
+  const liste = (Array.isArray(resultats) ? resultats : [])
+    .filter((r) => r && typeof r === 'object');
+  const bons = liste.filter((r) => r.etat === BON);
+  const mauvais = liste.filter((r) => r.etat === MAUVAIS);
+  const sansReponse = liste.filter((r) => r.etat !== BON && r.etat !== MAUVAIS);
+  let etat = BON;
+  if (!liste.length) etat = INCONNU;
+  else if (mauvais.length) etat = MAUVAIS;
+  else if (sansReponse.length) etat = INCONNU;
+  return {
+    total: liste.length, bons: bons.length, mauvais, sansReponse, etat,
+  };
+}
+
+/** Un contrôle, décrit en une ligne lisible par un humain. */
+function dire(r) {
+  const quoi = String((r && r.quoi) || 'contrôle sans nom');
+  const detail = String((r && r.detail) || '').trim();
+  return detail ? `${quoi} — ${detail}` : quoi;
+}
+
+/**
+ * Les lignes à inscrire au journal. Fonction pure : elle n'écrit rien.
+ *
+ * `id` et `adresse` viennent de GitHub quand il y en a (numéro et adresse de
+ * l'exécution). Ils peuvent être vides — un contrôle lancé à la main sur un
+ * Mac n'a pas de numéro d'exécution, et ce n'est pas une anomalie.
+ */
+export function lignesDuControle({
+  resultats = [], id = '', adresse = '', declencheur = '', quand = new Date(),
+} = {}) {
+  const r = resumeDuControle(resultats);
+  const comment = declencheur ? ` [${declencheur}]` : '';
+  const resume = r.total
+    ? `${r.total} controle(s) : ${r.bons} bon(s), ${r.mauvais.length} mauvais, `
+      + `${r.sansReponse.length} sans reponse${comment}`
+      + (r.mauvais.length ? ` · mauvais : ${r.mauvais.map(dire).join(' · ')}` : '')
+    : `AUCUN controle execute${comment} — ce n'est pas un succes`;
+
+  const lignes = [{
+    canal: CANAL, type: 'controle', quoi: 'controle-site', etat: r.etat,
+    id, adresse, detail: resume, quand,
+  }];
+  for (const m of r.mauvais) {
+    lignes.push({
+      canal: CANAL, type: 'defaut', quoi: String(m.quoi || ''), etat: MAUVAIS,
+      id, adresse, detail: String(m.detail || ''), quand,
+    });
+  }
+  for (const i of r.sansReponse) {
+    lignes.push({
+      canal: CANAL, type: 'sans-reponse', quoi: String(i.quoi || ''), etat: INCONNU,
+      id, adresse, detail: String(i.detail || ''), quand,
+    });
+  }
+  return lignes;
+}
+
 // --- exécution ---------------------------------------------------------------
 if (import.meta.url === `file://${process.argv[1]}`) {
   const config = JSON.parse(await fs.readFile(path.join(ROOT, 'site.config.json'), 'utf8'));
@@ -406,5 +503,28 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log('\n  CE QUE JE N\'AI PAS PU VÉRIFIER (ce n\'est pas un succès) :');
     for (const i of inconnus) console.log(`    - ${i.quoi} : ${i.detail}`);
   }
+  // --- la preuve, dans le dépôt ----------------------------------------------
+  //
+  // ELLE S'ÉCRIT AVANT LA SORTIE, ET SURTOUT QUAND ÇA VA MAL : c'est le cas où
+  // elle sert. Un échec d'écriture ne change pas le verdict du contrôle — le
+  // site est dans l'état où il est, que j'arrive à le noter ou non.
+  const lignes = lignesDuControle({
+    resultats,
+    id: process.env.GITHUB_RUN_ID || '',
+    adresse: process.env.GITHUB_RUN_ID && process.env.GITHUB_REPOSITORY
+      ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+      : '',
+    declencheur: process.env.GITHUB_EVENT_NAME || 'a la main',
+  });
+  let inscrites = 0;
+  for (const l of lignes) {
+    const e = await jrn.inscrire(ROOT, l, {
+      fichier: jrn.FICHIER_CONTROLE, max: LIGNES_GARDEES,
+    });
+    if (e.ok) inscrites += 1;
+    else console.log(`  ATTENTION : le journal n'a pas pu etre ecrit — ${e.erreur}`);
+  }
+  console.log(`  journal : ${inscrites}/${lignes.length} ligne(s) inscrite(s) dans ${jrn.FICHIER_CONTROLE}`);
+
   process.exit(mauvais.length ? 1 : 0);
 }
