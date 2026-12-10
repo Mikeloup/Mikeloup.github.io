@@ -212,11 +212,32 @@
     });
   })();
 
-  // --- Alertes du navigateur (page « Suivre ») ------------------------------
-  var pushBtn = document.getElementById('push-optin');
-  if (pushBtn) {
-    var pushStatus = document.getElementById('push-status');
-    var pushIos = document.getElementById('push-ios');
+  // --- Alertes du navigateur ------------------------------------------------
+  //
+  // 10 DECEMBRE : CE BLOC NE POUVAIT EXISTER QU'UNE FOIS PAR PAGE.
+  //
+  // Il cherchait getElementById('push-optin'), donc un seul bouton. Le bouton
+  // vivait sur /suivre/, que presque personne n'ouvre, pendant que la page du
+  // Flash Info -- la plus visitee, et celle ou les notifications ramenent les
+  // gens -- n'avait qu'un lien de texte vers une AUTRE page encore.
+  //
+  // On selectionne desormais par attribut, et on traite chaque zone
+  // separement. Le libelle vient du HTML (data-libelle-on / -off) : la meme
+  // mecanique peut dire « Recevoir le Flash Info » ici et « Recevoir les
+  // alertes » ailleurs, sans dupliquer une ligne de logique.
+  //
+  // RIEN NE SE DECLENCHE TOUT SEUL. La demande d'autorisation ne part qu'au
+  // clic. C'est volontaire et c'est important : un refus est DEFINITIF cote
+  // navigateur -- il ne redemandera plus jamais, et la personne devrait aller
+  // la reactiver a la main dans les reglages du site. Une invite qui surgit
+  // avant qu'on ait lu une ligne se fait refuser, et brule l'abonne pour de bon.
+  document.querySelectorAll('[data-push-zone]').forEach(function (zone) {
+    var pushBtn = zone.querySelector('[data-push-optin]');
+    if (!pushBtn) return;
+    var pushStatus = zone.querySelector('[data-push-status]');
+    var pushIos = zone.querySelector('[data-push-ios]');
+    var libelleOff = pushBtn.getAttribute('data-libelle-off') || 'Recevoir les alertes';
+    var libelleOn = pushBtn.getAttribute('data-libelle-on') || 'Ne plus recevoir les alertes';
     var say = function (msg) { if (pushStatus) pushStatus.textContent = msg; };
 
     var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
@@ -225,13 +246,53 @@
       || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
     var supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
 
+    // LA FENETRE INTERNE DES APPLICATIONS : LA OU LE BOUTON NE PEUT PAS MARCHER.
+    //
+    // Quand on touche un lien dans Facebook, Instagram ou WhatsApp, la page
+    // s'ouvre dans une fenetre integree a l'application, pas dans le vrai
+    // navigateur. Apple le dit sans detour pour WKWebView, celle d'iOS :
+    // « Web Push Notifications will not work in apps with a WKWebView. »
+    // (Apple Developer Forums, juillet 2024.)
+    //
+    // C'est exactement par la que les gens arriveront : on communique sur
+    // Facebook et WhatsApp. Sans cet avertissement, ils toucheraient un
+    // bouton qui echoue sans leur dire pourquoi -- et ils ne reviendraient pas.
+    //
+    // CE N'EST QU'UN INDICE, ET ON LE TRAITE COMME TEL. Les marqueurs
+    // ci-dessous sont ceux que ces applications ajoutent a leur signature :
+    // FBAN/FBAV/FB_IAB pour Facebook, Instagram pour Instagram, « ; wv » que
+    // Google documente pour les fenetres integrees d'Android. WhatsApp sur
+    // iPhone n'en met aucun : on ne peut donc PAS le reconnaitre a coup sur.
+    // On n'empeche donc rien : on previent, on laisse le bouton essayer, et
+    // si l'abonnement echoue le message le redit. Une heuristique ne doit
+    // jamais fermer une porte -- seulement allumer une lampe.
+    var ua = navigator.userAgent || '';
+    var dansUneApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|; wv\)/.test(ua);
+    var conseilApp = 'Si vous êtes arrivé ici depuis Facebook ou WhatsApp, '
+      + 'ouvrez d\'abord cette page dans votre navigateur : '
+      + 'touchez les trois points en haut de l\'écran, '
+      + 'puis « Ouvrir dans le navigateur ». '
+      + 'Les notifications ne peuvent pas s\'activer depuis la fenêtre d\'une application.';
+
+    if (dansUneApp && supported) {
+      // Les capacites sont la, mais la fenetre est celle d'une application :
+      // on previent au-dessus du bouton, et on le laisse quand meme.
+      say(conseilApp);
+    }
+
     if (isIOS && !standalone) {
-      // Sur iPhone hors écran d'accueil : on explique au lieu de proposer l'impossible.
+      // Sur iPhone hors ecran d'accueil : on explique au lieu de proposer l'impossible.
       if (pushIos) { pushIos.hidden = false; pushIos.open = true; }
       say('Les alertes ne sont pas disponibles depuis un onglet Safari.');
     } else if (!supported) {
-      say("Votre navigateur ne gère pas les alertes. Le flux RSS ou la chaîne YouTube prennent le relais.");
+      // « Pas de capacites » a deux causes tres differentes, et les confondre
+      // envoie la personne au mauvais endroit : soit son navigateur ne sait
+      // pas faire, soit elle n'est pas DANS son navigateur. => R-22.
+      say(dansUneApp ? conseilApp
+        : "Votre navigateur ne gère pas les alertes. Le flux RSS ou la chaîne YouTube prennent le relais.");
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      // UN REFUS EST DEFINITIF : le navigateur ne redemandera jamais. On dit
+      // donc le chemin exact pour revenir, au lieu d'un bouton qui ne ferait rien.
       say("Les notifications sont actuellement bloquées pour ce site dans votre navigateur. Pour les autoriser : cliquez sur l'icône à gauche de l'adresse, puis activez les notifications.");
     } else {
       pushBtn.hidden = false;
@@ -240,11 +301,11 @@
       var refresh = function (OneSignal) {
         try {
           if (OneSignal.User.PushSubscription.optedIn) {
-            pushBtn.textContent = 'Ne plus recevoir les alertes';
+            pushBtn.textContent = libelleOn;
             pushBtn.dataset.state = 'on';
             say('Vous recevez les alertes sur cet appareil.');
           } else {
-            pushBtn.textContent = 'Recevoir les alertes';
+            pushBtn.textContent = libelleOff;
             pushBtn.dataset.state = 'off';
             say('');
           }
@@ -272,15 +333,19 @@
               await OneSignal.User.PushSubscription.optIn();
             }
           } catch (e) {
-            say("La demande n'a pas abouti. Vérifiez que votre navigateur n'a pas bloqué les notifications pour ce site.");
+            // On MESURE un echec, on ne le suppose pas : c'est le moment ou
+            // le conseil sur la fenetre interne vaut le plus, parce qu'il
+            // vient de se verifier.
+            say(dansUneApp
+              ? "La demande n'a pas abouti — c'est la fenêtre de l'application qui l'empêche. " + conseilApp
+              : "La demande n'a pas abouti. Vérifiez que votre navigateur n'a pas bloqué les notifications pour ce site.");
           }
           pushBtn.disabled = false;
           refresh(OneSignal);
         });
       });
     }
-  }
-
+  });
   // --- Recherche -----------------------------------------------------------
   var results = document.getElementById('search-results');
   if (!results) return;

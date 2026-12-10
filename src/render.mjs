@@ -1959,6 +1959,55 @@ export function videoPage({
   });
 }
 
+
+/**
+ * Le bloc « recevoir les alertes », partout où on en a besoin.
+ *
+ * 10 DÉCEMBRE : IL N'EXISTAIT QU'À UN SEUL ENDROIT, ET C'ÉTAIT LE MAUVAIS.
+ *
+ * Le bouton vivait sur /suivre/, que presque personne n'ouvre. La page du
+ * Flash Info — la plus visitée, et celle où les notifications ramènent les
+ * gens — n'avait qu'un lien de texte, et il menait vers /installer/, c'est-à-dire
+ * vers une troisième page encore. Dix-sept abonnés en plusieurs semaines pour
+ * environ sept cents visites hebdomadaires : le chemin était trop long.
+ *
+ * Le marquage se fait par attributs (`data-push-zone`, `data-push-optin`) et
+ * non par identifiant, parce qu'un identifiant est unique dans une page et
+ * que ce bloc doit pouvoir paraître plusieurs fois. assets/app.js les
+ * parcourt tous.
+ *
+ * LES LIBELLÉS VIENNENT D'ICI, pas du script : « Recevoir le Flash Info » sur
+ * la page du Flash, « Recevoir les alertes » ailleurs. Une seule mécanique,
+ * deux voix.
+ *
+ * LE BOUTON PART CACHÉ, et le script le montre seulement s'il peut servir.
+ * Montrer un bouton qui ne marchera pas — iPhone hors écran d'accueil,
+ * navigateur sans push, autorisation déjà refusée — vaut moins que
+ * d'expliquer pourquoi.
+ */
+export function zoneAlertes({
+  libelleOff = 'Recevoir les alertes',
+  libelleOn = 'Ne plus recevoir les alertes',
+  retour = 'cette page',
+} = {}) {
+  return `<div class="push-zone" data-push-zone>
+      <button class="btn btn-primary" type="button" hidden data-push-optin
+        data-libelle-off="${escapeHtml(libelleOff)}"
+        data-libelle-on="${escapeHtml(libelleOn)}">${escapeHtml(libelleOff)}</button>
+      <p class="push-status muted small" role="status" data-push-status></p>
+
+      <details class="push-ios" hidden data-push-ios>
+        <summary>Sur iPhone et iPad, une manipulation est nécessaire</summary>
+        <p>Apple n'autorise pas les notifications depuis un onglet de navigateur. Il faut d'abord installer le site sur votre écran d'accueil — ce qui vous donne au passage une icône Tandem TV et une ouverture en plein écran, sans barre d'adresse :</p>
+        <ol>
+          <li>Touchez le bouton <strong>Partager</strong> en bas de l'écran (le carré avec une flèche vers le haut).</li>
+          <li>Faites défiler et choisissez <strong>« Sur l'écran d'accueil »</strong>.</li>
+          <li>Ouvrez Tandem TV depuis cette nouvelle icône — pas depuis Safari.</li>
+          <li>Revenez sur ${escapeHtml(retour)} et touchez « ${escapeHtml(libelleOff)} ».</li>
+        </ol>
+      </details>
+    </div>`;
+}
 export function followPage({ config, categories, nav, buildTime }) {
   const socials = SOCIAL_ORDER
     .filter(([key]) => key !== 'youtube')
@@ -1993,21 +2042,7 @@ export function followPage({ config, categories, nav, buildTime }) {
     <p>Une notification sur votre appareil dès la mise en ligne d'une vidéo, même quand vous n'êtes pas sur le site. Aucun compte, aucune adresse e-mail à donner, et vous pouvez vous désabonner d'un clic.</p>
     <p class="muted small">Fonctionne sur Android, Windows et Mac · sur iPhone, voir ci-dessous</p>
 
-    <div id="push-zone">
-      <button class="btn btn-primary" id="push-optin" type="button" hidden>Recevoir les alertes</button>
-      <p class="push-status muted small" id="push-status" role="status"></p>
-
-      <details class="push-ios" id="push-ios" hidden>
-        <summary>Sur iPhone et iPad, une manipulation est nécessaire</summary>
-        <p>Apple n'autorise pas les notifications depuis un onglet de navigateur. Il faut d'abord installer le site sur votre écran d'accueil — ce qui vous donne au passage une icône Tandem TV et une ouverture en plein écran, sans barre d'adresse :</p>
-        <ol>
-          <li>Touchez le bouton <strong>Partager</strong> en bas de l'écran (le carré avec une flèche vers le haut).</li>
-          <li>Faites défiler et choisissez <strong>« Sur l'écran d'accueil »</strong>.</li>
-          <li>Ouvrez Tandem TV depuis cette nouvelle icône — pas depuis Safari.</li>
-          <li>Revenez sur cette page et touchez « Recevoir les alertes ».</li>
-        </ol>
-      </details>
-    </div>
+    ${zoneAlertes()}
   </section>
 
   <section class="follow-card">
@@ -4187,7 +4222,11 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
     // page la plus visitee et que la Page publie le Flash tous les soirs.
     social.facebookPage ? `<a href="${escapeHtml(social.facebookPage)}">Facebook</a>` : '',
     '<a href="/grille/">La grille de Tandem TV</a>',
-    '<a href="/installer/">Recevoir les notifications</a>',
+    // Ce lien menait a /installer/, qui explique comment poser l'icone sur
+    // l'ecran d'accueil -- pas comment recevoir les alertes. Le bouton est
+    // maintenant sur cette page meme ; on renvoie vers la page qui reunit
+    // TOUTES les facons de suivre, et plus vers un mode d'emploi d'installation.
+    '<a href="/suivre/#alertes">Toutes les façons de suivre</a>',
   ].filter(Boolean).join(' · ');
 
   const content = `
@@ -4202,6 +4241,18 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
 
   ${derniere ? carteFlash(derniere, { principal: true }) : `
   <p class="flash-vide">Aucune édition disponible pour le moment.</p>`}
+
+  <section class="flash-section flash-alertes" id="alertes">
+    <h2>Être prévenu à chaque édition</h2>
+    <p>Une notification sur votre appareil dès qu'une édition est en ligne, et un
+      clic vous ramène ici. Aucun compte, aucune adresse e-mail&nbsp;; vous pouvez
+      arrêter quand vous voulez, d'un clic au même endroit.</p>
+    ${zoneAlertes({
+    libelleOff: 'Recevoir le Flash Info',
+    libelleOn: 'Ne plus recevoir le Flash Info',
+    retour: 'la page du Flash Info',
+  })}
+  </section>
 
   <div class="flash-partage">
     <a class="btn" href="https://wa.me/?text=${encodeURIComponent(`Le Flash Info de Tandem TV : ${partage}`)}">Partager sur WhatsApp</a>
