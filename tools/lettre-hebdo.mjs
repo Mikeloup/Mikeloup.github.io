@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as R from '../src/render.mjs';
 import { reglesDuQuotidien, estLeRendezVousQuotidien } from '../src/rendez-vous-quotidien.mjs';
+import * as EDITIONS from '../src/editions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(await fs.readFile(path.join(ROOT, 'site.config.json'), 'utf8'));
@@ -192,6 +193,28 @@ const parPeriode = toutes
 const rubriqueFlash = String(process.env.RUBRIQUE_FLASH || '').toLowerCase() === 'oui'
   || hebdo.rubriqueFlash === true;
 
+// LES ÉDITIONS DE LA RUBRIQUE SE LISENT DANS data/flash/, PAS DANS search.json.
+//
+// Mesure du 10 décembre 2026, sur cette exécution même : la rubrique venait
+// d'être allumée, et l'aperçu a répondu « aucune édition cette semaine » alors
+// que data/flash/ portait vingt éditions, dont trois du jour. Le Flash n'est
+// pas sur YouTube — et quand il y sera, deux éditions sur trois y partiront en
+// non répertorié. src/editions.mjs porte le détail et les épreuves.
+//
+// `flashs` (ci-dessous, lu dans search.json) garde un autre rôle, et un seul :
+// ÉCARTER DE LA LISTE DES ÉMISSIONS les reprises du Flash qui s'y trouveraient.
+// Ce filtre-là fonctionne, lui : il a été écrit le 18 septembre après que deux
+// éditions sans playlist se soient invitées dans la lettre.
+const surLeDisque = await EDITIONS.lireEditions(ROOT);
+if (!surLeDisque.lisible) {
+  console.log(`Lettre : data/flash/ est illisible (${surLeDisque.erreur}) — on ne dira pas `
+    + "« aucune édition », on dit qu'on n'a pas pu regarder.");
+}
+for (const i of surLeDisque.ignorees) {
+  console.log(`Lettre : fichier ignoré dans data/flash/ — ${i.nom} : ${i.raison}`);
+}
+const flashSemaine = EDITIONS.deLaSemaine(surLeDisque.editions, { maintenant: new Date(), jours });
+
 const flashs = parPeriode.filter(estQuotidien);
 let recentes;
 if (rubriqueFlash) {
@@ -220,8 +243,8 @@ if (!recentes.length) {
   // s'il y a eu vingt éditions du Flash et pas une émission : la lettre ne
   // part pas, mais la raison n'est pas la même, et la confondre ferait croire
   // à une semaine vide alors que l'antenne a tourné.
-  if (rubriqueFlash && flashs.length) {
-    console.log(`Lettre : ${flashs.length} édition(s) du Flash Info cette semaine, mais AUCUNE `
+  if (rubriqueFlash && flashSemaine.length) {
+    console.log(`Lettre : ${flashSemaine.length} édition(s) du Flash Info cette semaine, mais AUCUNE `
       + 'émission. Rien n\'est envoyé : une lettre qui ne porterait que le Flash '
       + 'n\'apporte rien à qui le suit déjà sur le site.');
   } else {
@@ -277,11 +300,14 @@ const sujet = (hebdo.sujet || '{titre}')
 // jour-là ; /flash/ n'est gardée que pour les liens déjà partagés. Mettre la
 // seconde dans une lettre serait envoyer treize personnes sur une page qui
 // peut ne pas répondre.
-const flash = rubriqueFlash && flashs.length ? {
-  combien: flashs.length,
-  derniere: flashs[0],
-  lien: `${String(config.siteUrl || '').replace(/\/$/, '')}/flash-info/`,
-} : null;
+const flash = rubriqueFlash
+  ? EDITIONS.rubriqueDeLaLettre({
+    editions: surLeDisque.editions,
+    maintenant: new Date(),
+    jours,
+    lien: `${String(config.siteUrl || '').replace(/\/$/, '')}/flash-info/`,
+  })
+  : null;
 
 const contenu = R.lettreHebdo(config, {
   une, autres, aRevoir, flash, intro, date: dateLettre,
@@ -294,10 +320,23 @@ console.log(`En tête : ${une.t}`);
 autres.forEach((v) => console.log(`Aussi   : ${v.t}`));
 if (flash) {
   console.log(`Flash   : ${flash.combien} édition(s) cette semaine, une seule nommée :`);
-  console.log(`          ${flash.derniere.t}`);
-  console.log(`          lien de la rubrique : ${flash.lien}`);
+  console.log(`          ${R.titreEdition(flash.derniere)}`);
+  (flash.derniere.titres || []).filter(Boolean).slice(0, 4)
+    .forEach((t) => console.log(`            · ${t}`));
+  console.log(`          lien de la rubrique : ${flash.lien}#e-${flash.derniere.slug}`);
 } else if (rubriqueFlash) {
-  console.log('Flash   : aucune édition cette semaine — pas de rubrique dans la lettre.');
+  // ON DIT POURQUOI IL N'Y A RIEN. « Aucune édition » et « je n'ai pas pu
+  // regarder » sont deux choses, et c'est la confusion des deux qui a laissé
+  // passer une rubrique vide le 10 décembre.
+  if (!surLeDisque.lisible) {
+    console.log('Flash   : data/flash/ illisible — pas de rubrique, et on ne sait pas ce '
+      + "qu'il y avait.");
+  } else if (!surLeDisque.editions.length) {
+    console.log('Flash   : aucune édition déposée dans data/flash/ — pas de rubrique.');
+  } else {
+    console.log(`Flash   : ${surLeDisque.editions.length} édition(s) sur le disque, mais aucune `
+      + `dans les ${jours} derniers jours (ou sans vidéo) — pas de rubrique dans la lettre.`);
+  }
 } else {
   console.log('Flash   : rubrique désactivée (newsletter.hebdomadaire.rubriqueFlash = false).');
 }

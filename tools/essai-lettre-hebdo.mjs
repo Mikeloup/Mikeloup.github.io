@@ -144,6 +144,90 @@ ep('la lettre se rend meme sans objet de configuration complet', () => {
   assert.match(h, /Le Flash Info/);
 });
 
+// --- LA FORME QUI SERT VRAIMENT : UNE EDITION DEPOSEE -----------------------
+//
+// LES EPREUVES CI-DESSUS ONT GELE UNE SOURCE QUI NE DONNE RIEN. Elles disent
+// toutes « derniere : une fiche de search.json » — un identifiant YouTube et un
+// titre. Elles passaient le 8 decembre, elles passaient le 10, et la rubrique
+// allumee le 10 au soir a repondu « aucune edition cette semaine » avec vingt
+// editions sur le disque : le Flash n'est pas sur YouTube.
+//
+// On garde ces epreuves — la forme YouTube reste prise en charge pour le jour
+// ou les editions y seront — et on ajoute celles de la forme qui sert
+// aujourd'hui : l'edition deposee dans data/flash/, nommee par sa date et son
+// moment, liee a sa carte sur /flash-info/.
+console.log('\n--- LA RUBRIQUE, AVEC UNE EDITION DEPOSEE ---');
+
+const LIEN = 'https://exemple.invalid/flash-info/';
+const ED = (slug = '2026-12-10-midi', titres = ['SUJET UN', 'SUJET DEUX']) => ({
+  slug, date: slug.slice(0, 10), moment: slug.slice(11), titres,
+  videos: { '16x9': 'https://exemple.invalid/f.mp4' },
+});
+
+ep('UNE EDITION DEPOSEE EST NOMMEE PAR SA DATE ET SON MOMENT', () => {
+  const h = lettre({ combien: 21, derniere: ED(), lien: LIEN });
+  assert.match(h, /jeudi 10 décembre · édition du midi \(12h30\)/);
+  assert.match(h, /21 éditions cette semaine/);
+});
+
+ep('LE LIEN VA A LA CARTE DE L EDITION, PAS A /video/', () => {
+  const h = lettre({ combien: 3, derniere: ED(), lien: LIEN });
+  assert.match(h, /https:\/\/exemple\.invalid\/flash-info\/#e-2026-12-10-midi/);
+  assert.ok(!/\/video\//.test(h.slice(h.indexOf('Le Flash Info'))),
+    'la rubrique ne doit pas pointer vers /video/ pour une edition deposee');
+});
+
+ep('les sujets de la derniere edition figurent, et pas plus de quatre', () => {
+  const h = lettre({
+    combien: 9,
+    derniere: ED('2026-12-10-soir', ['UN', 'DEUX', 'TROIS', 'QUATRE', 'CINQ', 'SIX']),
+    lien: LIEN,
+  });
+  for (const t of ['UN', 'DEUX', 'TROIS', 'QUATRE']) assert.ok(h.includes(`>${t}<`), t);
+  assert.ok(!h.includes('>CINQ<'), 'au plus quatre sujets');
+  assert.ok(!h.includes('>SIX<'));
+});
+
+ep('UNE SEULE EDITION EST NOMMEE, MEME AVEC VINGT-UNE (consigne du 11/09)', () => {
+  const h = lettre({ combien: 21, derniere: ED(), lien: LIEN });
+  assert.equal((h.match(/édition du midi/g) || []).length, 1);
+});
+
+ep('sans sujets, pas de liste vide', () => {
+  const h = lettre({ combien: 2, derniere: ED('2026-12-09-soir', []), lien: LIEN });
+  assert.match(h, /édition du soir/);
+  assert.ok(!h.includes('<ul'), 'une liste vide ne doit pas etre rendue');
+});
+
+ep('un sujet mal intentionne est echappe', () => {
+  const h = lettre({
+    combien: 2,
+    derniere: ED('2026-12-09-soir', ['<script>alert(1)</script> & co', null, 42, '  ']),
+    lien: LIEN,
+  });
+  assert.ok(!h.includes('<script>'));
+  assert.match(h, /&lt;script&gt;/);
+  assert.ok(!h.includes('>42<'), 'un sujet qui n\'est pas du texte est ecarte');
+});
+
+ep('titreEdition est exportee, rend du TEXTE, et tient sur une fiche incomplete', () => {
+  assert.equal(R.titreEdition({ slug: '2026-12-10-soir' }),
+    'jeudi 10 décembre · édition du soir (19h30)');
+  assert.equal(R.titreEdition({ date: '2026-12-10', moment: 'matin' }),
+    'jeudi 10 décembre · édition du matin (7h30)');
+  assert.equal(R.titreEdition({}), '');
+  assert.equal(R.titreEdition(null), '');
+  assert.equal(R.titreEdition({ slug: '2026-12-10-midi' }).includes('&'), false);
+});
+
+ep('UNE FICHE YOUTUBE SEULE NE REMPLIT PAS LA RUBRIQUE COMME UNE EDITION', () => {
+  // La forme YouTube reste prise en charge, mais elle se reconnait : son lien
+  // va vers /video/, et elle ne porte jamais d'ancre d'edition.
+  const h = lettre({ combien: 2, derniere: v('YT0001', 'Les Houthis | Flash Info Tandem TV'), lien: LIEN });
+  assert.match(h, /\/video\/YT0001\//);
+  assert.ok(!h.includes('#e-'), 'une fiche YouTube n\'a pas de carte sur /flash-info/');
+});
+
 console.log('');
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

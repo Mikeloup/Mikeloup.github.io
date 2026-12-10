@@ -288,6 +288,196 @@ await ep('LA LECTURE NE LEVE JAMAIS, meme sur un chemin impossible', async () =>
 
 await fs.rm(racine, { recursive: true, force: true });
 
+// -----------------------------------------------------------------------------
+// LA RUBRIQUE DU FLASH DANS LA LETTRE (10 decembre 2026)
+//
+// CE QUE CES EPREUVES DISENT, ET POURQUOI ELLES EXISTENT. La rubrique allumee
+// le 10 decembre a repondu « aucune edition cette semaine » avec vingt editions
+// sur le disque : elle cherchait dans search.json, le catalogue YouTube, ou le
+// Flash n'est pas. L'epreuve qui compte ici est celle qui REFUSE le catalogue
+// comme source — elle porte son nom en majuscules.
+//
+// LES HEURES SONT EN UTC ET VERIFIEES A LA MAIN. En decembre, Israel est a
+// UTC+2 : matin 07h30 -> 05h30 UTC, midi 12h30 -> 10h30 UTC, soir 19h30 ->
+// 17h30 UTC.
+// -----------------------------------------------------------------------------
+console.log('\n--- LA RUBRIQUE DU FLASH DANS LA LETTRE ---');
+
+const bac = await fs.mkdtemp(path.join(os.tmpdir(), 'rubrique-'));
+const dossierFlash = path.join(bac, 'data', 'flash');
+await fs.mkdir(dossierFlash, { recursive: true });
+
+const VIDEO = 'https://exemple.invalid/flash/essai-16x9.mp4';
+const edition = (slug, extra = {}) => ({
+  slug, date: slug.slice(0, 10), moment: slug.slice(11),
+  titres: ['SUJET UN D EPREUVE', 'SUJET DEUX D EPREUVE'],
+  videos: { '16x9': VIDEO }, ...extra,
+});
+const deposer = async (slug, extra = {}, nom = null) => fs.writeFile(
+  path.join(dossierFlash, nom || `${slug}.json`),
+  JSON.stringify(extra === null ? {} : edition(slug, extra)), 'utf8');
+
+// Le 10 decembre a 15h51 UTC, l'heure exacte de la mesure.
+const LE_10_A_15H51 = new Date('2026-12-10T15:51:00Z');
+
+await ep('les editions deposees se lisent, et le nom du fichier fait foi', async () => {
+  await deposer('2026-12-08-soir');
+  await deposer('2026-12-09-midi');
+  const r = await e.lireEditions(bac);
+  assert.equal(r.lisible, true);
+  assert.equal(r.editions.length, 2);
+  assert.deepEqual(r.editions.map((x) => x.slug).sort(),
+    ['2026-12-08-soir', '2026-12-09-midi']);
+});
+
+await ep('UN SLUG INTERNE QUI CONTREDIT LE NOM DU FICHIER NE GAGNE PAS', async () => {
+  // Le site, les notifications, Facebook et le controle des cinq etats
+  // s'accordent sur le nom du fichier. Un champ interne different ferait
+  // pointer la lettre vers une carte qui n'existe pas.
+  await fs.writeFile(path.join(dossierFlash, '2026-12-10-matin.json'),
+    JSON.stringify(edition('2026-01-01-soir')), 'utf8');
+  const r = await e.lireEditions(bac);
+  const lue = r.editions.find((x) => x.slug === '2026-12-10-matin');
+  assert.ok(lue, 'l\'edition doit porter le slug du fichier');
+  assert.ok(!r.editions.some((x) => x.slug === '2026-01-01-soir'));
+});
+
+await ep('UN DOSSIER ABSENT N\'EST PAS UNE SEMAINE VIDE', async () => {
+  const r = await e.lireEditions(path.join(bac, 'nulle-part'));
+  assert.equal(r.lisible, false);
+  assert.ok(r.erreur, 'on doit pouvoir dire pourquoi');
+  assert.deepEqual(r.editions, []);
+});
+
+await ep('un fichier casse est ignore ET NOMME, jamais compte', async () => {
+  await fs.writeFile(path.join(dossierFlash, '2026-12-07-soir.json'), '{ pas du json', 'utf8');
+  const r = await e.lireEditions(bac);
+  assert.ok(!r.editions.some((x) => x.slug === '2026-12-07-soir'));
+  assert.ok(r.ignorees.some((i) => i.nom === '2026-12-07-soir.json' && /illisible/.test(i.raison)));
+});
+
+await ep('un fichier egare ne devient pas une edition parce qu\'il est la', async () => {
+  await fs.writeFile(path.join(dossierFlash, 'notes.json'), '{"a":1}', 'utf8');
+  const r = await e.lireEditions(bac);
+  assert.ok(!r.editions.some((x) => x.slug === 'notes'));
+  assert.ok(r.ignorees.some((i) => i.nom === 'notes.json'));
+});
+
+await ep('LA LECTURE NE LEVE JAMAIS, meme sur un chemin impossible', async () => {
+  const r = await e.lireEditions('/dev/null/impossible');
+  assert.equal(r.lisible, false);
+  assert.deepEqual(r.editions, []);
+});
+
+ep('une edition sans video n\'est pas « a regarder »', () => {
+  assert.equal(e.estRegardable(edition('2026-12-09-soir')), true);
+  assert.equal(e.estRegardable(edition('2026-12-09-soir', { videos: {} })), false);
+  assert.equal(e.estRegardable(edition('2026-12-09-soir', { videos: { '16x9': '' } })), false);
+  assert.equal(e.estRegardable(edition('2026-12-09-soir', { videos: { '16x9': '   ' } })), false);
+  assert.equal(e.estRegardable(edition('2026-12-09-soir', { videos: { '16x9': { url: VIDEO } } })), false);
+  assert.equal(e.estRegardable(null), false);
+  assert.equal(e.estRegardable({}), false);
+});
+
+ep('ON N\'ANNONCE PAS UNE EDITION A VENIR', () => {
+  // Le soir du 10 decembre passe a 17h30 UTC. A 15h51, elle n'est pas passee,
+  // meme si son fichier est deja la.
+  const liste = e.deLaSemaine([edition('2026-12-10-soir')], { maintenant: LE_10_A_15H51 });
+  assert.equal(liste.length, 0);
+  const apres = e.deLaSemaine([edition('2026-12-10-soir')],
+    { maintenant: new Date('2026-12-10T17:31:00Z') });
+  assert.equal(apres.length, 1);
+});
+
+ep('la fenetre se compte sur l\'heure d\'antenne, heure d\'Israel comprise', () => {
+  // 8 jours avant le 10 a 15h51 UTC : le 2 decembre a 15h51 UTC. Le midi du
+  // 2 decembre (10h30 UTC) est donc dehors, le soir du 2 (17h30 UTC) dedans.
+  const liste = e.deLaSemaine(
+    [edition('2026-12-02-midi'), edition('2026-12-02-soir')],
+    { maintenant: LE_10_A_15H51, jours: 8 },
+  );
+  assert.deepEqual(liste.map((x) => x.slug), ['2026-12-02-soir']);
+});
+
+ep('LA DERNIERE EST LA DERNIERE PASSEE A L ANTENNE, PAS LA DERNIERE ECRITE', () => {
+  const liste = e.deLaSemaine([
+    edition('2026-12-09-soir'), edition('2026-12-10-matin'),
+    edition('2026-12-08-soir'), edition('2026-12-10-midi'),
+  ], { maintenant: LE_10_A_15H51 });
+  assert.deepEqual(liste.map((x) => x.slug),
+    ['2026-12-10-midi', '2026-12-10-matin', '2026-12-09-soir', '2026-12-08-soir']);
+});
+
+ep('une liste abimee ne fait pas tomber la rubrique', () => {
+  const liste = e.deLaSemaine([null, 'texte', {}, { slug: 'pas-un-slug' },
+    { slug: '2026-13-45-soir' }, edition('2026-12-09-midi')], { maintenant: LE_10_A_15H51 });
+  assert.deepEqual(liste.map((x) => x.slug), ['2026-12-09-midi']);
+  assert.deepEqual(e.deLaSemaine(null, { maintenant: LE_10_A_15H51 }), []);
+  assert.deepEqual(e.deLaSemaine([edition('2026-12-09-midi')], { maintenant: 'hier' }), []);
+});
+
+ep('UNE SEULE EDITION EST NOMMEE, LES AUTRES SONT COMPTEES (consigne du 11/09)', () => {
+  const beaucoup = [];
+  for (const j of ['04', '05', '06', '07', '08', '09', '10']) {
+    for (const m of ['matin', 'midi']) beaucoup.push(edition(`2026-12-${j}-${m}`));
+  }
+  // Et une juste en dehors : le midi du 2 decembre passe a 10h30 UTC, soit
+  // plus de huit jours avant le 10 a 15h51 UTC. Sans elle, le compte ne
+  // prouverait que l'addition ; avec elle, il prouve la borne.
+  beaucoup.push(edition('2026-12-02-midi'));
+  const r = e.rubriqueDeLaLettre({
+    editions: beaucoup, maintenant: LE_10_A_15H51, jours: 8,
+    lien: 'https://exemple.invalid/flash-info/',
+  });
+  assert.equal(r.combien, 14);            // 7 jours x 2, et le 2 decembre dehors
+  assert.equal(r.derniere.slug, '2026-12-10-midi');
+  assert.ok(!Array.isArray(r.editions), 'la rubrique ne transporte pas la liste');
+});
+
+ep('sans lien, pas de rubrique : on n\'invente pas une adresse', () => {
+  assert.equal(e.rubriqueDeLaLettre({
+    editions: [edition('2026-12-09-midi')], maintenant: LE_10_A_15H51,
+  }), null);
+});
+
+ep('rien a montrer : pas de rubrique vide', () => {
+  assert.equal(e.rubriqueDeLaLettre({
+    editions: [], maintenant: LE_10_A_15H51, lien: 'https://exemple.invalid/flash-info/',
+  }), null);
+  assert.equal(e.rubriqueDeLaLettre({
+    editions: [edition('2026-11-01-soir')], maintenant: LE_10_A_15H51,
+    lien: 'https://exemple.invalid/flash-info/',
+  }), null);
+});
+
+ep('LE CATALOGUE YOUTUBE N EST PAS UNE SOURCE D EDITIONS (mesure du 10/12)', () => {
+  // La faute du 10 decembre, en une epreuve : une fiche de search.json porte
+  // « i », « t » et un titre signe « | Flash Info Tandem TV », et AUCUN slug
+  // d'edition. Si elle suffisait a remplir la rubrique, la lettre nommerait
+  // une reprise courte et renverrait vers /video/ au lieu de /flash-info/.
+  const fiche = {
+    i: 'YT0001', t: 'Les Houthis | Flash Info Tandem TV',
+    p: '2026-12-10T08:00:00Z', c: '', s: '',
+  };
+  assert.deepEqual(e.deLaSemaine([fiche], { maintenant: LE_10_A_15H51 }), []);
+  assert.equal(e.rubriqueDeLaLettre({
+    editions: [fiche], maintenant: LE_10_A_15H51, lien: 'https://exemple.invalid/flash-info/',
+  }), null);
+});
+
+await ep('DE BOUT EN BOUT : le disque, puis la rubrique', async () => {
+  const r = await e.lireEditions(bac);
+  const rub = e.rubriqueDeLaLettre({
+    editions: r.editions, maintenant: LE_10_A_15H51, jours: 8,
+    lien: 'https://exemple.invalid/flash-info/',
+  });
+  assert.ok(rub, 'la rubrique doit exister : trois editions valables sont deposees');
+  assert.equal(rub.derniere.slug, '2026-12-10-matin');
+  assert.equal(rub.combien, 3);
+});
+
+await fs.rm(bac, { recursive: true, force: true });
+
 console.log('');
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);

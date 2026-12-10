@@ -3480,11 +3480,38 @@ export function lettreHebdo(config, {
     const phrase = combien === 1
       ? 'Une édition cette semaine.'
       : `${combien} éditions cette semaine, trois fois par jour — matin, midi et soir.`;
-    const derniere = f.derniere && f.derniere.i ? `
+    // DEUX FORMES D'ÉDITION, ET C'EST MESURÉ (10 décembre 2026).
+    //
+    // La rubrique a d'abord cherché ses éditions dans search.json — le
+    // catalogue YouTube du site. L'aperçu du 10 décembre a répondu « aucune
+    // édition cette semaine » avec vingt éditions sur le disque : le Flash
+    // n'est pas sur YouTube, et src/editions.mjs porte le détail.
+    //
+    // La forme qui sert aujourd'hui est donc l'ÉDITION DÉPOSÉE (un slug, et
+    // un lien vers sa carte sur /flash-info/). L'autre — une fiche YouTube
+    // (un identifiant `i`, et un lien vers /video/) — est gardée pour le jour
+    // où les éditions y seront, et ses épreuves avec elle.
+    const ed = f.derniere;
+    const slug = ed && ed.slug ? String(ed.slug) : '';
+    const sujets = slug ? (Array.isArray(ed.titres) ? ed.titres : [])
+      .filter((t) => typeof t === 'string' && t.trim()).slice(0, 4) : [];
+    const ligne = (href, texte) => `
   <p style="margin:0 0 12px;font-size:16px;line-height:1.35;">
     La dernière :
-    <a href="${escapeHtml(lien(f.derniere))}" style="color:${MARINE};text-decoration:none;font-weight:bold;">${escapeHtml(f.derniere.t || '')}</a>
-  </p>` : '';
+    <a href="${escapeHtml(href)}" style="color:${MARINE};text-decoration:none;font-weight:bold;">${escapeHtml(texte)}</a>
+  </p>`;
+    let derniere = '';
+    if (slug) {
+      derniere = ligne(`${f.lien}#e-${slug}`, titreEdition(ed));
+      if (sujets.length) {
+        derniere += `
+  <ul style="margin:0 0 12px;padding:0 0 0 22px;font-size:16px;line-height:1.5;color:#1a1a1a;">
+    ${sujets.map((t) => `<li style="margin:0 0 4px;">${escapeHtml(t)}</li>`).join('')}
+  </ul>`;
+      }
+    } else if (ed && ed.i) {
+      derniere = ligne(lien(ed), ed.t || '');
+    }
     return `
   <p style="margin:32px 0 14px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:${MARINE};border-top:1px solid #e4dfd3;padding-top:18px;">Le Flash Info</p>
   <p style="${P}">${escapeHtml(phrase)}</p>
@@ -4183,9 +4210,35 @@ function texteFlash(ed) {
     ${paras.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</details>`;
 }
 
+/**
+ * Le nom d'une édition, en texte brut : « jeudi 10 décembre · édition du soir
+ * (19h30) ».
+ *
+ * EXPORTÉE DEPUIS LE 10 DÉCEMBRE, pour que la lettre hebdomadaire nomme une
+ * édition comme la page du site la nomme. Deux formulations divergeraient le
+ * jour où l'une des deux serait corrigée.
+ *
+ * Elle rend du TEXTE, pas du HTML : l'appelant échappe. La version précédente
+ * échappait le moment à l'intérieur alors que son unique appelant échappait
+ * déjà le tout — un double échappement sans conséquence sur « matin / midi /
+ * soir », mais qui aurait mordu le jour où le libellé change.
+ *
+ * Le jour et le moment sont lus dans les champs s'ils y sont, et dans le slug
+ * sinon : une édition relue sur le disque les porte tous les deux, une fiche
+ * reconstruite peut n'avoir que son nom.
+ */
+export function titreEdition(ed) {
+  const slug = String((ed && ed.slug) || '');
+  const moment = String((ed && ed.moment) || slug.slice(11) || '');
+  const jour = String((ed && ed.date) || slug.slice(0, 10) || '');
+  const heure = MOMENTS_FLASH[moment] || '';
+  const quand = jour ? dateFlashEnFrancais(jour) : '';
+  const quoi = moment ? `édition du ${moment}${heure ? ` (${heure})` : ''}` : '';
+  return [quand, quoi].filter(Boolean).join(' · ');
+}
+
 function enteteEdition(ed) {
-  const heure = MOMENTS_FLASH[ed.moment] || '';
-  return `${dateFlashEnFrancais(ed.date)} · édition du ${escapeHtml(ed.moment || '')}${heure ? ` (${heure})` : ''}`;
+  return titreEdition(ed);
 }
 
 function carteFlash(ed, { principal = false } = {}) {

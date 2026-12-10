@@ -104,12 +104,36 @@ export function jourEnIsrael(maintenant = new Date()) {
 }
 
 /**
+ * Vrai si « AAAA-MM-JJ » désigne un jour qui existe.
+ *
+ * LE MÊME DÉFAUT POUR LA DEUXIÈME FOIS EN DEUX JOURS. Le 9 décembre, dans
+ * src/releves.mjs, `Date.UTC` acceptait le 45e jour du mois 13 et rendait
+ * février 2027. Ici, le format seul était vérifié : « 2026-13-45-soir » passait
+ * l'expression régulière de `rang()`, puis `Intl` recevait une date invalide et
+ * LEVAIT — un seul fichier mal nommé dans data/flash/ faisait tomber la lettre
+ * hebdomadaire entière.
+ *
+ * Un format n'est pas un calendrier. On reconstruit la date et on vérifie
+ * qu'elle rend bien les trois nombres qu'on lui a donnés.
+ */
+export function jourValide(jour) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
+  if (!m) return false;
+  const [an, mois, j] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(an, mois - 1, j));
+  return d.getUTCFullYear() === an && d.getUTCMonth() === mois - 1 && d.getUTCDate() === j;
+}
+
+/**
  * Le décalage d'Israël pour un jour donné, sous la forme « +02:00 ».
  *
  * Calculé, pas récité : Israël passe à l'heure d'été et un « +02:00 » écrit en
  * dur se tromperait d'une heure la moitié de l'année.
+ *
+ * Rend `null` sur un jour qui n'existe pas, au lieu de lever.
  */
 export function decalageIsrael(jour) {
+  if (!jourValide(jour)) return null;
   const midi = new Date(`${jour}T12:00:00Z`);
   const ici = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false,
@@ -126,10 +150,11 @@ export function rang(slug) {
   return `${m[1]}-${MOMENTS.findIndex((x) => x.nom === m[2])}`;
 }
 
-/** L'heure d'antenne d'une édition, en vrai temps. */
+/** L'heure d'antenne d'une édition, en vrai temps. `null` si on ne sait pas. */
 export function heureDAntenne(jour, moment) {
   const m = MOMENTS.find((x) => x.nom === moment);
   if (!m) return null;
+  if (!jourValide(jour)) return null;
   const d = new Date(`${jour}T${String(m.heure).padStart(2, '0')}:`
     + `${String(m.minute).padStart(2, '0')}:00${decalageIsrael(jour)}`);
   return Number.isNaN(d.getTime()) ? null : d;
@@ -316,4 +341,139 @@ export function phrase(j) {
   if (j.etat === A_VENIR) return `${quoi} : à venir`;
   if (j.etat === MANQUANTE) return `${quoi} : MANQUANTE, rien ne l'explique`;
   return `${quoi} : INCONNU — ${j.raison || 'sans raison donnée'}`;
+}
+
+// -----------------------------------------------------------------------------
+// LA RUBRIQUE DU FLASH DANS LA LETTRE HEBDOMADAIRE (10 decembre 2026)
+//
+// POURQUOI CE CODE EXISTE. La rubrique a ete allumee le 10 decembre au soir, et
+// l'apercu de la meme execution a repondu :
+//
+//     « Flash : aucune edition cette semaine — pas de rubrique dans la lettre. »
+//
+// alors que data/flash/ portait vingt editions, dont trois du jour meme. La
+// rubrique ne lisait pas les editions : elle lisait search.json — le catalogue
+// YOUTUBE du site — et y cherchait les videos dont le titre porte la signature
+// du Flash. Or src/render.mjs l'ecrit depuis le 3 decembre, a propos de la
+// section « jt » : « elle ne peut rien afficher tant que les flashs ne sont pas
+// sur YouTube — et quand ils y seront, deux editions sur trois partiront en NON
+// REPERTORIE, invisibles de l'API publique que le site interroge ».
+//
+// La page /flash-info/ du site est alimentee par data/flash/*.json. La lettre
+// lit maintenant la MEME source, et cesse d'annoncer une rubrique qu'elle ne
+// pouvait pas remplir (R-24 : ce que la page promet, la machine doit le faire).
+//
+// CE QUE LA LETTRE NE NOMME PAS, ELLE NE LE COMPTE PAS. Trois filtres, et
+// chacun a sa raison :
+//   - l'heure d'antenne doit etre PASSEE — on n'annonce pas une edition a
+//     venir, et heureDAntenne() connait l'heure d'ete d'Israel ;
+//   - l'edition doit porter une VIDEO — la lettre renvoie vers une carte de
+//     /flash-info/, et une carte sans lecteur n'est pas « a regarder » ;
+//   - le nom du fichier doit etre un slug d'edition — un fichier egare dans
+//     data/flash/ ne devient pas une edition parce qu'il s'y trouve.
+// -----------------------------------------------------------------------------
+
+/** Le dossier des editions deposees, relativement a la racine du depot. */
+export const DOSSIER_FLASH = 'data/flash';
+
+/** Combien de jours la lettre regarde en arriere, par defaut. */
+export const JOURS_LETTRE = 8;
+
+/**
+ * Vrai si l'edition porte une video qu'on peut vraiment regarder.
+ *
+ * Pas « le champ existe » : une adresse vide ou un objet a la place d'une
+ * chaine passerait, et la lettre enverrait treize personnes vers une carte
+ * muette.
+ */
+export function estRegardable(ed) {
+  const src = ed && ed.videos && ed.videos['16x9'];
+  return typeof src === 'string' && /^https?:\/\/\S+$/.test(src.trim());
+}
+
+/**
+ * Relit les editions deposees dans data/flash/.
+ *
+ * Rend `{ lisible, editions, ignorees }`. UN DOSSIER ABSENT N'EST PAS UNE
+ * SEMAINE VIDE : il rend `lisible: false`, et l'appelant doit le dire autrement
+ * que « aucune edition ». Un fichier casse est ignore et NOMME, jamais compte.
+ *
+ * LE NOM DU FICHIER FAIT FOI pour le slug. C'est sur lui que s'accordent le
+ * site, les notifications, Facebook et le controle des cinq etats ; un champ
+ * « slug » interne qui le contredirait ferait pointer la lettre vers une carte
+ * qui n'existe pas.
+ */
+export async function lireEditions(racine) {
+  const dossier = path.join(racine, 'data', 'flash');
+  let noms = [];
+  try {
+    noms = (await fs.readdir(dossier)).filter((n) => n.endsWith('.json')).sort();
+  } catch (e) {
+    return { lisible: false, editions: [], ignorees: [], erreur: e.message };
+  }
+  const editions = [];
+  const ignorees = [];
+  for (const nom of noms) {
+    const slug = nom.replace(/\.json$/, '');
+    if (!rang(slug)) { ignorees.push({ nom, raison: 'nom hors format d\'edition' }); continue; }
+    let brut = null;
+    try {
+      brut = JSON.parse(await fs.readFile(path.join(dossier, nom), 'utf8'));
+    } catch (e) {
+      ignorees.push({ nom, raison: `illisible (${e.message})` });
+      continue;
+    }
+    if (!brut || typeof brut !== 'object' || Array.isArray(brut)) {
+      ignorees.push({ nom, raison: 'contenu inattendu' });
+      continue;
+    }
+    editions.push({ ...brut, slug });
+  }
+  return { lisible: true, editions, ignorees };
+}
+
+/**
+ * Les editions de la semaine, de la plus recente a la plus ancienne.
+ *
+ * L'ordre vient de `rang()` — le meme que celui du controle des cinq etats —
+ * pour que « la derniere » soit la derniere passee a l'antenne et non la
+ * derniere ecrite sur le disque.
+ */
+export function deLaSemaine(editions, { maintenant = new Date(), jours = JOURS_LETTRE } = {}) {
+  const t = maintenant instanceof Date ? maintenant.getTime() : Number(maintenant);
+  if (!Number.isFinite(t)) return [];
+  const fenetre = Number(jours) > 0 ? Number(jours) : JOURS_LETTRE;
+  const retenues = [];
+  for (const ed of Array.isArray(editions) ? editions : []) {
+    if (!ed || typeof ed !== 'object') continue;
+    const slug = String(ed.slug || '');
+    if (!rang(slug)) continue;
+    const heure = heureDAntenne(slug.slice(0, 10), slug.slice(11));
+    if (!heure) continue;
+    const age = t - heure.getTime();
+    if (age < 0) continue;                        // son heure n'est pas passee
+    if (age >= fenetre * 86400000) continue;      // hors de la semaine
+    if (!estRegardable(ed)) continue;
+    retenues.push(ed);
+  }
+  return retenues.sort((a, b) => String(rang(b.slug)).localeCompare(String(rang(a.slug))));
+}
+
+/**
+ * Ce que la lettre met dans sa rubrique, ou `null` s'il n'y a rien a mettre.
+ *
+ * `{ combien, derniere, lien }` — UNE seule edition nommee, les autres
+ * comptees. C'est la consigne du 11 septembre 2026 : « dans la newsletter ne
+ * mets qu'une seule video du flash info (la derniere) meme s'il y en a
+ * plusieurs ».
+ *
+ * Sans lien, pas de rubrique : on n'invente pas une adresse.
+ */
+export function rubriqueDeLaLettre({
+  editions = [], maintenant = new Date(), jours = JOURS_LETTRE, lien = '',
+} = {}) {
+  const semaine = deLaSemaine(editions, { maintenant, jours });
+  if (!semaine.length) return null;
+  if (!lien || typeof lien !== 'string') return null;
+  return { combien: semaine.length, derniere: semaine[0], lien };
 }
