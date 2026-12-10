@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sectionSearchConsole } from './search-console.mjs';
 import { sectionLettre } from './kit.mjs';
+import * as releves from '../src/releves.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DRY = process.argv.includes('--essai');
@@ -171,12 +172,33 @@ async function main() {
   const recherche = await sectionSearchConsole(config.siteUrl);
   const lettre = await sectionLettre();
 
+  // LES AUDIENCES, QUE PERSONNE NE REGARDAIT (10 decembre).
+  //
+  // Le releve de reference mesure chaque jour, a 05h17 UTC, les abonnes de
+  // tous les canaux -- et les enregistre dans data/statistiques/. Ce rapport
+  // part une heure plus tard, et il n'en disait RIEN : ni les notifications,
+  // ni Facebook. La mesure existait depuis le 2 decembre ; il a fallu ouvrir
+  // les fichiers a la main, le 9, pour s'apercevoir que les dix-sept inscrits
+  // etaient des ATTEIGNABLES -- donc que l'envoi etait casse, pas l'audience.
+  //
+  // Mesurer sans montrer ne sert a rien.
+  //
+  // Cette section ne peut pas faire echouer le rapport : la lecture ecarte
+  // les fichiers illisibles, et sans aucun releve elle le DIT au lieu de
+  // disparaitre en silence.
+  let audiences = '';
+  try {
+    audiences = releves.section(await releves.lireTous(ROOT));
+  } catch (e) {
+    audiences = `\n### Les audiences\n\n*Lecture impossible : ${e.message}.*\n`;
+  }
+
   const titre = `Audience du ${jour(debut)}`;
   const corps = `## ${titre}
 
 **${visites} visite${visites > 1 ? 's' : ''}** ${evolution(visites, visitesPrec)}
 **${vues} page${vues > 1 ? 's' : ''} vue${vues > 1 ? 's' : ''}** ${evolution(vues, vuesPrec)}
-${lettre}${recherche}
+${lettre}${recherche}${audiences}
 
 ${tableau('Pages les plus consultées', 'Page', data.pages)}
 ${tableau("D'où viennent les visiteurs", 'Source', externes, jolieSource)}${internes ? `\n*(${internes} page${internes > 1 ? 's' : ''} vue${internes > 1 ? 's' : ''} en navigation interne, non comptée${internes > 1 ? 's' : ''} ci-dessus.)*\n` : ''}
@@ -187,6 +209,7 @@ ${tableau('Appareils', 'Type', data.appareils, jolieAppareil)}
 *Rapport automatique — visites : Cloudflare Web Analytics, journée du ${jour(debut)} (UTC).*
 *Recherche : Google Search Console, qui publie ses données avec deux à trois jours de retard.*
 *Lettre : Kit.*
+*Audiences : relevé de référence du matin — YouTube, Instagram, Facebook, Kit, OneSignal.*
 `;
 
   if (DRY) { console.log(corps); return; }
