@@ -185,5 +185,123 @@ ep('la charge s etale proprement : deux cles, pas une de plus', () => {
 });
 
 
+// --- LE PLAFOND DU JOUR (10 decembre, soir) ---------------------------------
+//
+// Rien ne limitait le total d une journee, et le Flash envoie desormais ses
+// trois editions tout seul. Un abonne agace ne se desabonne pas : il BLOQUE,
+// et le navigateur ne redemande plus jamais.
+
+ep('L ADRESSE DE L HISTORIQUE EST UNE LECTURE, et elle porte l application', () => {
+  const u = p.adresseHistorique('APP D EPREUVE');
+  assert.match(u, /^https:\/\/api\.onesignal\.com\/notifications\?/);
+  assert.ok(!u.includes(' '), 'l identifiant n est pas echappe');
+  assert.match(u, /app_id=APP%20D%20EPREUVE/);
+});
+ep('UNE LIMITE ABSURDE REDEVIENT LE MAXIMUM, jamais le minimum', () => {
+  // Sous-compter les envois du jour ferait ENVOYER TROP : c est exactement ce
+  // que ce plafond empeche. Mon premier jet ramenait -5 a 1 ; l epreuve l a
+  // attrape. La direction sure est de compter large.
+  for (const v of [0, -5, 1000, null, 'x', NaN, Infinity, undefined]) {
+    assert.match(p.adresseHistorique('A', v), /limit=50(&|$)/, String(v));
+  }
+  assert.match(p.adresseHistorique('A', 10), /limit=10(&|$)/);
+  assert.match(p.adresseHistorique('A', 7.9), /limit=7(&|$)/);
+});
+
+ep('LE JOUR COMMENCE A MINUIT EN ISRAEL, pas il y a 24 heures', () => {
+  // « Il y a 24 heures » ferait glisser le plafond : une rafale d hier soir
+  // mangerait le quota de ce matin.
+  const d = new Date(p.debutDuJour(new Date('2026-12-10T14:00:00Z')));
+  assert.equal(d.toISOString(), '2026-12-09T22:00:00.000Z');   // UTC+2 l hiver
+});
+ep('et le decalage d ete est pris en compte, sans etre code en dur', () => {
+  const d = new Date(p.debutDuJour(new Date('2026-07-15T14:00:00Z')));
+  assert.equal(d.toISOString(), '2026-07-14T21:00:00.000Z');   // UTC+3 l ete
+});
+ep('juste apres minuit en Israel, on est deja dans le jour nouveau', () => {
+  const t = new Date('2026-12-09T22:30:00Z');  // 00h30 le 10 en Israel
+  assert.equal(new Date(p.debutDuJour(t)).toISOString(), '2026-12-09T22:00:00.000Z');
+});
+
+const T = new Date('2026-12-10T14:00:00Z');
+const seconde = (iso) => Math.floor(Date.parse(iso) / 1000);
+ep('ON COMPTE CE QUI EST PARTI AUJOURD HUI, et rien d avant', () => {
+  const corps = JSON.stringify({ notifications: [
+    { queued_at: seconde('2026-12-10T06:00:00Z') },   // aujourd hui
+    { queued_at: seconde('2026-12-10T10:00:00Z') },   // aujourd hui
+    { queued_at: seconde('2026-12-09T20:00:00Z') },   // hier (avant 22h UTC)
+  ] });
+  assert.deepEqual(p.compterDuJour(corps, T), { connu: true, nombre: 2 });
+});
+ep('les deux formes de reponse sont lues : tableau nu, et objet', () => {
+  const nu = JSON.stringify([{ queued_at: seconde('2026-12-10T06:00:00Z') }]);
+  assert.equal(p.compterDuJour(nu, T).nombre, 1);
+});
+ep('UNE REPONSE ILLISIBLE N EST PAS « ZERO ENVOI » (R-13)', () => {
+  for (const c of ['', 'pas du json', 'null', '{}', '{"notifications":null}', '42']) {
+    assert.equal(p.compterDuJour(c, T).connu, false, c);
+  }
+});
+ep('une entree sans horodatage est ignoree, elle ne fait pas tomber le compte', () => {
+  const corps = JSON.stringify({ notifications: [
+    null, {}, { queued_at: 'hier' }, { queued_at: seconde('2026-12-10T06:00:00Z') },
+  ] });
+  assert.deepEqual(p.compterDuJour(corps, T), { connu: true, nombre: 1 });
+});
+
+ep('SOUS LE PLAFOND, on envoie ce qu on voulait', () => {
+  const v = p.jugerPlafond({ compte: { connu: true, nombre: 1 }, voulu: 2 });
+  assert.equal(v.etat, 'libre');
+  assert.equal(v.combien, 2);
+});
+ep('AU PLAFOND, on n envoie plus rien -- et on dit que le Flash passe quand meme', () => {
+  const v = p.jugerPlafond({ compte: { connu: true, nombre: 5 }, voulu: 3 });
+  assert.equal(v.etat, 'plafond');
+  assert.equal(v.combien, 0);
+  assert.match(v.phrase, /Flash/);
+});
+ep('PRES DU PLAFOND, on reduit au lieu de tout jeter', () => {
+  const v = p.jugerPlafond({ compte: { connu: true, nombre: 4 }, voulu: 3 });
+  assert.equal(v.etat, 'reduit');
+  assert.equal(v.combien, 1);
+});
+ep('au-dela du plafond, le reste ne devient jamais negatif', () => {
+  const v = p.jugerPlafond({ compte: { connu: true, nombre: 99 }, voulu: 3 });
+  assert.equal(v.combien, 0);
+});
+ep('QUAND ON NE SAIT PAS, ON ENVOIE UNE SEULE NOUVEAUTE', () => {
+  // S abstenir ferait taire une chaine entiere sur une panne de lecture ;
+  // tout envoyer rouvrirait la porte qu on vient de fermer.
+  const v = p.jugerPlafond({ compte: { connu: false }, voulu: 3 });
+  assert.equal(v.etat, 'inconnu');
+  assert.equal(v.combien, 1);
+});
+ep('et sans rien demander, on n envoie rien non plus', () => {
+  assert.equal(p.jugerPlafond({ compte: { connu: true, nombre: 0 }, voulu: 0 }).combien, 0);
+});
+ep('jugerPlafond ne jette sur aucune forme', () => {
+  for (const x of [undefined, {}, { compte: null }, { compte: 'x', voulu: 'y' }]) {
+    const v = p.jugerPlafond(x);
+    assert.equal(typeof v.etat, 'string', JSON.stringify(x));
+    assert.ok(Number.isFinite(v.combien), JSON.stringify(x));
+  }
+});
+ep('LE PLAFOND LAISSE LA PLACE AUX TROIS EDITIONS DU FLASH', () => {
+  // Le site promet trois editions par jour (R-24). Si le plafond etait a
+  // trois, une journee de videos les ferait taire.
+  assert.ok(p.MAX_PAR_JOUR > 3, `MAX_PAR_JOUR vaut ${p.MAX_PAR_JOUR}`);
+  assert.ok(p.MAX_PAR_JOUR <= 8, 'un plafond trop haut ne protege plus personne');
+});
+ep('chaque verdict porte une phrase lisible par un humain', () => {
+  const vus = new Set();
+  for (const c of [{ connu: true, nombre: 0 }, { connu: true, nombre: 4 },
+    { connu: true, nombre: 5 }, { connu: false }]) {
+    const v = p.jugerPlafond({ compte: c, voulu: 3 });
+    vus.add(v.etat);
+    assert.ok(v.phrase.length > 30, v.etat);
+  }
+  assert.equal(vus.size, 4, 'les quatre etats doivent etre distincts');
+});
+
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

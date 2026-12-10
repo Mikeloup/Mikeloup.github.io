@@ -209,3 +209,139 @@ export const SEGMENT_FANTOME = 'Subscribed Users';
 export function destinataires() {
   return { target_channel: 'push', included_segments: [SEGMENT] };
 }
+
+// -----------------------------------------------------------------------------
+// LE PLAFOND DU JOUR.  POSÉ LE 10 DÉCEMBRE AU SOIR, AVANT D'EN AVOIR BESOIN.
+//
+// CE QU'ON PROTÈGE. Les notifications du Flash partent désormais seules, trois
+// fois par jour, et `build.mjs` en envoie en plus pour chaque nouvelle vidéo —
+// jusqu'à trois PAR CONSTRUCTION, et le site se construit toutes les quinze
+// minutes. Rien, nulle part, ne limitait le total d'une journée. En régime
+// normal cela ne se voit pas ; le jour d'un rattrapage de catalogue, si.
+//
+// ET CE SERAIT IRRATTRAPABLE. Un abonné agacé ne se désabonne pas : il BLOQUE
+// les notifications dans son navigateur. Celui-ci ne redemandera plus jamais.
+// On ne perd pas un abonné pour un jour, on le perd pour toujours.
+//
+// LE FLASH N'EST JAMAIS PLAFONNÉ, ET C'EST VOLONTAIRE.
+// La page du Flash promet « une notification dès qu'une édition est en ligne »,
+// et les messages publiés sur Facebook et WhatsApp promettent les trois
+// éditions. Un plafond qui ferait taire la troisième ferait mentir la page
+// (R-24). Ce sont donc les VIDÉOS qu'on limite, et elles seules — le Flash
+// passe d'abord, le reste prend la place qui reste.
+//
+// ON COMPTE CHEZ ONESIGNAL, PAS CHEZ NOUS. Un compteur local demanderait un
+// fichier, donc un commit, donc un état qui peut diverger de la réalité.
+// OneSignal, lui, SAIT ce qu'il a envoyé. On le lui demande. C'est la même
+// règle que partout ailleurs ici : on n'inscrit pas ce qu'on croit avoir fait,
+// on lit ce que la machine dit.
+// -----------------------------------------------------------------------------
+
+/** Au-delà, on n'envoie plus de nouveauté dans la journée. Le Flash est hors compte. */
+export const MAX_PAR_JOUR = 5;
+
+/**
+ * L'adresse qui rend l'historique des envois. Lecture seule.
+ *
+ * UNE LIMITE ABSURDE REDEVIENT LE MAXIMUM, JAMAIS LE MINIMUM.
+ * Mon premier jet ramenait toute valeur invalide entre 1 et 50 : `-5` donnait
+ * donc 1, et on n'aurait compté qu'un seul envoi de la journée. Sous-compter,
+ * ici, fait ENVOYER TROP — exactement ce que ce plafond existe pour empêcher.
+ * La direction sûre est donc de compter large.
+ */
+export const LIMITE_HISTORIQUE = 50;
+
+export function adresseHistorique(appId, limite = LIMITE_HISTORIQUE) {
+  const n = Number(limite);
+  const sûre = Number.isFinite(n) && n >= 1 && n <= LIMITE_HISTORIQUE
+    ? Math.floor(n) : LIMITE_HISTORIQUE;
+  return `https://api.onesignal.com/notifications?app_id=${encodeURIComponent(appId)}`
+    + `&limit=${sûre}&kind=0`;
+}
+
+/**
+ * Le début de la journée en cours, en Israël, rendu en millisecondes.
+ *
+ * Pas « il y a 24 heures » : une journée. Sinon le plafond glisserait, et une
+ * rafale d'hier soir mangerait le quota de ce matin.
+ */
+export function debutDuJour(maintenant = new Date()) {
+  const jour = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(maintenant);
+  // Israël est à UTC+2 l'hiver, UTC+3 l'été. On ne code aucun des deux : on
+  // demande à Intl quel décalage s'applique à CETTE date-là.
+  const midi = new Date(`${jour}T12:00:00Z`);
+  const local = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false,
+  }).format(midi);
+  const decalage = Number(local) - 12;
+  return Date.parse(`${jour}T00:00:00Z`) - decalage * 3600 * 1000;
+}
+
+/**
+ * Combien d'envois depuis le début de la journée, d'après OneSignal.
+ *
+ * Rend `{ connu: false }` si la réponse est illisible — et « je n'ai pas pu
+ * compter » n'est pas « zéro envoi » (R-13). C'est jugerPlafond() qui décide
+ * quoi faire de cette ignorance, pas cette fonction-ci.
+ */
+export function compterDuJour(corps, maintenant = new Date()) {
+  let d;
+  try { d = JSON.parse(String(corps || '')); } catch { return { connu: false }; }
+  const liste = Array.isArray(d) ? d : (d && Array.isArray(d.notifications) ? d.notifications : null);
+  if (!liste) return { connu: false };
+  const depuis = debutDuJour(maintenant) / 1000;
+  let n = 0;
+  for (const x of liste) {
+    if (!x || typeof x !== 'object') continue;
+    const t = Number(x.queued_at ?? x.send_after ?? x.completed_at);
+    if (!Number.isFinite(t)) continue;
+    if (t >= depuis) n += 1;
+  }
+  return { connu: true, nombre: n };
+}
+
+/**
+ * Combien de nouveautés on peut encore annoncer aujourd'hui.
+ *
+ * QUE FAIRE QUAND ON NE SAIT PAS ? On envoie quand même, mais UNE SEULE.
+ * S'abstenir ferait taire une chaîne entière sur une panne de lecture ; tout
+ * envoyer rouvrirait la porte qu'on vient de fermer. Une, c'est le compromis
+ * qui ne peut ni faire disparaître l'information ni inonder personne.
+ */
+export function jugerPlafond({ compte, voulu = 1, max = MAX_PAR_JOUR } = {}) {
+  const n = Math.max(0, Number(voulu) || 0);
+  if (!compte || !compte.connu) {
+    return {
+      etat: 'inconnu',
+      combien: Math.min(n, 1),
+      phrase: "Le compte du jour n'a pas pu être lu chez OneSignal. On n'envoie "
+        + "qu'une seule nouveauté : ne rien envoyer ferait disparaître l'information, "
+        + 'tout envoyer rouvrirait la porte au trop-plein.',
+    };
+  }
+  const reste = Math.max(0, max - compte.nombre);
+  if (reste === 0) {
+    return {
+      etat: 'plafond',
+      combien: 0,
+      phrase: `Plafond du jour atteint : ${compte.nombre} notification(s) déjà `
+        + `envoyée(s) aujourd'hui, maximum ${max}. Les nouveautés attendront demain. `
+        + 'Le Flash, lui, part quoi qu\'il arrive — il est promis sur le site.',
+    };
+  }
+  if (n > reste) {
+    return {
+      etat: 'reduit',
+      combien: reste,
+      phrase: `${compte.nombre} notification(s) déjà envoyée(s) aujourd'hui : il reste `
+        + `${reste} place(s) sur ${max}. On annonce les ${reste} plus récente(s).`,
+    };
+  }
+  return {
+    etat: 'libre',
+    combien: n,
+    phrase: `${compte.nombre} notification(s) envoyée(s) aujourd'hui sur ${max}.`,
+  };
+}

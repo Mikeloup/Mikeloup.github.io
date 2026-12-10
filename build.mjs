@@ -2730,7 +2730,35 @@ async function notifyNewVideos(config, allVideos, known) {
   if (fresh.length > max) {
     warn(`Notifications : ${fresh.length} nouveautés détectées, seules les ${max} plus récentes seront annoncées.`);
   }
-  const toSend = fresh.slice(-max);
+  const candidates = fresh.slice(-max);
+
+  // LE PLAFOND DU JOUR (10 decembre).
+  //
+  // `maxPerRun` limite UNE construction, et le site se construit toutes les
+  // quinze minutes -- quatre-vingt-seize fois par jour. Rien ne limitait le
+  // total d'une journee, et depuis ce soir le Flash envoie en plus ses trois
+  // editions tout seul.
+  //
+  // Un abonne agace ne se desabonne pas : il BLOQUE les notifications dans
+  // son navigateur, qui ne redemandera plus jamais. On ne perd pas un abonne
+  // pour un jour, on le perd pour toujours.
+  //
+  // ON DEMANDE A ONESIGNAL CE QU'IL A ENVOYE. Un compteur local demanderait
+  // un fichier, donc un commit, donc un etat qui peut diverger du reel.
+  // La regle du plafond vit dans src/push.mjs, ou elle est eprouvee.
+  let compte = { connu: false };
+  try {
+    const h = await fetch(push.adresseHistorique(appId), {
+      headers: { Authorization: `Key ${apiKey}` },
+    });
+    compte = push.compterDuJour(await h.text());
+  } catch (e) {
+    warn(`Notifications : historique du jour illisible (${e.message}).`);
+  }
+  const verdict = push.jugerPlafond({ compte, voulu: candidates.length });
+  log(`Notifications : ${verdict.phrase}`);
+  if (verdict.combien === 0) return;
+  const toSend = candidates.slice(-verdict.combien);
 
   const fill = (tpl, video) => fillTemplate(tpl, video, config);
 
