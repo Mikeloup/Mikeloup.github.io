@@ -1,28 +1,56 @@
 name: Notification du Flash
 
-# AUCUNE HORLOGE, ET C'EST VOULU.
+# AUTOMATIQUE DEPUIS LE 10 DECEMBRE, ET SUR LE DEPOT -- PAS SUR UNE HORLOGE.
 #
-# D-14 : aucune publication publique automatisee avant validation initiale.
-# Une notification de navigateur arrive chez quelqu'un qui n'a rien ouvert.
-# Elle ne part donc que si on la lance, et « publier: non » est le defaut.
+# CE QUI PRECEDE CETTE DECISION. D-14 exigeait qu'aucune publication publique
+# ne soit automatisee avant d'avoir ete vue fonctionner une fois. La condition
+# est remplie : le 10 decembre, Michael a recu la notification de l'edition de
+# midi, la premiere qui ait jamais atteint quelqu'un -- les precedentes
+# reclamaient un segment OneSignal qui n'existe pas.
 #
-# L'horloge du matin sera posee APRES que Michael aura vu une notification
-# arriver pour de vrai -- et il n'y aura alors plus aucune validation
-# quotidienne, comme le dit la meme decision.
+# ET SURTOUT, LE SITE LE PROMET DESORMAIS. Le bloc pose le meme jour sur la
+# page du Flash dit, en toutes lettres : « Une notification sur votre appareil
+# des qu'une edition est en ligne ». Les messages publies sur Facebook et
+# WhatsApp promettent les trois editions, 7h30, 12h30 et 19h30. Michael, le
+# 10 decembre : « a quoi sert onesignal alors si on recoit pas les flash infos
+# automatiquement ? C'est ce qu'on promet dans le message. » Il a raison : une
+# promesse que la machine ne tient pas est pire que pas de promesse du tout,
+# et les gens qui s'abonnent sur la foi de celle-la se desabonneraient -- pour
+# toujours, un refus de notification ne se redemande pas.
 #
-# Le doublon est impossible : la cle d'idempotence est calculee a partir du
-# slug de l'edition, et OneSignal ne traite la demande qu'une fois, 30 jours
-# durant.
+# SUR LE DEPOT, ET NON SUR UNE HORLOGE. Les taches programmees de GitHub
+# arrivent en retard, et pas de quelques minutes : les crons de 18h15 et 19h15
+# UTC du 8 decembre ont tourne a 3h41 et 4h08 du matin, neuf a dix heures plus
+# tard. Une notification d'actualite qui arrive au milieu de la nuit est pire
+# qu'aucune. Les declenchements par evenement, eux, partent en moins d'une
+# minute : le 8 decembre, le Flash du soir a ete depose a 17:37:59 et publie
+# sur Facebook a 17:38:40. Quarante et une secondes. C'est le declencheur que
+# facebook-flash.yml utilise deja, et c'est celui qu'on reprend.
+#
+# LES TROIS EDITIONS, PARCE QUE C'EST CE QUI EST PROMIS. Le depot d'une
+# edition declenche les trois essais ; ceux dont l'edition du jour n'existe
+# pas encore sortent sans rien envoyer, et le disent. C'est exactement ce que
+# facebook-flash.yml fait trois fois par jour depuis le 6 decembre.
+#
+# LE DOUBLON RESTE IMPOSSIBLE, et ce n'est pas une promesse mais un mecanisme :
+# la cle d'idempotence est un UUID v5 calcule sur le slug de l'edition, et
+# OneSignal ne traite la demande qu'une fois, 30 jours durant. Le Mac depose
+# chaque edition DEUX FOIS, a vingt ou quarante minutes d'ecart -- verifie sur
+# quatre editions -- et le second depot ne produira donc rien.
 
 on:
+  push:
+    paths:
+      - 'data/flash/**'
   workflow_dispatch:
     inputs:
       moment:
-        description: "Quelle edition"
-        required: true
-        default: "matin"
+        description: "Quelle edition (vide = les trois)"
+        required: false
+        default: ""
         type: choice
         options:
+          - ""
           - "matin"
           - "midi"
           - "soir"
@@ -38,6 +66,13 @@ on:
         options:
           - "non"
           - "oui"
+
+# Le site se deploie toutes les quinze minutes et le Mac depose deux fois :
+# deux executions peuvent se chevaucher. On attend son tour, on n'annule pas --
+# interrompre un envoi au milieu laisserait un doute sur ce qui est parti.
+concurrency:
+  group: notification-flash
+  cancel-in-progress: false
 
 jobs:
   notifier:
@@ -55,7 +90,29 @@ jobs:
       - name: Notification
         env:
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
-          MOMENT: ${{ inputs.moment }}
+          MOMENT_CHOISI: ${{ inputs.moment }}
           JOUR: ${{ inputs.jour }}
-          PUBLIER: ${{ inputs.publier }}
-        run: node tools/notification-flash.mjs
+          # LE MOTIF DE facebook-flash.yml, ET POUR LA MEME RAISON.
+          # « inputs.publier || 'oui' » ne marche PAS : sur un declenchement
+          # par depot, inputs.publier est vide, le repli s'applique, et il
+          # vaudrait « oui » meme quand on a demande un apercu a la main.
+          # On regarde donc COMMENT le workflow a ete declenche.
+          PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
+        run: |
+          # A LA MAIN : l'edition demandee, et elle seule.
+          # SUR UN DEPOT : les trois. Celles dont l'edition du jour n'existe
+          # pas encore sortent en 0 sans rien envoyer, et le disent. C'est
+          # exactement ce que fait facebook-flash.yml, trois fois par jour.
+          #
+          # Une edition deja notifiee plus tot dans la journee repassera : la
+          # cle d'idempotence l'absorbe, OneSignal ne la traite qu'une fois.
+          # On prefere repasser pour rien que manquer une edition.
+          if [ -n "$MOMENT_CHOISI" ]; then
+            MOMENT="$MOMENT_CHOISI" node tools/notification-flash.mjs
+          else
+            for m in matin midi soir; do
+              echo "::group::edition du $m"
+              MOMENT="$m" node tools/notification-flash.mjs
+              echo "::endgroup::"
+            done
+          fi

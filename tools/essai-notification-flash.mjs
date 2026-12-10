@@ -190,5 +190,70 @@ ep('aucun des deux ne reecrit included_segments a la main', () => {
   }
 });
 
+// --- LE DECLENCHEMENT AUTOMATIQUE (10 decembre, soir) ----------------------
+//
+// Le site promet « une notification des qu une edition est en ligne », et les
+// messages publies promettent les trois editions. Ces epreuves verifient que
+// la machine tient ce qui est promis -- et surtout qu elle ne publie pas
+// davantage qu on ne croit.
+
+const WORKFLOW = fs.readFileSync(
+  new URL('../.github/workflows/notification-flash.yml', import.meta.url), 'utf8',
+);
+const WF_ACTIF = WORKFLOW.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
+ep('LE DEPOT D UNE EDITION DECLENCHE, et c est le seul chemin rapide', () => {
+  // Les crons de GitHub arrivent en retard : ceux du 8 decembre ont tourne
+  // neuf a dix heures plus tard. Les evenements partent en moins d une minute.
+  assert.match(WF_ACTIF, /^\s*push:/m);
+  assert.match(WF_ACTIF, /data\/flash\/\*\*/);
+});
+ep('AUCUNE HORLOGE : pas de notification au milieu de la nuit', () => {
+  assert.ok(!/^\s*schedule:/m.test(WF_ACTIF), 'une horloge a ete posee');
+  assert.ok(!/cron:/.test(WF_ACTIF), 'un cron a ete pose');
+});
+ep('LA LIGNE QUI A COUTE QUINZE PUBLICATIONS EN NOVEMBRE N EST PAS LA', () => {
+  // « inputs.publier || 'oui' » : sur un declenchement par evenement, l input
+  // est vide, le repli s applique, et il vaut « oui » -- meme quand on a
+  // demande un apercu. C est ainsi que la meme interview est sortie une
+  // quinzaine de fois sur Instagram du 11 au 13 novembre.
+  //
+  // ATTENTION A CE QU ON CHERCHE. Le BON motif contient lui aussi
+  // « inputs.publier || » -- c est sa fin. Interdire cette suite tout court
+  // condamnait donc le bon code : mon premier jet de cette epreuve a rate
+  // pour cette raison. Ce qui est dangereux, c est le repli DIRECT, celui
+  // qui n est precede d aucune condition sur le declencheur.
+  assert.ok(!/\$\{\{\s*inputs\.publier\s*\|\|/.test(WF_ACTIF),
+    'le repli direct « ${{ inputs.publier || ... }} » est revenu');
+  assert.match(WF_ACTIF, /github\.event_name == 'workflow_dispatch' && inputs\.publier \|\| 'oui'/);
+});
+ep('UN VERROU EMPECHE DEUX EXECUTIONS DE SE CHEVAUCHER', () => {
+  assert.match(WF_ACTIF, /^concurrency:/m);
+  assert.match(WF_ACTIF, /group: notification-flash/);
+  assert.match(WF_ACTIF, /cancel-in-progress: false/);
+  assert.ok(!/cancel-in-progress: true/.test(WF_ACTIF), 'annuler laisserait un envoi dans le doute');
+});
+ep('LES TROIS EDITIONS SONT PARCOURUES SUR UN DEPOT', () => {
+  // Le message promet 7h30, 12h30 et 19h30. On tient les trois.
+  assert.match(WF_ACTIF, /for m in matin midi soir/);
+});
+ep('A LA MAIN, c est l edition demandee et elle seule', () => {
+  assert.match(WF_ACTIF, /if \[ -n "\$MOMENT_CHOISI" \]/);
+  assert.match(WF_ACTIF, /MOMENT="\$MOMENT_CHOISI"/);
+});
+ep('les epreuves tournent AVANT l envoi', () => {
+  const iEp = WF_ACTIF.indexOf('essai-notification-flash.mjs');
+  const iEnvoi = WF_ACTIF.indexOf('MOMENT="$m" node tools/notification-flash.mjs');
+  assert.ok(iEp > 0 && iEnvoi > iEp, 'l envoi passe avant les epreuves');
+});
+ep('LA CLE D IDEMPOTENCE EST LA MEME POUR UNE MEME EDITION', () => {
+  // C est elle, et elle seule, qui empeche le second depot du Mac de produire
+  // une deuxieme notification. Le Mac depose chaque edition DEUX FOIS.
+  const a = n.cleIdempotence('2026-12-10-soir');
+  assert.equal(a, n.cleIdempotence('2026-12-10-soir'));
+  assert.notEqual(a, n.cleIdempotence('2026-12-10-midi'));
+  assert.match(a, /^[0-9a-f-]{8}-[0-9a-f-]{4}-5[0-9a-f-]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+});
+
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);
