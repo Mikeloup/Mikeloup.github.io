@@ -98,7 +98,8 @@
       "aRevoir": 2,
       "moisRetour": 1,
       "sujet": "Cette semaine sur Tandem TV — {titre}",
-      "intro": ""
+      "intro": "",
+      "rubriqueFlash": true
     }
   },
   "_comment_analytics": "Mesure d'audience. Recommandé : 'cloudflareToken' — Cloudflare Web Analytics, gratuit, sans cookie, sans bandeau de consentement. Collez uniquement la valeur du token (la longue suite de caractères qui suit 'token\": ' dans l'extrait fourni par Cloudflare). Les deux autres champs restent disponibles si vous préférez Plausible (payant) ou Google Analytics (gratuit mais soumis au consentement). Laissez tout vide pour ne rien mesurer : la politique de confidentialité s'adapte automatiquement. Le rapport d'audience quotidien a besoin de deux identifiants supplémentaires, ni secrets ni publiés sur le site : 'cloudflareAccountId' (dans l'adresse du tableau de bord) et 'cloudflareSiteTag' (paramètre siteTag de l'adresse, lorsqu'on ouvre les statistiques du site). ATTENTION : le siteTag n'est PAS le jeton de la balise, ce sont deux valeurs différentes.",
