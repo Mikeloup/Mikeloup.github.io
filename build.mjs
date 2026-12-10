@@ -2737,8 +2737,12 @@ async function notifyNewVideos(config, allVideos, known) {
   for (const video of toSend) {
     const payload = {
       app_id: appId,
-      target_channel: 'push',
-      included_segments: ['Subscribed Users'],
+      // LE DESTINATAIRE VIT DANS src/push.mjs, ET IL Y EST EPROUVE.
+      // Il etait ecrit ici en dur, et dans tools/notification-flash.mjs en
+      // dur, et il nommait un segment qui n'existe pas chez OneSignal
+      // (« Subscribed Users »). Aucune notification de nouvelle video n'est
+      // donc jamais partie non plus. Voir le commentaire de push.SEGMENT.
+      ...push.destinataires(),
       headings: { en: fill(config.push?.titleTemplate || 'Nouvelle vidéo · {emission}', video) },
       contents: { en: fill(config.push?.bodyTemplate || '{titre}', video) },
       url: `${config.siteUrl}/video/${video.id}/`,

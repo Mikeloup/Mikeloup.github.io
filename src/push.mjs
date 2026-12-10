@@ -152,3 +152,60 @@ export function quoiDire(verdict, quoi = '') {
   }
   return { crier: true, phrase: `Notification REFUSEE${sujet} — ${v.detail}` };
 }
+
+// -----------------------------------------------------------------------------
+// À QUI L'ON PARLE.  MESURÉ LE 10 DÉCEMBRE, APRÈS TROIS JOURS D'AVEUGLEMENT.
+//
+// CE QUI SE PASSAIT. Les notifications ne partaient à personne. Le 7 décembre,
+// OneSignal refusait un envoi avec :
+//
+//     « All included players are not subscribed »
+//
+// et l'on en concluait qu'il n'y avait pas d'abonnés à qui parler. C'était
+// faux. Le relevé du 9 décembre a fini par nommer le champ qu'il lisait :
+// `messageable_players`, c'est-à-dire les ATTEIGNABLES — dix-sept, stables sur
+// cinq relevés. Dix-sept personnes joignables et un envoi qui n'en trouve
+// aucune : les deux mesures ne pouvaient pas être vraies ensemble.
+//
+// LA CAUSE, demandée à OneSignal le 10 décembre. Ses six segments sont :
+//
+//     Total Subscriptions        Active Subscriptions
+//     Inactive Subscriptions     Engaged Subscriptions
+//     All SMS Subscriptions      All Email Subscriptions
+//
+// AUCUN ne s'appelle « Subscribed Users ». Or c'est exactement ce que les deux
+// chemins d'envoi réclamaient, mot pour mot, depuis le début. On désignait un
+// destinataire qui n'existe pas, et OneSignal répondait très précisément cela —
+// « les joueurs inclus ne sont pas abonnés », parce que l'ensemble inclus était
+// vide. Le message disait vrai ; c'est nous qui le lisions comme un constat sur
+// l'audience alors qu'il était un constat sur notre requête.
+//
+// POURQUOI « Total Subscriptions ». C'est le seul des six qui ne puisse exclure
+// personne par un filtre : les trois suivants trient sur l'activité, les deux
+// derniers visent d'autres canaux. Le canal est déjà restreint par
+// `target_channel: 'push'`, qui part dans la même charge.
+//
+// ET POURQUOI ICI, dans src/push.mjs. Parce que ce nom était écrit DEUX FOIS —
+// dans build.mjs et dans tools/notification-flash.mjs — et qu'une règle écrite
+// deux fois finit toujours par exister en deux versions dont une est fausse.
+// C'est le reproche que le commentaire de notification-flash.mjs adresse déjà
+// à l'ancienne règle de jugement. Le même fichier portait la faute suivante
+// trois lignes plus bas.
+// -----------------------------------------------------------------------------
+
+/** Le segment OneSignal auquel on parle. Un seul endroit, éprouvé. */
+export const SEGMENT = 'Total Subscriptions';
+
+/** Le segment qui n'existe pas, gardé pour que l'épreuve puisse l'interdire. */
+export const SEGMENT_FANTOME = 'Subscribed Users';
+
+/**
+ * À qui envoyer, en un seul objet à étaler dans la charge.
+ *
+ * Le canal et le segment voyagent ensemble parce qu'ils se complètent : le
+ * segment dit QUI, le canal dit PAR QUOI. Les séparer, c'est rouvrir la porte
+ * à ce qu'un des deux chemins en oublie un.
+ */
+export function destinataires() {
+  return { target_channel: 'push', included_segments: [SEGMENT] };
+}

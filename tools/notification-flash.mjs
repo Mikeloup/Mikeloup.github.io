@@ -128,8 +128,11 @@ export function charge(edition, { config = {}, appId }) {
   const { titre, corps, url } = texteNotification(edition, { config });
   return {
     app_id: appId,
-    target_channel: 'push',
-    included_segments: ['Subscribed Users'],
+    // LE DESTINATAIRE VIT DANS src/push.mjs, ET IL Y EST EPROUVE.
+    // Il etait ecrit ici en dur, et dans build.mjs en dur, et il nommait un
+    // segment qui n'existe pas chez OneSignal (« Subscribed Users »). Aucune
+    // notification n'est jamais partie. Voir le commentaire de push.SEGMENT.
+    ...push.destinataires(),
     headings: { en: titre },
     contents: { en: corps },
     url,

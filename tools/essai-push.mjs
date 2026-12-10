@@ -141,5 +141,49 @@ ep('un envoi sans nombre affiche « ? » et non « undefined »', () => {
 });
 
 console.log('');
+
+// --- A QUI L'ON PARLE (10 decembre) -----------------------------------------
+//
+// Le nom du segment etait ecrit deux fois, en dur, et il designait un segment
+// qui n'existe pas. Ces epreuves le tiennent a un seul endroit.
+
+ep('LE SEGMENT N EST PAS CELUI QUI N EXISTE PAS', () => {
+  // Mesure du 10 decembre : les six segments de l'application sont
+  // Total / Active / Inactive / Engaged Subscriptions, All SMS, All Email.
+  assert.notEqual(p.SEGMENT, p.SEGMENT_FANTOME);
+  assert.equal(p.SEGMENT_FANTOME, 'Subscribed Users');
+});
+ep('le segment est l un des six que OneSignal a reellement rendus', () => {
+  const REELS = ['Total Subscriptions', 'Active Subscriptions', 'Inactive Subscriptions',
+    'Engaged Subscriptions', 'All SMS Subscriptions', 'All Email Subscriptions'];
+  assert.ok(REELS.includes(p.SEGMENT), `${p.SEGMENT} n'etait pas dans la liste du 10 decembre`);
+});
+ep('ON PARLE A TOUS : pas un segment qui trie sur l activite', () => {
+  // Active/Inactive/Engaged excluent quelqu'un par un filtre. Total, non.
+  assert.equal(p.SEGMENT, 'Total Subscriptions');
+});
+ep('le canal n est pas SMS ni e-mail', () => {
+  assert.ok(!/SMS|Email/i.test(p.SEGMENT));
+});
+
+ep('DESTINATAIRES REND LE SEGMENT ET LE CANAL ENSEMBLE', () => {
+  const d = p.destinataires();
+  assert.deepEqual(d.included_segments, [p.SEGMENT]);
+  assert.equal(d.target_channel, 'push');
+});
+ep('destinataires rend un objet NEUF a chaque appel', () => {
+  // Sinon un appelant qui modifie la charge modifierait celle du suivant.
+  const a = p.destinataires();
+  const b = p.destinataires();
+  assert.notEqual(a, b);
+  assert.notEqual(a.included_segments, b.included_segments);
+  a.included_segments.push('INTRUS');
+  assert.deepEqual(p.destinataires().included_segments, [p.SEGMENT]);
+});
+ep('la charge s etale proprement : deux cles, pas une de plus', () => {
+  assert.deepEqual(Object.keys(p.destinataires()).sort(), ['included_segments', 'target_channel']);
+});
+
+
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

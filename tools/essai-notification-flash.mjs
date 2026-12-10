@@ -3,6 +3,8 @@
 // AUCUN FAUX VRAISEMBLABLE (R-07) : les sujets d'épreuve crient qu'ils sont
 // fabriqués. Les dates, elles, sont des dates — il n'y a rien à confondre.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as push from '../src/push.mjs';
 import * as n from './notification-flash.mjs';
 
 let total = 0; let rates = 0;
@@ -96,7 +98,14 @@ ep('la charge porte la cle d\'idempotence', () => {
   const p = n.charge(edition, { config, appId: 'EPREUVE-APP' });
   assert.equal(p.idempotency_key, n.cleIdempotence(edition.slug));
   assert.equal(p.app_id, 'EPREUVE-APP');
-  assert.deepEqual(p.included_segments, ['Subscribed Users']);
+  // 10 DECEMBRE : CETTE LIGNE GRAVAIT LA FAUTE.
+  // Elle exigeait « Subscribed Users », un segment qui n'existe pas chez
+  // OneSignal — et elle passait, puisque le code le demandait aussi. Une
+  // epreuve qui recopie le code au lieu de dire ce qu'on attend de lui ne
+  // protege rien : elle rend la faute plus difficile a corriger, parce que la
+  // corriger fait rougir la suite. On compare desormais a la regle unique,
+  // dont le nom est eprouve ailleurs contre la liste reelle des six segments.
+  assert.deepEqual(p.included_segments, [push.SEGMENT]);
   assert.equal(p.target_channel, 'push');
 });
 
@@ -143,5 +152,43 @@ ep('LE MOT « errors » DANS UN TEXTE NE SUFFIT PAS A CONDAMNER (R-14)', () => {
 });
 
 console.log('');
+
+// --- LE DESTINATAIRE, DANS LES DEUX CHEMINS (10 decembre) -------------------
+//
+// « Subscribed Users » n'existe pas chez OneSignal. Il etait ecrit en dur ici
+// ET dans build.mjs, et aucune notification n'est jamais partie. Ces epreuves
+// lisent LE CODE ACTIF des deux fichiers, commentaires retires -- le 8 et le
+// 9 decembre, deux de mes verifications ont ete satisfaites par mes propres
+// commentaires (R-20).
+
+const actif = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
+  .split('\n').filter((x) => !/^\s*(\/\/|\*|\/\*)/.test(x)).join('\n');
+
+ep('LA CHARGE PORTE LE BON SEGMENT, et il vient de src/push.mjs', () => {
+  const c = n.charge({ slug: '2026-12-10-soir', titres: ['SUJET D EPREUVE'] },
+    { config: { siteUrl: 'https://epreuve.invalid' }, appId: 'APP-D-EPREUVE' });
+  assert.deepEqual(c.included_segments, [push.SEGMENT]);
+  assert.equal(c.target_channel, 'push');
+  assert.notDeepEqual(c.included_segments, [push.SEGMENT_FANTOME]);
+});
+ep('LE SEGMENT FANTOME A DISPARU DU CODE ACTIF DES DEUX CHEMINS', () => {
+  for (const f of ['./notification-flash.mjs', '../build.mjs']) {
+    assert.ok(!actif(f).includes(push.SEGMENT_FANTOME),
+      `${f} nomme encore le segment qui n'existe pas`);
+  }
+});
+ep('ET LES DEUX APPELLENT LA MEME REGLE', () => {
+  for (const f of ['./notification-flash.mjs', '../build.mjs']) {
+    assert.match(actif(f), /push\.destinataires\(\)/, f);
+  }
+});
+ep('aucun des deux ne reecrit included_segments a la main', () => {
+  // C'est ainsi que la regle avait fini par exister en deux versions.
+  for (const f of ['./notification-flash.mjs', '../build.mjs']) {
+    assert.ok(!/included_segments\s*:/.test(actif(f)),
+      `${f} ecrit encore included_segments en dur`);
+  }
+});
+
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);
