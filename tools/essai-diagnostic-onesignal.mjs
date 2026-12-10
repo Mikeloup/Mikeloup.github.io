@@ -89,6 +89,104 @@ ep('un refus sans message JSON reste lisible', () => {
   assert.equal(d.jugerEssai({ http: 401, corps: 'pas du json' }).detail, 'HTTP 401');
 });
 
+// --- LES SEGMENTS (10 décembre) ---------------------------------------------
+//
+// Dix-sept abonnés « atteignables » au relevé, et un envoi qui n'en trouve
+// aucun. La liste des segments est la seule mesure qui puisse départager.
+
+ep('LES PORTES DES SEGMENTS SONT DES ADRESSES DE LECTURE, et portent l\'application', () => {
+  const portes = d.portesSegments('EPREUVE-APP');
+  assert.ok(portes.length >= 2, 'une seule porte ne prouve rien');
+  for (const p of portes) {
+    assert.match(p.url, /^https:\/\//, p.nom);
+    assert.ok(p.url.includes('EPREUVE-APP'), `${p.nom} ne porte pas l'application`);
+    assert.match(p.url, /\/segments$/, `${p.nom} ne demande pas les segments`);
+    assert.equal(typeof p.entete('CLE'), 'string');
+  }
+});
+ep('l\'identifiant d\'application est ECHAPPE dans l\'adresse', () => {
+  const [p] = d.portesSegments('a b/c?d');
+  assert.ok(!p.url.includes(' '), 'un espace brut est parti dans l\'adresse');
+  assert.ok(!p.url.includes('?d'), 'un « ? » brut couperait l\'adresse');
+});
+
+ep('LES DEUX FORMES DE REPONSE SONT LUES : tableau nu, et objet « segments »', () => {
+  const nu = '[{"id":"1","name":"Subscribed Users"},{"id":"2","name":"Actifs"}]';
+  const enveloppe = '{"segments":[{"id":"1","name":"Subscribed Users"}]}';
+  assert.equal(d.lireSegments(nu).length, 2);
+  assert.equal(d.lireSegments(enveloppe).length, 1);
+  assert.equal(d.lireSegments(nu)[0].nom, 'Subscribed Users');
+  assert.equal(d.lireSegments(nu)[1].id, '2');
+});
+ep('un corps illisible rend une liste vide, sans jeter', () => {
+  for (const c of ['', 'pas du json', 'null', '{}', '{"segments":null}', '[1,2,3]', '[{}]']) {
+    assert.ok(Array.isArray(d.lireSegments(c)), `jete sur ${c}`);
+  }
+  assert.equal(d.lireSegments('[{}]').length, 0, 'un segment sans nom ne compte pas');
+});
+
+ep('ZERO SEGMENT N\'EST PAS « JE N\'AI PAS PU LIRE » (R-13)', () => {
+  assert.equal(d.jugerSegments({ http: null, corps: '' }).etat, 'injoignable');
+  assert.equal(d.jugerSegments({ http: 401, corps: '{}' }).etat, 'refuse');
+  assert.equal(d.jugerSegments({ http: 200, corps: '[]' }).etat, 'illisible');
+  assert.equal(d.jugerSegments({ http: 200, corps: '[{"id":"1","name":"X"}]' }).etat, 'lu');
+});
+ep('un refus reprend le message de OneSignal quand il y en a un', () => {
+  const v = d.jugerSegments({ http: 403, corps: '{"errors":["MESSAGE D\'EPREUVE"]}' });
+  assert.equal(v.detail, 'MESSAGE D\'EPREUVE');
+});
+ep('jugerSegments sans argument ne jette pas', () => {
+  assert.equal(d.jugerSegments().etat, 'injoignable');
+});
+
+ep('LE SEGMENT DEMANDE EST CELUI QUE LE CODE D\'ENVOI RECLAME', () => {
+  // Si cette constante et les deux fichiers d'envoi divergeaient, le
+  // diagnostic chercherait un segment que personne ne demande.
+  assert.equal(d.SEGMENT_DEMANDE, 'Subscribed Users');
+});
+ep('SEGMENT PRESENT : on ne crie pas « cause trouvee », on renvoie au filtre', () => {
+  const v = d.queDitLaListe([{ id: '1', nom: 'Subscribed Users' }, { id: '2', nom: 'Autre' }]);
+  assert.equal(v.etat, 'present');
+  assert.match(v.phrase, /filtre/);
+});
+ep('SEGMENT ABSENT : c\'est la cause, et les noms reellement presents sont dits', () => {
+  const v = d.queDitLaListe([{ id: '1', nom: 'Total Subscriptions' }, { id: '2', nom: 'Actifs' }]);
+  assert.equal(v.etat, 'introuvable');
+  assert.match(v.phrase, /Total Subscriptions/);
+  assert.match(v.phrase, /Actifs/);
+});
+ep('UNE SEULE MAJUSCULE DE DIFFERENCE EST DITE A PART', () => {
+  // Sans ce cas, on chercherait une suppression qui n'a jamais eu lieu.
+  const v = d.queDitLaListe([{ id: '1', nom: 'subscribed users' }]);
+  assert.equal(v.etat, 'casse');
+  assert.equal(v.voisin, 'subscribed users');
+  assert.match(v.phrase, /exactement/);
+});
+ep('une liste vide dit « introuvable », et le dit sans mentir sur le reste', () => {
+  const v = d.queDitLaListe([]);
+  assert.equal(v.etat, 'introuvable');
+  assert.match(v.phrase, /aucun/);
+});
+ep('queDitLaListe ne jette sur aucune forme', () => {
+  for (const x of [undefined, null, 'texte', 42, [null], [{}], [{ nom: '' }]]) {
+    assert.equal(typeof d.queDitLaListe(x).etat, 'string', `jete sur ${JSON.stringify(x)}`);
+  }
+});
+ep('chaque verdict porte une phrase qu\'un humain peut lire', () => {
+  const cas = [
+    [{ id: '1', nom: 'Subscribed Users' }],
+    [{ id: '1', nom: 'Autre chose' }],
+    [{ id: '1', nom: 'SUBSCRIBED USERS' }],
+  ];
+  const vus = new Set();
+  for (const c of cas) {
+    const v = d.queDitLaListe(c);
+    vus.add(v.etat);
+    assert.ok(v.phrase.length > 40, `phrase trop courte pour ${v.etat}`);
+  }
+  assert.equal(vus.size, 3, 'les trois verdicts doivent etre distincts');
+});
+
 console.log('');
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);

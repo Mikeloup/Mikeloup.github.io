@@ -113,6 +113,158 @@ export function jugerEssai({ http, corps }) {
   return { etat: 'accepte', detail: `HTTP ${http}` };
 }
 
+// -----------------------------------------------------------------------------
+// OÙ SONT LES DIX-SEPT ?  (10 décembre)
+//
+// CE QUI EST MESURÉ, ET QUI NE COLLE PAS :
+//
+//   relevé du 9 décembre, 07h53 UTC :
+//     notifications.abonnes = 17
+//     note : « champ messageable_players (atteignables) »
+//
+//   et le 7 décembre, un envoi refusé par OneSignal :
+//     « All included players are not subscribed »
+//
+// « messageable_players » compte ceux qu'on peut RÉELLEMENT atteindre — par
+// opposition à « players », qui compte aussi les désabonnés. Les deux mesures
+// sont donc CONTRADICTOIRES : dix-sept personnes joignables, et un envoi qui
+// dit n'en trouver aucune.
+//
+// Cela déplace entièrement la question :
+//   « il faut recruter des abonnés »   -> NON
+//   « il faut réparer l'envoi »        -> OUI
+//
+// LA PISTE. Les deux chemins d'envoi — build.mjs et tools/notification-flash.mjs
+// — demandent le même destinataire, mot pour mot :
+//
+//   included_segments: ['Subscribed Users']
+//
+// Si ce segment a été renommé, supprimé, ou si son filtre exclut les dix-sept,
+// OneSignal répond exactement la phrase du 7 décembre. On ne le saura qu'en
+// DEMANDANT la liste des segments — ce que personne n'avait fait.
+//
+// TOUJOURS EN LECTURE SEULE. Ces portes ne créent rien et n'envoient rien ;
+// l'épreuve qui interdit tout POST dans ce fichier reste la première de la
+// suite, et elle couvre ce bloc comme le reste.
+// -----------------------------------------------------------------------------
+
+/** Le segment que les deux chemins d'envoi réclament, mot pour mot. */
+export const SEGMENT_DEMANDE = 'Subscribed Users';
+
+/** Les portes par lesquelles demander la liste des segments. Lecture seule. */
+export function portesSegments(appId) {
+  const a = encodeURIComponent(appId);
+  return [
+    {
+      nom: 'Key sur api.onesignal.com',
+      url: `https://api.onesignal.com/apps/${a}/segments`,
+      entete: (cle) => `Key ${cle}`,
+    },
+    {
+      nom: 'Basic sur onesignal.com (ancienne génération)',
+      url: `https://onesignal.com/api/v1/apps/${a}/segments`,
+      entete: (cle) => `Basic ${cle}`,
+    },
+  ];
+}
+
+/**
+ * Les segments contenus dans une réponse, quelle que soit sa forme.
+ *
+ * OneSignal a rendu cette liste sous deux formes selon les versions : un
+ * tableau nu, ou un objet portant « segments ». On accepte les deux plutôt
+ * que de parier sur l'une — c'est exactement le pari perdu qui a rendu
+ * reel_du_soir.sh muet pendant cinq soirs.
+ *
+ * Rend TOUJOURS un tableau. Un corps illisible rend un tableau vide, et c'est
+ * jugerSegments() qui dit que la lecture a échoué — pas cette fonction-ci.
+ */
+export function lireSegments(corps) {
+  let d;
+  try { d = JSON.parse(String(corps || '')); } catch { return []; }
+  const brut = Array.isArray(d) ? d
+    : (d && Array.isArray(d.segments) ? d.segments : null);
+  if (!brut) return [];
+  return brut
+    .filter((s) => s && typeof s === 'object')
+    .map((s) => ({
+      id: s.id ? String(s.id) : '',
+      nom: typeof s.name === 'string' ? s.name : '',
+    }))
+    .filter((s) => s.nom);
+}
+
+/**
+ * Le verdict sur une réponse : a-t-on la liste, oui ou non ?
+ *
+ * TROIS ÉTATS, et « zéro segment » n'est pas « je n'ai pas pu lire » (R-13).
+ */
+export function jugerSegments({ http, corps } = {}) {
+  if (http === null || http === undefined) {
+    return { etat: 'injoignable', segments: [], detail: 'aucune réponse' };
+  }
+  if (http >= 400) {
+    let message = '';
+    try { message = JSON.parse(String(corps || '')).errors?.[0] || ''; } catch { /* rien */ }
+    return { etat: 'refuse', segments: [], detail: message || `HTTP ${http}` };
+  }
+  const segments = lireSegments(corps);
+  if (!segments.length) {
+    return {
+      etat: 'illisible',
+      segments: [],
+      detail: 'réponse acceptée, mais aucun segment nommé n\'y est lisible',
+    };
+  }
+  return { etat: 'lu', segments, detail: `${segments.length} segment(s)` };
+}
+
+/**
+ * Ce que la liste dit du segment que l'envoi réclame.
+ *
+ * C'est ici que se joue la réponse du 10 décembre. On compare des NOMS, et
+ * OneSignal les compare exactement : une majuscule de différence suffit à ce
+ * que l'envoi ne trouve personne. On signale donc à part le cas « il existe,
+ * mais pas avec cette casse » — autrement on chercherait pendant des jours
+ * une suppression qui n'a jamais eu lieu.
+ */
+export function queDitLaListe(segments, demande = SEGMENT_DEMANDE) {
+  // On ne fait confiance a rien de ce qui arrive ici : lireSegments() rend des
+  // objets propres, mais cette fonction est aussi appelee par les epreuves et
+  // pourra l'etre ailleurs. Un « null » dans la liste ne doit pas faire tomber
+  // un diagnostic -- c'est precisement quand tout va mal qu'on le lance.
+  const liste = Array.isArray(segments) ? segments : [];
+  const noms = liste
+    .filter((s) => s && typeof s === 'object' && typeof s.nom === 'string')
+    .map((s) => s.nom)
+    .filter(Boolean);
+  if (noms.includes(demande)) {
+    return {
+      etat: 'present',
+      phrase: `Le segment « ${demande} » existe. Ce n'est donc pas son absence `
+        + 'qui vide les envois : il faut regarder son filtre dans OneSignal.',
+    };
+  }
+  const bas = demande.toLowerCase();
+  const voisin = noms.find((n) => n.toLowerCase() === bas);
+  if (voisin) {
+    return {
+      etat: 'casse',
+      voisin,
+      phrase: `Le segment s'appelle « ${voisin} » et le code demande `
+        + `« ${demande} ». OneSignal compare exactement : cette seule `
+        + 'différence suffit à ce qu\'aucun destinataire ne soit trouvé.',
+    };
+  }
+  return {
+    etat: 'introuvable',
+    phrase: `AUCUN segment ne s'appelle « ${demande} », alors que build.mjs et `
+      + 'tools/notification-flash.mjs le réclament tous les deux. '
+      + `C'est la cause du refus « All included players are not subscribed ». `
+      + `Segments réellement disponibles : ${noms.length ? noms.join(', ') : 'aucun'}.`,
+  };
+}
+
 // --- exécution ---------------------------------------------------------------
 if (import.meta.url === `file://${process.argv[1]}`) {
   const cle = process.env.ONESIGNAL_API_KEY;
@@ -153,6 +305,63 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
 
   console.log('-----------------------------------------------------------------');
+
+  // --- OU SONT LES DIX-SEPT ? ------------------------------------------------
+  // On ne demande la liste des segments que si une porte authentifie : sinon
+  // on sait deja que le probleme est la cle, et interroger davantage ne
+  // ferait qu'ajouter du bruit a un diagnostic deja tranche.
+  if (gagnant) {
+    console.log('');
+    console.log('LES SEGMENTS — OU SONT LES DIX-SEPT ABONNES ?');
+    console.log('');
+    console.log(`  Les deux chemins d'envoi reclament « ${SEGMENT_DEMANDE} ».`);
+    console.log('  On demande donc a OneSignal la liste de ses segments.');
+    console.log('');
+
+    let vu = null;
+    for (const p of portesSegments(appId)) {
+      let http = null; let corps = '';
+      try {
+        const r = await fetch(p.url, { headers: { Authorization: p.entete(cle) } });
+        http = r.status;
+        corps = await r.text();
+      } catch (err) {
+        corps = err.message;
+      }
+      const v = jugerSegments({ http, corps });
+      console.log(`  ${v.etat === 'lu' ? '   LU  ' : '  ' + v.etat.padEnd(5)}  ${p.nom}`);
+      console.log(`           ${v.detail}`);
+      if (v.etat === 'lu' && !vu) vu = v;
+    }
+    console.log('');
+
+    if (!vu) {
+      console.log('  LA LISTE DES SEGMENTS N\'A PAS PU ETRE LUE.');
+      console.log('  Ce n\'est pas « il n\'y a aucun segment » : c\'est « je n\'ai pas pu');
+      console.log('  savoir ». La cle authentifie pour lire l\'application, mais pas');
+      console.log('  pour lire les segments — c\'est le signe d\'une cle d\'application');
+      console.log('  la ou il faudrait une cle d\'organisation.');
+    } else {
+      for (const s of vu.segments) {
+        console.log(`    - ${s.nom}${s.id ? `   (${s.id})` : ''}`);
+      }
+      console.log('');
+      const verdict = queDitLaListe(vu.segments);
+      console.log(`  ${verdict.etat === 'present' ? 'RESULTAT' : 'CAUSE TROUVEE'} :`);
+      console.log(`  ${verdict.phrase}`);
+      if (verdict.etat !== 'present') {
+        console.log('');
+        console.log('  A CORRIGER AU MEME ENDROIT DANS LES DEUX FICHIERS :');
+        console.log('    build.mjs                     included_segments: [...]');
+        console.log('    tools/notification-flash.mjs  included_segments: [...]');
+        console.log('  Ne rien changer sans me coller cette sortie : le nom exact');
+        console.log('  compte, et c\'est justement ce qui a casse.');
+      }
+    }
+    console.log('');
+    console.log('-----------------------------------------------------------------');
+  }
+
   if (gagnant) {
     console.log(`LA CLE EST BONNE, et le bon format est : ${gagnant.nom}`);
     console.log('');
