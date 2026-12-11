@@ -47,6 +47,22 @@ export const FICHIER = 'data/journal-facebook.jsonl';
  */
 export const FICHIER_CONTROLE = 'data/journal-controle-site.jsonl';
 
+/**
+ * Le journal du relais Telegram (11 décembre 2026).
+ *
+ * UN TROISIEME FICHIER, TOUJOURS PAS UN TROISIEME MODULE. Même raison qu'au
+ * dessus : le format de ligne, l'écriture et la relecture restent ceux-ci.
+ *
+ * ET IL A UN SECOND ROLE, QUE LES DEUX AUTRES N'ONT PAS. C'est lui qui
+ * empêche le doublon : `aEtePublie` le relit avant chaque envoi. Le relais
+ * part sur le dépôt d'une édition, et un dépôt peut se répéter — une fiche
+ * remise à jour, une horloge de rattrapage, un `workflow_dispatch` lancé deux
+ * fois. Sans ce journal, les 259 membres du groupe recevraient deux fois le
+ * même flash. Michael, règle permanente : « Ne jamais provoquer de double
+ * publication. »
+ */
+export const FICHIER_TELEGRAM = 'data/journal-telegram.jsonl';
+
 /** Les états qu'une ligne peut porter. Trois, jamais deux. */
 export const PUBLIE = 'publie';
 export const ECHOUE = 'echoue';

@@ -1,0 +1,91 @@
+name: Flash Info sur Telegram
+
+# A LA POSE, CET ATELIER NE PART QUE SI MICHAEL LE LANCE.
+#
+# Pas de `push`, pas d'horloge : `workflow_dispatch` et rien d'autre. D-14 :
+# rien de public en automatique avant de l'avoir vu fonctionner une fois. La
+# notification OneSignal a suivi ce chemin le 10 decembre, Facebook le 5.
+# Quand le premier message sera parti et que Michael l'aura vu dans le groupe,
+# on ajoutera le declencheur -- `push` sur `data/flash/**`, le meme evenement
+# que Facebook, la notification et le controle du site, qui partent en 40 a 47
+# secondes mesurees quatre jours de suite.
+#
+# LA DESTINATION, mesuree le 11 decembre a 19h10 depuis le Mac mini : groupe
+# public @tandem_tv, 259 membres, permissions des membres a 2/15 -- personne
+# n'y ecrit. @TandemTVbot y est administrateur.
+#
+# UN SEUL A LA FOIS. Deux executions qui liraient le journal en meme temps y
+# verraient toutes deux « jamais partie », et les 259 membres recevraient le
+# flash deux fois. On ne coupe jamais celle qui est en cours : elle a peut-etre
+# deja envoye.
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Edition (ex. 2026-12-11-soir ; vide = la plus recente)"
+        required: false
+        default: ""
+      publier:
+        description: "Publier reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+concurrency:
+  group: telegram-flash
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves du relais, avant tout
+        run: node tools/essai-telegram.mjs
+
+      - name: Les epreuves du journal
+        run: node tools/essai-journal.mjs
+
+      - name: Les epreuves des editions
+        run: node tools/essai-editions.mjs
+
+      - name: Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_DESTINATION: "@tandem_tv"
+          SITE_URL: "https://www.tandemtv.net"
+          EDITION: ${{ inputs.edition }}
+          PUBLIER: ${{ inputs.publier }}
+        run: node tools/telegram-flash.mjs
+
+      - name: Inscrire la preuve au depot
+        if: always()
+        run: |
+          # `git diff --quiet` NE VOIT PAS UN FICHIER NON SUIVI. Le journal
+          # Telegram n'existe pas encore : au premier envoi reussi, le verdict
+          # serait ecrit dans le runner puis jete. C'est exactement la panne
+          # SITE-09, corrigee le 11 decembre au matin. On ajoute a l'index
+          # AVANT de comparer.
+          git add -- data/journal-telegram.jsonl 2>/dev/null || true
+          git diff --cached --quiet -- data/journal-telegram.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git config user.name  "Tandem 360"
+          git config user.email "tandem360@users.noreply.github.com"
+          git commit -m "Journal : publication du Flash sur Telegram [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push && exit 0
+            echo "  nouvelle tentative ($i)"; sleep 5
+          done
+          echo "::warning::le journal n'a pas pu etre pousse ; la publication, elle, a eu lieu"
