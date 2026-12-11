@@ -1,14 +1,32 @@
 name: Flash Info sur Telegram
 
-# A LA POSE, CET ATELIER NE PART QUE SI MICHAEL LE LANCE.
+# AUTOMATIQUE DEPUIS LE 11 DECEMBRE 2026, 20h50, SUR LE DEPOT.
 #
-# Pas de `push`, pas d'horloge : `workflow_dispatch` et rien d'autre. D-14 :
-# rien de public en automatique avant de l'avoir vu fonctionner une fois. La
-# notification OneSignal a suivi ce chemin le 10 decembre, Facebook le 5.
-# Quand le premier message sera parti et que Michael l'aura vu dans le groupe,
-# on ajoutera le declencheur -- `push` sur `data/flash/**`, le meme evenement
-# que Facebook, la notification et le controle du site, qui partent en 40 a 47
-# secondes mesurees quatre jours de suite.
+# POSE MUET, PUIS BRANCHE. D-14 exigeait qu'aucune publication publique ne
+# soit automatisee avant d'avoir ete vue fonctionner une fois. La condition
+# est remplie : le 11 decembre a 20h41, le premier message est parti dans le
+# groupe -- message 957, https://t.me/tandem_tv/957, inscrit au journal du
+# depot avec l'identifiant rendu par Telegram. Michael, dans la foulee :
+# « branche l automatique ».
+#
+# SUR LE DEPOT, ET NON SUR UNE HORLOGE. C'est le meme evenement que Facebook,
+# la notification OneSignal et le controle du site : le commit qui depose une
+# edition dans data/flash/. Mesure quatre jours de suite, ces trois chaines
+# partent en 40 a 47 secondes. Les taches programmees de GitHub, elles,
+# arrivent avec des heures de retard quand elles arrivent.
+#
+# LES HORLOGES RESTENT, EN FILET, et elles ne peuvent pas nuire. Si un depot
+# passait sans declencher, elles reessaient quarante minutes apres le creneau.
+# Et si elles arrivent en retard -- ce qui est leur habitude -- l'edition a
+# plus de trois heures, la fraicheur la declare perimee, et rien ne part : on
+# ne publie pas une actualite de la veille.
+#
+# LE DOUBLON EST IMPOSSIBLE, ET C'EST LE POINT QUI COMPTE AVEC 259 MEMBRES.
+# Un depot peut se repeter : une fiche remise a jour, une horloge de filet, un
+# `workflow_dispatch` lance deux fois. Avant chaque envoi, le relais relit
+# data/journal-telegram.jsonl, et « deja publiee » l'emporte sur toutes les
+# autres raisons de refus. Michael, regle permanente : « Ne jamais provoquer
+# de double publication. »
 #
 # LA DESTINATION, mesuree le 11 decembre a 19h10 depuis le Mac mini : groupe
 # public @tandem_tv, 259 membres, permissions des membres a 2/15 -- personne
@@ -20,6 +38,15 @@ name: Flash Info sur Telegram
 # deja envoye.
 
 on:
+  push:
+    paths:
+      - 'data/flash/**'
+  schedule:
+    # Quarante minutes apres chaque creneau d'antenne, heure d'Israel (UTC+2
+    # en decembre) : 7h30, 12h30 et 19h30. Un filet, pas le chemin normal.
+    - cron: '10 6 * * *'
+    - cron: '10 11 * * *'
+    - cron: '10 18 * * *'
   workflow_dispatch:
     inputs:
       edition:
@@ -67,7 +94,11 @@ jobs:
           TELEGRAM_DESTINATION: "@tandem_tv"
           SITE_URL: "https://www.tandemtv.net"
           EDITION: ${{ inputs.edition }}
-          PUBLIER: ${{ inputs.publier }}
+          # SUR UN DEPOT ET SUR UNE HORLOGE, `inputs.publier` EST VIDE, et le
+          # relais retombe alors sur son defaut -- « non ». L'atelier serait
+          # branche et ne publierait jamais rien, sans que rien ne le dise.
+          # C'est la forme deja posee dans facebook-flash.yml.
+          PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
         run: node tools/telegram-flash.mjs
 
       - name: Inscrire la preuve au depot
