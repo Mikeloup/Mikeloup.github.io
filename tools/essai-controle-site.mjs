@@ -349,6 +349,19 @@ ep('LE CONTROLE PART D UN DEPOT, PAS SEULEMENT D UNE HORLOGE (R-19)', () => {
   assert.match(code, /contents:\s*write/, 'il doit pouvoir inscrire son verdict');
   assert.match(code, /if:\s*always\(\)/, 'le verdict s\'inscrit AUSSI quand le controle echoue');
   assert.match(code, /journal-controle-site\.jsonl/, 'et c\'est bien ce fichier-la');
+  // UN FICHIER NEUF N'EST PAS UN FICHIER MODIFIE, et git ne les voit pas de la
+  // meme facon. « git diff --quiet -- <chemin> » sort en 0 sur un fichier non
+  // suivi : l'etape croyait le journal inchange et n'a rien commite, le soir
+  // meme ou cette chaine a ete posee. On ajoute AVANT de comparer.
+  assert.match(code, /git add -- data\/journal-controle-site\.jsonl/,
+    'le journal doit etre ajoute a l\'index');
+  assert.match(code, /git diff --cached --quiet -- data\/journal-controle-site\.jsonl/,
+    'et la comparaison doit porter sur l\'index, pas sur l\'arbre de travail');
+  const iAdd = code.indexOf('git add -- data/journal-controle-site.jsonl');
+  const iDiff = code.indexOf('git diff --cached --quiet -- data/journal-controle-site.jsonl');
+  assert.ok(iAdd > 0 && iDiff > iAdd, 'on ajoute d\'abord, on compare ensuite');
+  assert.ok(!/git diff --quiet -- data\/journal-controle-site/.test(code),
+    'la comparaison aveugle aux fichiers neufs ne doit plus etre la');
   assert.match(code, /\[skip ci\]/, 'le commit du journal ne doit pas relancer la construction');
 });
 

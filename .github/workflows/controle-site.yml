@@ -86,11 +86,25 @@ jobs:
       - name: Inscrire le verdict au depot
         if: always()
         run: |
-          git diff --quiet -- data/journal-controle-site.jsonl && {
-            echo "journal inchange : rien a enregistrer."; exit 0; }
+          # ON AJOUTE AVANT DE COMPARER, ET C'EST TOUT LE CORRECTIF.
+          #
+          # « git diff --quiet -- <chemin> » NE VOIT PAS un fichier qui n'est
+          # pas encore suivi par git : il sort en 0, « aucun changement », et
+          # l'etape s'arretait en annoncant « journal inchange ». Or le journal
+          # du controle etait NEUF. Son verdict a donc ete ecrit dans le
+          # runner, puis jete, le soir meme ou cette chaine a ete posee.
+          #
+          # Le journal Facebook, lui, marche depuis le 9 decembre avec le meme
+          # idiome : son fichier existait deja quand l'etape a ete ecrite. J'ai
+          # recopie une tournure juste dans un cas ou elle ne l'etait plus.
+          #
+          # « git add » puis « git diff --cached » traite les deux cas de la
+          # meme facon : un fichier neuf comme un fichier modifie.
           git config user.name  "Tandem 360"
           git config user.email "tandem360@users.noreply.github.com"
           git add -- data/journal-controle-site.jsonl
+          git diff --cached --quiet -- data/journal-controle-site.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
           git commit -m "Journal : verdict du controle du site [skip ci]"
           for i in 1 2 3; do
             git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push && exit 0
