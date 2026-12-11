@@ -41,6 +41,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as push from '../src/push.mjs';
+import * as edi from '../src/editions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER = path.join(ROOT, 'data', 'flash');
@@ -211,10 +212,90 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('-----------------------------------------------------------------');
   console.log('');
 
+  // --- GARDE-FOU 1 : L'ÉDITION EST-ELLE ENCORE FRAÎCHE ? ---------------------
+  //
+  // TROIS NOTIFICATIONS PAR JOUR SONT LA PROMESSE DE LA PAGE, et elles le
+  // restent. Ce que ce garde-fou refuse, c'est une édition notifiée des HEURES
+  // après son antenne : le 10 décembre, le dépôt de 16h52 a envoyé celle du
+  // matin (11 h 22 de retard) et celle de midi (6 h 22). D-22 le dit déjà pour
+  // Facebook — « jamais rétroactivement une actualité périmée » — et la règle
+  // manquait simplement ici.
+  //
+  // L'heure d'antenne est CALCULÉE par le détecteur d'éditions, qui connaît
+  // l'heure d'été d'Israël. Un « +02:00 » écrit en dur se tromperait d'une
+  // heure la moitié de l'année.
+  const antenne = edi.heureDAntenne(d, moment);
+  const frais = push.jugerFraicheur({ heureAntenne: antenne, maintenant: new Date() });
+  console.log(`Âge     : ${frais.detail}`);
+  if (frais.etat === push.PERIMEE) {
+    console.log('');
+    console.log('RIEN N\'A ETE ENVOYE, ET C\'EST VOULU.');
+    console.log('Cette edition est passee a l\'antenne il y a trop longtemps pour qu\'une');
+    console.log('notification ait encore un sens. Les autres editions du jour ne sont pas');
+    console.log('touchees : la chaine en envoie bien trois par jour, chacune a son heure.');
+    process.exit(0);
+  }
+  if (frais.etat === push.AGE_INCONNU) {
+    console.error('ECHEC : l\'heure d\'antenne de cette edition est illisible.');
+    console.error('        On n\'envoie pas en aveugle, et on ne se tait pas non plus.');
+    process.exit(1);
+  }
+
+  // --- GARDE-FOU 2 : LA PAGE PORTE-T-ELLE DÉJÀ CETTE ÉDITION ? ---------------
+  //
+  // LE 11 DÉCEMBRE AU MATIN, LA NOTIFICATION A MONTRÉ L'ÉDITION DE LA VEILLE.
+  // Le dépôt de 06h15:52 UTC a fait partir la notification de l'édition de
+  // 7h30 ; la page, relue à 06h18, portait encore « jeudi 10 décembre · soir »
+  // en tête et aucune mention du 11. L'ancre n'existait pas, le navigateur est
+  // resté en haut de la page, et c'est l'édition d'hier soir qui s'est
+  // affichée. La notification disait vrai ; la page n'était pas prête.
+  //
+  // ON NE PRÉVIENT DONC PERSONNE AVANT QUE LA PAGE NE PORTE L'ÉDITION, et on
+  // ne patiente pas indéfiniment : si elle n'arrive pas, on n'envoie RIEN et on
+  // sort en 1 — un silence qui se voit vaut mieux qu'un lien qui déçoit.
+  //
+  // LE DÉPÔT EN DOUBLE DEVIENT UTILE. Le Mac réécrit chaque fiche vingt à
+  // quarante minutes plus tard (FB-18) : ce qu'on comptait comme du bruit est
+  // exactement le réessai dont ce cas a besoin, et la clé d'idempotence
+  // empêche le double envoi.
+  const adressePage = `${String(config.siteUrl || 'https://www.tandemtv.net').replace(/\/+$/, '')}/flash-info/`;
+  const debutAttente = Date.now();
+  let verdictPage = { etat: push.PAGE_ILLISIBLE, detail: 'pas encore regardee' };
+  for (let essai = 1; ; essai += 1) {
+    let http = null; let texte = '';
+    try {
+      const r = await fetch(`${adressePage}?v=${Date.now()}`, { cache: 'no-store' });
+      http = r.status;
+      texte = await r.text();
+    } catch (e) {
+      http = null;
+      verdictPage = { etat: push.PAGE_ILLISIBLE, detail: `reseau injoignable — ${e.message}` };
+    }
+    if (http !== null) verdictPage = push.jugerPagePorteuse({ http, texte, slug: edition.slug });
+    console.log(`Page    : essai ${essai} — ${verdictPage.detail}`);
+    if (!publier) break;            // en apercu on regarde une fois, on n'attend pas
+    const suite = push.faut_il_reessayer({ etat: verdictPage.etat, ecoule: Date.now() - debutAttente });
+    console.log(`          ${suite.raison}`);
+    if (!suite.reessayer) break;
+    await new Promise((r) => setTimeout(r, push.ATTENTE_PAS_MS));
+  }
+  console.log('');
+
   if (!publier) {
     console.log('Essai à blanc : RIEN n\'a été envoyé.');
     console.log('Pour envoyer réellement, relancer avec PUBLIER=oui.');
     process.exit(0);
+  }
+
+  if (verdictPage.etat !== push.PORTE) {
+    console.error('RIEN N\'A ETE ENVOYE, ET C\'EST VOULU.');
+    console.error(`La page ${adressePage} ne porte pas l'edition ${edition.slug} :`);
+    console.error(`  ${verdictPage.detail}`);
+    console.error('');
+    console.error('Prevenir des abonnes pour les envoyer sur une page qui montre l\'edition');
+    console.error('precedente est pire que ne rien envoyer. Le prochain depot de la fiche');
+    console.error('reessaiera, et la cle d\'idempotence empechera le doublon.');
+    process.exit(1);
   }
 
   let http = null; let corps = '';

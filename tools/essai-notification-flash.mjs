@@ -255,5 +255,170 @@ ep('LA CLE D IDEMPOTENCE EST LA MEME POUR UNE MEME EDITION', () => {
   assert.match(a, /^[0-9a-f-]{8}-[0-9a-f-]{4}-5[0-9a-f-]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 });
 
+// -----------------------------------------------------------------------------
+// LA PROMESSE DE LA PAGE, ET LES DEUX GARDE-FOUS (11 decembre 2026)
+// -----------------------------------------------------------------------------
+console.log('\n--- TROIS PAR JOUR, CHACUNE A SON HEURE, ET PAS AVANT LA PAGE ---');
+
+const RENDER = fs.readFileSync(new URL('../src/render.mjs', import.meta.url), 'utf8');
+
+ep('LA PAGE PROMET TROIS EDITIONS, ET LA CHAINE EN ENVOIE TROIS (R-24)', () => {
+  // CETTE EPREUVE EXISTE PARCE QUE J AI FAILLI RAMENER LA CHAINE A UNE SEULE
+  // NOTIFICATION PAR JOUR, le 11 decembre au matin. Michael m a arrete :
+  // « non on a ecrit : recevez 3x par jour ». La page le dit en effet, et
+  // c est la seule chose que les abonnes ont lue avant d accepter.
+  //
+  // Les deux moities sont verifiees ENSEMBLE, pour qu elles ne puissent plus
+  // deriver l une sans l autre : si un jour la page ne promet plus trois
+  // editions, cette epreuve tombera et il faudra la reecrire expres.
+  assert.ok(RENDER.includes('Être prévenu à chaque édition'),
+    'la page doit promettre une notification a chaque edition');
+  assert.ok(RENDER.includes('Trois éditions par jour'),
+    'et dire qu il y en a trois par jour');
+  assert.match(WF_ACTIF, /for m in matin midi soir/,
+    'donc la chaine doit parcourir les trois editions');
+});
+
+// --- GARDE-FOU 1 : LA FRAICHEUR ---------------------------------------------
+const ANTENNE_SOIR = new Date('2026-12-10T17:30:00Z');   // 19h30 en Israel, en decembre
+const DEPOT_DU_SOIR = new Date('2026-12-10T16:52:06Z');  // l heure reelle du depot
+
+ep('UNE EDITION DEPOSEE AVANT SON ANTENNE EST FRAICHE', () => {
+  const v = push.jugerFraicheur({ heureAntenne: ANTENNE_SOIR, maintenant: DEPOT_DU_SOIR });
+  assert.equal(v.etat, push.FRAICHE);
+  assert.ok(v.heures < 0, 'l age doit etre negatif');
+  assert.match(v.detail, /en avance/);
+});
+
+ep('LE CAS DU 10 DECEMBRE AU SOIR, REJOUE : LE MATIN ET MIDI SONT PERIMES', () => {
+  const matin = push.jugerFraicheur({
+    heureAntenne: new Date('2026-12-10T05:30:00Z'), maintenant: DEPOT_DU_SOIR,
+  });
+  const midi = push.jugerFraicheur({
+    heureAntenne: new Date('2026-12-10T10:30:00Z'), maintenant: DEPOT_DU_SOIR,
+  });
+  const soir = push.jugerFraicheur({ heureAntenne: ANTENNE_SOIR, maintenant: DEPOT_DU_SOIR });
+  assert.equal(matin.etat, push.PERIMEE, 'le matin etait vieux de 11 h');
+  assert.equal(midi.etat, push.PERIMEE, 'midi etait vieux de 6 h');
+  assert.equal(soir.etat, push.FRAICHE, 'le soir, lui, devait partir');
+  assert.equal(matin.heures, 11.4);
+  assert.equal(midi.heures, 6.4);
+});
+
+ep('LE CAS DU 11 DECEMBRE AU MATIN, REJOUE : L EDITION ETAIT FRAICHE', () => {
+  // Depot a 06h15:52 UTC, antenne a 05h30 : 45 minutes. La notification devait
+  // bien partir — c est la PAGE qui n etait pas prete, pas l age.
+  const v = push.jugerFraicheur({
+    heureAntenne: new Date('2026-12-11T05:30:00Z'),
+    maintenant: new Date('2026-12-11T06:15:52Z'),
+  });
+  assert.equal(v.etat, push.FRAICHE);
+  assert.equal(v.heures, 0.8);
+});
+
+ep('la limite est de trois heures, et elle se tient des deux cotes', () => {
+  const base = new Date('2026-12-11T05:30:00Z');
+  const a = (h) => push.jugerFraicheur({ heureAntenne: base, maintenant: new Date(base.getTime() + h * 3600000) });
+  assert.equal(a(2.9).etat, push.FRAICHE);
+  assert.equal(a(3).etat, push.FRAICHE, 'exactement trois heures passe encore');
+  assert.equal(a(3.1).etat, push.PERIMEE);
+  assert.equal(push.FRAICHEUR_HEURES, 3);
+});
+
+ep('UN AGE ILLISIBLE N EST NI FRAIS NI PERIME : on ne devine pas', () => {
+  // « Number(null) » vaut ZERO, et zero est fini : sans garde, une heure
+  // d antenne absente devenait 1970 et l edition passait pour PERIMEE — donc
+  // supprimee en silence. Attrape par le bac a sable le 11 decembre.
+  for (const mauvais of [null, undefined, '', 'hier', 0, Number.NaN, new Date('pas une date')]) {
+    const v = push.jugerFraicheur({ heureAntenne: mauvais, maintenant: DEPOT_DU_SOIR });
+    assert.equal(v.etat, push.AGE_INCONNU, JSON.stringify(String(mauvais)));
+    assert.equal(v.heures, null);
+  }
+  assert.equal(push.jugerFraicheur({ heureAntenne: ANTENNE_SOIR, maintenant: 'jamais' }).etat,
+    push.AGE_INCONNU);
+});
+
+ep('l outil refuse une edition perimee SANS echouer, et crie sur un age inconnu', () => {
+  const src = fs.readFileSync(new URL('./notification-flash.mjs', import.meta.url), 'utf8');
+  const code = src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  assert.match(code, /jugerFraicheur/, 'l outil doit juger la fraicheur');
+  assert.match(code, /push\.PERIMEE[\s\S]{0,500}process\.exit\(0\)/,
+    'une edition perimee est un refus correct, pas une panne (FB-17)');
+  assert.match(code, /push\.AGE_INCONNU[\s\S]{0,400}process\.exit\(1\)/,
+    'un age illisible doit crier');
+  assert.match(code, /edi\.heureDAntenne/, 'l heure d antenne se calcule, elle ne se recite pas');
+});
+
+// --- GARDE-FOU 2 : LA PAGE DOIT PORTER L EDITION ----------------------------
+const PAGE = (slugs) => '<html><body>'
+  + slugs.map((s) => `<article class="flash-carte" id="e-${s}"><h3>x</h3></article>`).join('')
+  + '</body></html>';
+
+ep('LA PAGE PORTE L EDITION : on peut prevenir', () => {
+  assert.equal(push.jugerPagePorteuse({
+    http: 200, texte: PAGE(['2026-12-11-matin', '2026-12-10-soir']), slug: '2026-12-11-matin',
+  }).etat, push.PORTE);
+});
+
+ep('LE CAS DU 11 DECEMBRE, REJOUE : LA PAGE NE PORTAIT QUE LA VEILLE', () => {
+  // Les trois premieres cartes lues sur le site a 06h18 UTC : soir, midi et
+  // matin du 10 decembre. Aucune mention du 11.
+  const v = push.jugerPagePorteuse({
+    http: 200,
+    texte: PAGE(['2026-12-10-soir', '2026-12-10-midi', '2026-12-10-matin']),
+    slug: '2026-12-11-matin',
+  });
+  assert.equal(v.etat, push.PAS_ENCORE);
+  assert.match(v.detail, /2026-12-11-matin/);
+});
+
+ep('UNE PAGE QUI N EST PAS LA BONNE N EST PAS « PAS ENCORE »', () => {
+  for (const texte of ['', '<html>Service Unavailable</html>', '<html><body>bonjour</body></html>']) {
+    assert.equal(push.jugerPagePorteuse({ http: 200, texte, slug: 'x-soir' }).etat,
+      push.PAGE_ILLISIBLE, JSON.stringify(texte));
+  }
+});
+
+ep('sans reponse, ou en erreur, la page est illisible — jamais « porte »', () => {
+  for (const http of [null, undefined, 404, 500, 302]) {
+    assert.equal(
+      push.jugerPagePorteuse({ http, texte: PAGE(['2026-12-11-matin']), slug: '2026-12-11-matin' }).etat,
+      push.PAGE_ILLISIBLE, String(http),
+    );
+  }
+  for (const slug of ['', null, undefined]) {
+    assert.equal(push.jugerPagePorteuse({ http: 200, texte: PAGE(['a-soir']), slug }).etat,
+      push.PAGE_ILLISIBLE);
+  }
+});
+
+ep('UN SLUG PROCHE NE PASSE PAS POUR L AUTRE', () => {
+  assert.equal(push.jugerPagePorteuse({
+    http: 200, texte: PAGE(['2026-12-11-matinee']), slug: '2026-12-11-matin',
+  }).etat, push.PAS_ENCORE);
+  assert.equal(push.ancreEdition('2026-12-11-matin'), 'id="e-2026-12-11-matin"');
+});
+
+ep('ON PATIENTE POUR UNE PAGE QUI SE RECONSTRUIT, PAS POUR UNE PAGE CASSEE', () => {
+  assert.equal(push.faut_il_reessayer({ etat: push.PAS_ENCORE, ecoule: 0 }).reessayer, true);
+  assert.equal(push.faut_il_reessayer({ etat: push.PAGE_ILLISIBLE, ecoule: 0 }).reessayer, false);
+  assert.equal(push.faut_il_reessayer({ etat: push.PORTE, ecoule: 0 }).reessayer, false);
+  assert.equal(push.faut_il_reessayer({ etat: push.PAS_ENCORE, ecoule: push.ATTENTE_MAX_MS }).reessayer, false);
+  assert.equal(push.faut_il_reessayer({ etat: push.PAS_ENCORE, ecoule: Number.NaN }).reessayer, false);
+  assert.ok(push.ATTENTE_PAS_MS > 0 && push.ATTENTE_MAX_MS > push.ATTENTE_PAS_MS);
+});
+
+ep('l outil attend la page AVANT d envoyer, et l age avant la page', () => {
+  const src = fs.readFileSync(new URL('./notification-flash.mjs', import.meta.url), 'utf8');
+  const code = src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  assert.match(code, /jugerPagePorteuse/);
+  assert.match(code, /faut_il_reessayer/);
+  assert.match(code, /verdictPage\.etat !== push\.PORTE/);
+  assert.ok(code.indexOf('jugerPagePorteuse') < code.indexOf("method: 'POST'"),
+    'la page doit etre jugee avant l envoi');
+  assert.ok(code.indexOf('jugerFraicheur') < code.indexOf('jugerPagePorteuse'),
+    'et l age avant la page : inutile d attendre six minutes pour une edition perimee');
+});
+
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);

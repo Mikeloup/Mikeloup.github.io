@@ -345,3 +345,172 @@ export function jugerPlafond({ compte, voulu = 1, max = MAX_PAR_JOUR } = {}) {
     phrase: `${compte.nombre} notification(s) envoyée(s) aujourd'hui sur ${max}.`,
   };
 }
+
+// -----------------------------------------------------------------------------
+// LA PAGE PORTE-T-ELLE L'ÉDITION ? (10 décembre 2026, au soir)
+//
+// CE QUI S'EST PASSÉ, CE SOIR, ET MICHAEL L'A VU AVANT MOI. La chaîne est
+// devenue automatique à 16h00 UTC ; à 16h52:06 le Mac a déposé l'édition du
+// soir ; quarante-sept secondes plus tard Facebook publiait et la notification
+// partait. Michael l'a reçue — et elle lui a montré LE FLASH DE MIDI.
+//
+// Deux causes, et toutes les deux sont de moi.
+//
+// 1. L'adresse de la notification est « /flash-info/#e-<slug> ». Mais le site
+//    se reconstruit en plusieurs minutes : à quarante-sept secondes, l'ancre
+//    de l'édition du soir N'EXISTE PAS ENCORE. Le navigateur reste donc en
+//    haut de la page, où trône l'édition précédente — celle de midi. La
+//    notification disait vrai, la page n'était pas prête.
+//
+// 2. Sur un événement, la chaîne parcourait « matin, midi, soir » et envoyait
+//    une notification par édition déposée du jour. Corrigé dans le workflow :
+//    une seule édition par jour, celle du soir (D-29).
+//
+// D'OÙ CETTE FONCTION. On ne prévient personne avant que la page ne porte
+// vraiment l'édition. R-24 dit « ce que la page promet, la machine doit le
+// faire » ; la réciproque est tout aussi vraie : ce que la machine annonce,
+// la page doit déjà le montrer.
+//
+// TROIS ÉTATS, JAMAIS DEUX. « La page ne la porte pas encore » et « je n'ai
+// pas pu lire la page » ne se confondent pas : le premier s'attend, le second
+// se signale. Confondre les deux, c'est soit attendre une page cassée pour
+// toujours, soit envoyer sur une page qu'on n'a pas vue.
+// -----------------------------------------------------------------------------
+
+export const PORTE = 'porte';
+export const PAS_ENCORE = 'pas-encore';
+export const PAGE_ILLISIBLE = 'illisible';
+
+/** La marque qui prouve qu'on a bien lu la page du Flash et pas autre chose. */
+export const MARQUE_PAGE = 'flash-carte';
+
+/**
+ * L'ancre d'une édition sur /flash-info/, telle que `carteFlash()` l'écrit.
+ * Une seule définition : si l'une des deux changeait seule, la notification
+ * attendrait une ancre qui n'arrive jamais.
+ */
+export function ancreEdition(slug) {
+  return `id="e-${String(slug || '')}"`;
+}
+
+/**
+ * La page publique porte-t-elle cette édition ?
+ *
+ * ON VÉRIFIE D'ABORD QU'ON LIT LA BONNE PAGE. Sans la marque, une page
+ * d'erreur de l'hébergeur — qui répond parfois 200 — passerait pour « pas
+ * encore », et on attendrait six minutes avant de ne rien dire d'utile.
+ */
+export function jugerPagePorteuse({ http, texte, slug }) {
+  if (http === null || http === undefined) {
+    return { etat: PAGE_ILLISIBLE, detail: 'pas de reponse de la page' };
+  }
+  if (Number(http) !== 200) {
+    return { etat: PAGE_ILLISIBLE, detail: `HTTP ${http}` };
+  }
+  const t = String(texte || '');
+  if (!t.includes(MARQUE_PAGE)) {
+    return { etat: PAGE_ILLISIBLE, detail: 'la reponse ne ressemble pas a /flash-info/' };
+  }
+  const s = String(slug || '');
+  if (!s) return { etat: PAGE_ILLISIBLE, detail: 'aucune edition a chercher' };
+  if (t.includes(ancreEdition(s))) {
+    return { etat: PORTE, detail: `la page porte deja ${s}` };
+  }
+  return { etat: PAS_ENCORE, detail: `la page ne porte pas encore ${s}` };
+}
+
+/** Combien de temps on attend que le site se reconstruise, et à quel rythme. */
+export const ATTENTE_MAX_MS = 6 * 60 * 1000;
+export const ATTENTE_PAS_MS = 20 * 1000;
+
+/**
+ * Faut-il réessayer, et combien de fois reste-t-il ?
+ *
+ * Fonction pure, pour que l'attente soit éprouvable sans attendre.
+ * `illisible` ne se réessaie PAS : une page qui répond 500 ou qui n'est pas la
+ * bonne ne deviendra pas la bonne en vingt secondes, et six minutes d'attente
+ * ne feraient que retarder le signalement.
+ */
+export function faut_il_reessayer({ etat, ecoule, max = ATTENTE_MAX_MS, pas = ATTENTE_PAS_MS }) {
+  if (etat === PORTE) return { reessayer: false, raison: 'la page la porte' };
+  if (etat === PAGE_ILLISIBLE) return { reessayer: false, raison: 'la page est illisible : on ne patiente pas' };
+  const reste = Number(max) - Number(ecoule);
+  if (!Number.isFinite(reste) || reste < Number(pas)) {
+    return { reessayer: false, raison: 'le temps d\'attente est ecoule' };
+  }
+  return { reessayer: true, raison: `encore ${Math.round(reste / 1000)} s de patience` };
+}
+
+// -----------------------------------------------------------------------------
+// LA FRAICHEUR D'UNE ÉDITION (11 décembre 2026)
+//
+// TROIS PAR JOUR EST LA PROMESSE, ET ELLE N'EST PAS EN CAUSE. La page dit, mot
+// pour mot : « Être prévenu à chaque édition », « une notification dès qu'une
+// édition est en ligne », « Trois éditions par jour : 7h30, 12h30 et 19h30 ».
+// Michael m'a corrigé le 11 décembre — « non, on a écrit : recevez 3× par
+// jour » — alors que j'allais ramener la chaîne à une seule notification. La
+// réduire aurait fait mentir la seule chose que les abonnés ont lue avant
+// d'accepter.
+//
+// CE QUI MANQUAIT N'EST PAS UNE LIMITE DE NOMBRE, C'EST UNE LIMITE D'ÂGE.
+// Le 10 décembre, le dépôt de 16h52:06 UTC a envoyé les trois notifications
+// d'un coup : celle du matin, dont l'antenne était passée depuis 11 h 22, et
+// celle de midi, depuis 6 h 22. Trois par jour, oui ; une journée entière en
+// une minute, non. D-22 le dit déjà pour Facebook : « jamais rétroactivement
+// une actualité périmée ». La règle manquait simplement ici.
+// -----------------------------------------------------------------------------
+
+/** Au-delà de ce délai après l'heure d'antenne, une édition ne se notifie plus. */
+export const FRAICHEUR_HEURES = 3;
+
+export const FRAICHE = 'fraiche';
+export const PERIMEE = 'perimee';
+export const AGE_INCONNU = 'age-inconnu';
+
+/**
+ * Cette édition est-elle encore assez fraîche pour qu'on prévienne quelqu'un ?
+ *
+ * TROIS ÉTATS, JAMAIS DEUX. Si l'heure d'antenne est illisible, on ne sait pas
+ * — et on ne doit ni envoyer en aveugle, ni se taire en prétendant que
+ * l'édition est périmée. L'appelant décide, et il le dit.
+ *
+ * UN ÂGE NÉGATIF EST NORMAL : les éditions sont déposées en avance sur leur
+ * heure d'antenne — mesuré trois soirs de suite, 49, 13 et 38 minutes d'avance.
+ * Une édition à venir est donc fraîche, évidemment.
+ */
+export function jugerFraicheur({ heureAntenne, maintenant = new Date(), max = FRAICHEUR_HEURES }) {
+  // `Number(null)` VAUT ZÉRO, ET ZÉRO EST UN NOMBRE FINI. Le bac à sable l'a
+  // attrapé : une heure d'antenne absente devenait le 1er janvier 1970, l'âge
+  // calculé dépassait cinquante ans, et l'édition était déclarée PÉRIMÉE au
+  // lieu d'INCONNUE — la notification aurait été supprimée en silence, alors
+  // qu'un âge illisible doit crier (R-02 : trois états, jamais deux).
+  const instant = (v) => {
+    if (v instanceof Date) return v.getTime();
+    if (v === null || v === undefined || v === '') return Number.NaN;
+    const n = Number(v);
+    // Une heure d'antenne en 1970 n'existe pas : zéro est une absence, pas une date.
+    return Number.isFinite(n) && n > 0 ? n : Number.NaN;
+  };
+  const t = instant(maintenant);
+  const a = instant(heureAntenne);
+  if (!Number.isFinite(t) || !Number.isFinite(a)) {
+    return { etat: AGE_INCONNU, heures: null, detail: 'heure d\'antenne illisible' };
+  }
+  const heures = (t - a) / 3600000;
+  const arrondi = Math.round(heures * 10) / 10;
+  const borne = Number(max) > 0 ? Number(max) : FRAICHEUR_HEURES;
+  if (heures > borne) {
+    return {
+      etat: PERIMEE,
+      heures: arrondi,
+      detail: `l'antenne est passée il y a ${arrondi} h, la limite est de ${borne} h`,
+    };
+  }
+  return {
+    etat: FRAICHE,
+    heures: arrondi,
+    detail: heures < 0
+      ? `l'antenne est dans ${Math.abs(arrondi)} h — l'édition est en avance, c'est normal`
+      : `l'antenne est passée il y a ${arrondi} h`,
+  };
+}
