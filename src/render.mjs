@@ -11,6 +11,7 @@ import {
 } from './util.mjs';
 import { mmss } from './transcriptions.mjs';
 import { estLeRendezVousQuotidien } from './rendez-vous-quotidien.mjs';
+import { boutonWhatsApp } from './partage.mjs';
 
 // Les deux rubriques que tout le monde confond, y compris moi apres deux jours
 // passes dans ce site : /autres-programmes/ presente les PRODUCTEURS dont la
@@ -4241,9 +4242,15 @@ function enteteEdition(ed) {
   return titreEdition(ed);
 }
 
-function carteFlash(ed, { principal = false } = {}) {
+function carteFlash(ed, { principal = false, site = '' } = {}) {
   const meta = [dureeFlash(ed.duree_s), ed.mots ? `${ed.mots} mots` : '']
     .filter(Boolean).join(' · ');
+  // LE BOUTON EST DANS LA CARTE, PAS EN BAS DE PAGE (11 décembre 2026).
+  // La notification mène sur l'ancre d'UNE édition précise. Un bouton posé
+  // en pied de page porterait toujours le texte de la DERNIÈRE édition :
+  // ouvrir la notification de midi après le dépôt du soir aurait partagé le
+  // soir. Ici, chaque carte porte son propre message, et ils ne peuvent pas
+  // se mélanger.
   return `
 <article class="flash-carte${principal ? ' flash-principal' : ''}" id="e-${escapeHtml(ed.slug || '')}">
   <h${principal ? '2' : '3'} class="flash-titre">${escapeHtml(enteteEdition(ed))}</h${principal ? '2' : '3'}>
@@ -4251,6 +4258,7 @@ function carteFlash(ed, { principal = false } = {}) {
   ${lecteurFlash(ed, { principal })}
   ${sujetsFlash(ed)}
   ${principal ? texteFlash(ed) : ''}
+  <p class="flash-envoyer">${boutonWhatsApp(ed, { site, echapper: escapeHtml })}</p>
 </article>`;
 }
 
@@ -4292,7 +4300,7 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
       L’essentiel de l’actualité israélienne en deux minutes et demie.</p>
   </header>
 
-  ${derniere ? carteFlash(derniere, { principal: true }) : `
+  ${derniere ? carteFlash(derniere, { principal: true, site: config.siteUrl }) : `
   <p class="flash-vide">Aucune édition disponible pour le moment.</p>`}
 
   <section class="flash-section flash-alertes" id="alertes">
@@ -4308,7 +4316,7 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
   </section>
 
   <div class="flash-partage">
-    <a class="btn" href="https://wa.me/?text=${encodeURIComponent(`Le Flash Info de Tandem TV : ${partage}`)}">Partager sur WhatsApp</a>
+    <a class="btn" href="${escapeHtml(`https://wa.me/?text=${encodeURIComponent(`Le Flash Info de Tandem TV : ${partage}`)}`)}">Partager la page</a>
     <a class="btn" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(partage)}">Partager sur Facebook</a>
     <button class="btn" type="button" data-copier="${escapeHtml(partage)}">Copier le lien</button>
   </div>
@@ -4316,13 +4324,13 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
   ${memeJour.length ? `
   <section class="flash-section">
     <h2>Les autres éditions du jour</h2>
-    <div class="flash-grille">${memeJour.map((e) => carteFlash(e)).join('')}</div>
+    <div class="flash-grille">${memeJour.map((e) => carteFlash(e, { site: config.siteUrl })).join('')}</div>
   </section>` : ''}
 
   ${avant.length ? `
   <section class="flash-section">
     <h2>Les éditions précédentes</h2>
-    <div class="flash-grille">${avant.map((e) => carteFlash(e)).join('')}</div>
+    <div class="flash-grille">${avant.map((e) => carteFlash(e, { site: config.siteUrl })).join('')}</div>
   </section>` : ''}
 
   <section class="flash-section flash-suivre">

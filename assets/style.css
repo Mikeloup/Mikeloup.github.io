@@ -1990,6 +1990,20 @@ a.pied-don { font-weight: 700; }
       color: var(--accent-dk); }
     .flash-texte p { margin: 12px 0 0; font-size: 16px; line-height: 1.62; }
 
+    /* Le bouton « Envoyer sur WhatsApp » de chaque édition (11/12/2026).
+       Il sert trois fois par jour à Michael depuis sa notification, et à
+       n'importe quel visiteur le reste du temps. Discret, mais atteignable
+       au pouce : 44 px de haut, la taille minimale d'une cible tactile. */
+    .flash-envoyer { margin: 16px 0 0; }
+    .flash-wa { display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0 18px; border-radius: 999px; text-decoration: none;
+      font-weight: 700; font-size: 15px; color: #0b5c38;
+      background: #e7f6ee; border: 1px solid #b9e3cd; }
+    .flash-wa:hover { background: #d9f0e3; }
+    @media (max-width: 560px) {
+      .flash-wa { width: 100%; justify-content: center; }
+    }
+
     .flash-partage { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 26px; }
     .flash-section { margin: 34px 0 0; }
     .flash-section > h2 { font-family: var(--font-titre); font-size: 21px;
