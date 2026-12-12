@@ -22,6 +22,7 @@ import * as R from './src/render.mjs';
 import { collecterPersonnes } from './src/personnes.mjs';
 import { lireTranscription } from './src/transcriptions.mjs';
 import * as ray from './src/rayonnement.mjs';
+import { panneauRayonnement } from './src/panneau-rayonnement.mjs';
 import { prepareGrille, indexerVideos, jourIsrael } from './src/grille.mjs';
 import { lireArchive } from './src/archive.mjs';
 import {
@@ -2022,6 +2023,63 @@ async function main() {
   if (domain && !domain.includes('github.io')) await writeFile('CNAME', `${domain}\n`);
 
   await copyDir(path.join(ROOT, 'assets'), path.join(DIST, 'assets'));
+
+  // LE QUATRIEME VOLET DU TABLEAU DE BORD TANDEM 360 (ordre de mission, § 12).
+  // Ecrit APRES la copie des assets, dans le dossier prive ou la machine de
+  // Michael depose ses rapports quotidiens. Le nom du dossier est LU sur le
+  // disque et jamais ecrit ici : ce depot est public.
+  try {
+    const racine360 = path.join(ROOT, 'assets', '360');
+    const dossiers = (await fs.readdir(racine360, { withFileTypes: true }))
+      .filter((e) => e.isDirectory()).map((e) => e.name);
+    if (dossiers.length) {
+      const lireJournal = async (nom) => {
+        try {
+          const brut = await fs.readFile(path.join(ROOT, 'data', 'rayonnement', nom), 'utf8');
+          return brut.split('\n').filter(Boolean)
+            .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+            .filter(Boolean);
+        } catch (e) {
+          // ABSENT et ILLISIBLE ne sont pas la meme chose. Un journal qui
+          // n'existe pas encore dit « cette chaine n'a jamais ecrit » ; un
+          // journal qu'on n'arrive pas a lire dit « je ne sais pas ». Les
+          // confondre ferait passer une panne pour un debut (R-22).
+          return e && e.code === 'ENOENT' ? 'absent' : null;
+        }
+      };
+      const journaux = {
+        veille: await lireJournal('journal-veille.jsonl'),
+        archivage: await lireJournal('journal-archivage.jsonl'),
+        bilans: await lireJournal('journal-bilans.jsonl'),
+      };
+      const html = panneauRayonnement({
+        faits: ctx.rayonnement, indic: rayIndic, journaux,
+        references: registreRay.references || [], quand: new Date(),
+      });
+      for (const d of dossiers) {
+        const cible = path.join(DIST, 'assets', '360', d);
+        await fs.mkdir(cible, { recursive: true });
+        await fs.writeFile(path.join(cible, 'rayonnement.html'), html);
+        // Les memes chiffres en JSON : le script du Mac pourra les reprendre
+        // sans jamais les recalculer (R-25 : une seule source).
+        await fs.writeFile(path.join(cible, 'rayonnement.json'),
+          `${JSON.stringify({
+            calcule_le: new Date().toISOString(),
+            citations_independantes: rayIndic.citations_independantes,
+            reprises: rayIndic.reprises,
+            references_institutionnelles: rayIndic.references_institutionnelles,
+            total_publie: ctx.rayonnement.total,
+            medias: ctx.rayonnement.nombre_medias,
+            pays: ctx.rayonnement.pays,
+            depuis: ctx.rayonnement.premiere_annee,
+            en_attente_validation: rayIndic.en_attente_validation,
+            liens_entrants: rayIndic.liens_entrants,
+            exclus_annuaires: rayIndic.exclus_annuaires,
+            exclus_non_verifiees: rayIndic.exclus_non_verifiees,
+          }, null, 2)}\n`);
+      }
+    }
+  } catch { /* pas de dossier 360 : le site se construit sans */ }
   // favicon.ico : aucune page du site ne le demande -- chaque page declare
   // <link rel="icon" href="/favicon.png">, et les navigateurs recents s'y
   // tiennent. Mais les robots et lecteurs de flux qui ignorent la balise vont
