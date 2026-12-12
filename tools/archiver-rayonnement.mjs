@@ -59,7 +59,16 @@ async function demander(url, delai) {
 const registre = JSON.parse(
   await fs.readFile(path.join(DOSSIER, 'registre.json'), 'utf8'),
 );
-const candidats = ray.aArchiver(registre.references || []).slice(0, COMBIEN);
+// LES OBJETS DU REGISTRE, pas les copies que rend aArchiver(). Sans cette
+// reprise par identifiant, on ecrirait dans des copies : le fichier serait
+// reecrit identique a lui-meme et le journal annoncerait des copies
+// enregistrees qui ne le sont pas. C'est R-01 -- un message rassurant sorti
+// d'un travail qui n'a rien fait -- et le defaut a bien ete commis ici le
+// 12 decembre 2026, avant d'etre vu dans la sortie d'un essai a blanc.
+const candidats = ray.aArchiver(registre.references || [])
+  .slice(0, COMBIEN)
+  .map((c) => ray.parIdentifiant(registre.references || [], c.id))
+  .filter(Boolean);
 
 console.log(`${ray.aArchiver(registre.references || []).length} référence(s) sans copie ; `
   + `ce passage en traite ${candidats.length}${A_BLANC ? ' (à blanc)' : ''}.`);
@@ -95,8 +104,10 @@ for (const ref of candidats) {
   }
 
   if (dispo.etat === 'archivee') {
-    ref.archive = dispo.url;
-    ref.date_archive = dispo.quand;
+    if (!A_BLANC) {
+      ref.archive = dispo.url;
+      ref.date_archive = dispo.quand;
+    }
     dire('déjà-copiée', `copie du ${dispo.quand || 'date inconnue'}`);
     await dormir(PAUSE);
     continue;
@@ -156,8 +167,10 @@ if (!A_BLANC) {
     `${JSON.stringify(ligne)}\n`).catch(() => {});
 }
 
-console.log(`\n${prises} copie(s) enregistrée(s), `
-  + `${ligne.restantes} référence(s) encore sans copie.`);
+console.log(A_BLANC
+  ? `\n${prises} copie(s) trouvée(s) — RIEN n'a été écrit (essai à blanc).`
+  : `\n${prises} copie(s) enregistrée(s), `
+    + `${ligne.restantes} référence(s) encore sans copie.`);
 
 if (process.env.GITHUB_OUTPUT) {
   await fs.appendFile(process.env.GITHUB_OUTPUT,

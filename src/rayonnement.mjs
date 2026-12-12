@@ -689,7 +689,27 @@ export function estArchivee(ref) {
  * On n'archive QUE le publiable : archiver une piste non verifiee reviendrait
  * a demander une copie perenne d'une page dont on ne sait pas encore si elle
  * nous concerne.
+ *
+ * ATTENTION, ET C'EST UN PIEGE QUI A DEJA MORDU : les entrees rendues ici
+ * sont des COPIES, pas les objets du registre. dedoublonner() reconstruit
+ * chaque entree (`{ ...tries[0], doublons }`) pour y poser le nombre de
+ * doublons. Ecrire dans l'une d'elles ne change donc RIEN au registre, et le
+ * fichier reecrit ensuite est identique a lui-meme -- pendant que le journal
+ * annonce « 3 copies enregistrees ». Qui veut MODIFIER une entree doit la
+ * reprendre par son identifiant avec parIdentifiant().
  */
 export function aArchiver(references = []) {
   return pourLeSite(references).filter((r) => !estArchivee(r));
+}
+
+/**
+ * L'entree du registre elle-meme, par son identifiant.
+ *
+ * Existe pour une seule raison : rendre l'objet VRAI, celui qu'on peut
+ * modifier, la ou les fonctions de lecture rendent des copies. Voir
+ * l'avertissement de aArchiver().
+ */
+export function parIdentifiant(references = [], id) {
+  if (!id) return null;
+  return references.find((r) => r && r.id === id) || null;
 }

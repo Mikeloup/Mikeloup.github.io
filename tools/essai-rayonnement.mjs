@@ -575,6 +575,27 @@ veut('un flux abime ne fait pas lever le lecteur',
     ray.aArchiver([sans, avec, piste]).map((r) => r.id), ['s']);
   veut('UNE PISTE NON VERIFIEE N’EST JAMAIS ARCHIVEE',
     ray.aArchiver([piste]).length, 0);
+
+  // LE PIEGE DU 12 DECEMBRE 2026. aArchiver() rend des COPIES : ecrire dedans
+  // ne change rien au registre, et l'outil annoncait des copies enregistrees
+  // qui ne l'etaient pas (R-01). Les trois epreuves qui suivent verrouillent
+  // le piege ET son remede.
+  const registre = [sans, avec, piste];
+  const copie = ray.aArchiver(registre)[0];
+  vrai('aArchiver rend une COPIE, jamais l’entrée du registre', copie !== sans);
+  vrai('parIdentifiant rend l’entrée VRAIE',
+    ray.parIdentifiant(registre, 's') === sans);
+  veut('un identifiant inconnu ne rend rien',
+    ray.parIdentifiant(registre, 'inexistant'), null);
+  veut('un identifiant vide ne rend rien', ray.parIdentifiant(registre, ''), null);
+
+  // Bout en bout : poser une archive via l'objet repris doit se voir.
+  const repris = ray.parIdentifiant(registre, 's');
+  repris.archive = 'https://web.archive.org/web/20260101000000/https://a.test/1';
+  vrai('ECRIRE DANS L’ENTREE REPRISE SE VOIT DANS LE REGISTRE',
+    ray.estArchivee(sans));
+  veut('et elle sort de la liste à archiver', ray.aArchiver(registre).length, 0);
+  sans.archive = 'non';
 }
 
 // La chaine d'archivage.
@@ -606,6 +627,11 @@ veut('un flux abime ne fait pas lever le lecteur',
     outil.includes('On ne CROIT pas la demande sur parole'));
   vrai('aucune réponse du tout fait échouer le passage',
     /candidats\.length && !reponses/.test(outil));
+  vrai('IL REPREND LES ENTREES DU REGISTRE PAR IDENTIFIANT, pas les copies',
+    outil.includes('ray.parIdentifiant(registre.references'));
+  vrai('un essai à blanc n’écrit rien, pas même en mémoire',
+    /if \(!A_BLANC\) \{\s*ref\.archive/.test(outil));
+  vrai('et il dit que rien n’a été écrit', outil.includes("RIEN n'a été écrit"));
 }
 
 // La page publique montre la copie quand elle existe, et seulement alors.
