@@ -4365,20 +4365,23 @@ document.addEventListener('click', function (e) {
 
 /**
  * LE BLOC « TANDEM TV DANS LES MEDIAS », pose par {{rayonnement}} dans
- * content/revue-de-presse.md.
+ * content/dans-les-medias.md.
  *
- * CE QUI N'EST PAS ICI, ET POURQUOI. Les indicateurs du pilier -- nombre de
- * citations, de domaines, de reprises -- ne s'affichent PAS sur cette page.
- * Ils vont au tableau de bord interne. Une page publique qui annoncerait
- * « 0 citation journalistique independante » dirait la verite et se tirerait
- * une balle dans le pied ; une page qui annoncerait un total gonfle en
- * additionnant les annuaires mentirait. On ne fait ni l'un ni l'autre : la
- * page MONTRE les references, elle ne se note pas elle-meme.
+ * POURQUOI DES CARTES ET NON UNE LISTE. La premiere version alignait des
+ * lignes de texte : juste, mesurable, et parfaitement austere. Michael :
+ * « je trouve cette page austere ». Une page qui doit montrer que la chaine
+ * compte ne peut pas ressembler a un releve comptable.
  *
- * Les categories F (annuaire) et G (non verifiee) n'arrivent jamais jusqu'ici :
- * `pourLeSite()` les a deja retirees. Ce bloc ne refait pas ce tri, il ne doit
- * pas avoir a le refaire -- une seule fonction decide (R-25 : deux endroits
- * qui repondent a la meme question, c'est un qui mentira).
+ * LA CHARTE EST SUIVIE A LA LETTRE, et elle dit « tenue de journal » : angles
+ * presque droits (--radius vaut 3px), creme plutot que blanc, et LE ROUGE
+ * RESERVE AU FILET EDITORIAL -- « rubriques, a la une ». Une citation
+ * journalistique independante EST la une de cette page : c'est la seule chose
+ * qui y porte du rouge. Les reprises, elles, restent sobres.
+ *
+ * AUCUNE IMAGE EXTERIEURE. Un logo de media se chargerait depuis un serveur
+ * tiers, qui verrait passer chacun de vos lecteurs -- la page de
+ * confidentialite promet le contraire. Le monogramme est donc dessine ici,
+ * en CSS, a partir du nom : rien ne sort du site.
  */
 export function blocRayonnement(references = [], { categories: libelles = {} } = {}) {
   if (!references.length) {
@@ -4386,47 +4389,90 @@ export function blocRayonnement(references = [], { categories: libelles = {} } =
       + 'extérieurs citent ou reprennent nos émissions. Rien n’y est publié '
       + 'avant d’avoir été vérifié à la source.</p>';
   }
+
+  // LE MONOGRAMME. Deux lettres au plus, tirees du nom du media. Les articles
+  // et les extensions de domaine sont ecartes : « L'Orient Today » donne OT et
+  // non LO, « Kabyle.com » donne K.
+  const monogramme = (nom = '') => {
+    const mots = nom
+      .replace(/\.(com|fr|info|net|org|co\.il)\b/gi, '')
+      .split(/[\s—–-]+/)
+      .map((m) => m.replace(/^[L’'D’'](?=[A-ZÀ-Ý])/i, ''))
+      .filter((m) => m && !/^(le|la|les|de|du|des|et|the|sur)$/i.test(m));
+    if (!mots.length) return '?';
+    if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+    return (mots[0][0] + mots[1][0]).toUpperCase();
+  };
+
+  // La couleur se deduit du nom, donc elle ne bouge jamais pour un meme media.
+  // Les cinq teintes sortent toutes de la charte : aucune n'est inventee.
+  const TEINTES = ['var(--brand)', 'var(--accent-dk)', 'var(--brand-soft)',
+    'var(--accent)', 'var(--muted)'];
+  const teinteDe = (nom = '') => {
+    let n = 0;
+    for (let k = 0; k < nom.length; k += 1) n = (n * 31 + nom.charCodeAt(k)) % 9973;
+    return TEINTES[n % TEINTES.length];
+  };
+
   const annees = [...new Set(references
     .map((r) => (r.date_publication || '').slice(0, 4)).filter(Boolean))]
     .sort().reverse();
   const cats = [...new Set(references.map((r) => r.categorie).filter(Boolean))].sort();
+  const medias = new Set(references.map((r) => r.media).filter(Boolean));
+  const pays = new Set(references.map((r) => r.pays).filter(Boolean));
+  const unes = references.filter((r) => r.categorie === 'A').length;
 
-  const ligne = (r) => {
+  const carte = (r) => {
+    const une = r.categorie === 'A';
     const date = r.date_publication
       ? `<time datetime="${escapeHtml(r.date_publication)}">${escapeHtml(
         new Date(`${r.date_publication}T12:00:00Z`).toLocaleDateString('fr-FR',
           { day: 'numeric', month: 'long', year: 'numeric' }),
       )}</time>`
       : '<span class="muted">date non précisée</span>';
-    // Le lien sort du site : rel="noopener" et une mention explicite, pour que
-    // le lecteur sache qu'il quitte Tandem TV.
     const lien = r.url
       ? `<a href="${escapeHtml(r.url)}" rel="noopener nofollow" target="_blank">${
         escapeHtml(r.titre || 'Voir la publication')}</a>`
       : escapeHtml(r.titre || '');
-    const chezNous = r.url_tandemtv
-      ? ` <a class="rp-emission" href="${escapeHtml(r.url_tandemtv)}">— voir l’émission</a>`
-      : '';
-    // La recherche se fait sur ce texte, en minuscules et sans accents : le
-    // lecteur qui tape « goldin » doit trouver « Stéphane Goldin ».
+    // La recherche se fait sur ce texte, en minuscules et sans accents : qui
+    // tape « goldin » doit trouver « Stéphane Goldin ».
     const cherchable = [r.media, r.titre, r.resume, ...(r.personnes || [])]
       .filter(Boolean).join(' ')
       .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    return `    <li class="rp-item" data-annee="${escapeHtml((r.date_publication || '').slice(0, 4))}"
+    return `    <li class="rp-item${une ? ' rp-item--une' : ''}"
+        data-annee="${escapeHtml((r.date_publication || '').slice(0, 4))}"
         data-categorie="${escapeHtml(r.categorie || '')}"
         data-cherche="${escapeHtml(cherchable)}">
-      <p class="rp-meta">${date} · <strong>${escapeHtml(r.media || '')}</strong>
-        <span class="rp-cat">${escapeHtml(libelles[r.categorie] || '')}</span></p>
-      <p class="rp-titre">${lien}${chezNous}</p>
-      ${r.resume ? `<p class="rp-resume muted small">${escapeHtml(r.resume)}</p>` : ''}
+      ${une ? '<p class="rp-une">À la une</p>' : ''}
+      <div class="rp-tete">
+        <span class="rp-logo" aria-hidden="true" style="background:${teinteDe(r.media || '')}">${
+  escapeHtml(monogramme(r.media || ''))}</span>
+        <span class="rp-media">${escapeHtml(r.media || '')}<br>
+          <span class="rp-date">${date}</span></span>
+      </div>
+      <p class="rp-titre">${lien}</p>
+      ${r.resume ? `<p class="rp-resume">${escapeHtml(r.resume)}</p>` : ''}
+      <p class="rp-pied"><span class="rp-cat">${escapeHtml(libelles[r.categorie] || '')}</span>${
+  r.url_tandemtv ? ` <a class="rp-emission" href="${escapeHtml(r.url_tandemtv)}">voir l’émission</a>` : ''}</p>
     </li>`;
   };
 
+  const chiffre = (n, mot) =>
+    `<div class="rp-chiffre"><strong>${n}</strong><span>${mot}</span></div>`;
+
   return `<section class="revue-presse" id="revue-presse">
+  <div class="rp-chiffres">
+    ${chiffre(references.length, references.length > 1 ? 'publications' : 'publication')}
+    ${chiffre(medias.size, medias.size > 1 ? 'médias' : 'média')}
+    ${chiffre(pays.size, pays.size > 1 ? 'pays' : 'pays')}
+    ${chiffre(annees.length ? annees[annees.length - 1] : '—', 'depuis')}
+    ${unes ? chiffre(unes, unes > 1 ? 'citations en une' : 'citation en une') : ''}
+  </div>
+
   <div class="rp-filtres">
     <label class="rp-champ">
       <span class="muted small">Rechercher un média ou une personnalité</span>
-      <input type="search" id="rp-q" autocomplete="off" placeholder="Goldin, Tribune Juive…">
+      <input type="search" id="rp-q" autocomplete="off" placeholder="Goldin, Blast, Mehenni…">
     </label>
     <label class="rp-champ">
       <span class="muted small">Année</span>
@@ -4446,7 +4492,7 @@ export function blocRayonnement(references = [], { categories: libelles = {} } =
   <p class="rp-compte muted small" id="rp-compte" role="status">${references.length} mention${
   references.length > 1 ? 's' : ''} affichée${references.length > 1 ? 's' : ''}.</p>
   <ul class="rp-liste">
-${references.map(ligne).join('\n')}
+${references.map(carte).join('\n')}
   </ul>
   <script>
   /* Les filtres fonctionnent sans serveur : tout est deja dans la page. Si le

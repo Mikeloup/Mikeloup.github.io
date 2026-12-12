@@ -2046,9 +2046,31 @@ a.pied-don { font-weight: 700; }
 
 /* ---------------------------------------------------------------------------
    TANDEM TV DANS LES MEDIAS (revue de presse, pilier Rayonnement)
-   Les filtres sont une barre discrete : ils servent a trouver, pas a decorer.
+
+   Tenue de journal : angles presque droits, creme, et LE ROUGE UNIQUEMENT
+   pour les citations journalistiques independantes -- c'est la une de cette
+   page, et la charte reserve --rouge au filet editorial.
    --------------------------------------------------------------------------- */
-.revue-presse { margin-top: 1.75rem; }
+.revue-presse { margin-top: 2rem; }
+
+/* Le bandeau de chiffres. Des faits, pas des medailles : on compte ce qui
+   existe, on ne qualifie rien. */
+.rp-chiffres {
+  display: flex; flex-wrap: wrap; gap: 0 2.5rem;
+  border-top: 2px solid var(--brand); border-bottom: 1px solid var(--line);
+  padding: 1rem 0; margin-bottom: 1.75rem;
+}
+.rp-chiffre { display: flex; flex-direction: column; line-height: 1.1; }
+.rp-chiffre strong {
+  font-family: var(--font-titre, inherit);
+  font-size: 2.1rem; font-weight: 800; color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.rp-chiffre span {
+  font-size: .82rem; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .06em; margin-top: .2rem;
+}
+
 .rp-filtres {
   display: flex; flex-wrap: wrap; gap: .9rem 1.1rem; align-items: flex-end;
   background: var(--bg-soft); border: 1px solid var(--line);
@@ -2063,25 +2085,60 @@ a.pied-don { font-weight: 700; }
 .rp-champ input:focus-visible, .rp-champ select:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
-.rp-compte { margin: 0 0 1.1rem; }
-.rp-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.15rem; }
+.rp-compte { margin: 0 0 1.25rem; }
+
+.rp-liste {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 1.1rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
 .rp-item {
-  border-left: 3px solid var(--brand-soft); padding: .15rem 0 .15rem 1rem;
+  display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  border-radius: var(--radius); padding: 1.1rem 1.15rem 1rem;
+  transition: box-shadow .2s ease, transform .2s ease;
 }
+.rp-item:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
 .rp-item[hidden] { display: none; }
-.rp-meta { margin: 0 0 .25rem; font-size: .88rem; color: var(--muted); }
-/* La nature de la mention est un libelle, pas un badge de reussite : il
-   informe, il ne felicite pas. D'ou le gris, et non la couleur d'accent. */
-.rp-cat {
-  display: inline-block; margin-left: .35rem; padding: .1rem .5rem;
-  border: 1px solid var(--line); border-radius: 999px;
-  font-size: .78rem; color: var(--muted); background: var(--surface);
+
+/* LA UNE. Seules les citations journalistiques independantes portent le
+   rouge -- trois sur trente-cinq. Si tout etait rouge, rien ne le serait. */
+.rp-item--une { border-top-color: var(--rouge); }
+.rp-une {
+  margin: 0 0 .6rem; font-size: .72rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .09em; color: var(--rouge);
 }
-.rp-titre { margin: 0 0 .25rem; font-size: 1.04rem; line-height: 1.4; }
-.rp-titre a { color: var(--accent); font-weight: 600; }
-.rp-emission { font-size: .9rem; font-weight: 500; white-space: nowrap; }
-.rp-resume { margin: 0; }
+
+.rp-tete { display: flex; align-items: center; gap: .65rem; margin-bottom: .7rem; }
+/* Le monogramme est dessine ici, jamais charge ailleurs : aucun serveur tiers
+   ne voit passer les lecteurs de cette page. */
+.rp-logo {
+  flex: 0 0 auto; width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: var(--radius-sm); color: #fff;
+  font-size: .95rem; font-weight: 800; letter-spacing: .02em;
+}
+.rp-media { font-size: .92rem; font-weight: 700; color: var(--text); line-height: 1.25; }
+.rp-date { font-weight: 400; font-size: .84rem; color: var(--muted); }
+
+.rp-titre { margin: 0 0 .5rem; font-size: 1.02rem; line-height: 1.35; font-weight: 600; }
+.rp-titre a { color: var(--accent); }
+.rp-titre a:hover { color: var(--accent-dk); }
+.rp-resume { margin: 0; font-size: .89rem; line-height: 1.5; color: var(--muted); }
+
+.rp-pied {
+  margin: .9rem 0 0; padding-top: .7rem; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+}
+.rp-cat { font-size: .78rem; color: var(--muted); }
+.rp-item--une .rp-cat { color: var(--rouge-dk); font-weight: 650; }
+.rp-emission { font-size: .84rem; font-weight: 600; }
+
 @media (max-width: 560px) {
+  .rp-chiffres { gap: 0 1.6rem; }
+  .rp-chiffre strong { font-size: 1.7rem; }
   .rp-filtres { padding: .85rem; gap: .75rem; }
   .rp-champ { flex: 1 1 100%; }
+  .rp-liste { grid-template-columns: 1fr; }
 }
