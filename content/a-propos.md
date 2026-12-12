@@ -36,6 +36,14 @@ Toutes nos vidéos sont publiées en premier sur [notre chaîne YouTube](https:/
 
 Nos comptes officiels sont listés en bas de chaque page.
 
+## Nos émissions dans d'autres médias
+
+Nos entretiens sont régulièrement cités, repris ou référencés par des médias extérieurs à notre réseau de diffusion. Chaque référence est vérifiée à sa source, datée et reliée à la publication d'origine : [Tandem TV dans les médias](/dans-les-medias/).
+
+## Nous soutenir
+
+Parrainage d'une émission, coproduction, reprise de contenu, soutien de mécénat : les formes possibles sont décrites sur la page [Soutenir Tandem TV](/sponsoring/). Les médias avec lesquels la chaîne collabore sont présentés sur la page [Nos partenaires](/partenaires/).
+
 ## Nous écrire
 
 Proposition de sujet, demande d'interview, partenariat ou signalement d'erreur : [Contact](/contact/).

@@ -390,3 +390,67 @@ export function trier(entreesDeFlux = [], references = [], opts = {}) {
   }
   return { nouveaux: retenus, ecartes, deja_connus: connus, lus: entreesDeFlux.length };
 }
+
+/**
+ * LES FAITS DU DOSSIER PARTENAIRES, tires du registre et de lui seul.
+ *
+ * Pourquoi une fonction et pas un texte ecrit a la main : un dossier
+ * commercial qui annonce « quatre citations » vieillit mal. Le jour ou une
+ * cinquieme arrive, le dossier ment par defaut ; le jour ou une entree est
+ * infirmee, il mente dans l'autre sens. Ici, les chiffres sortent du registre
+ * a chaque construction du site.
+ *
+ * Elle part de pourLeSite(), donc les categories F et G ne peuvent pas y
+ * entrer : un annuaire ne demarche pas un annonceur, et une piste non
+ * verifiee n'est pas un argument de vente (ORDRE DE MISSION, section 6).
+ *
+ * Aucune valeur n'est inventee : une annee inconnue vaut null, jamais zero
+ * (R-11), et aucun chiffre d'audience n'apparait ici -- le registre n'en
+ * contient pas, et un dossier n'a pas a en deduire.
+ */
+export function dossier(references = []) {
+  const refs = pourLeSite(references);
+  const ind = indicateurs(references);
+
+  // Un media, pas une publication : « Blast » compte une fois meme avec deux
+  // articles, et porte en exemple le plus recent des deux.
+  const RANG = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+  const parMedia = new Map();
+  for (const r of refs) {
+    const cle = r.media || r.domaine || 'média non nommé';
+    const e = parMedia.get(cle) || {
+      media: cle, domaine: r.domaine || '', pays: r.pays || '',
+      nombre: 0, categories: new Set(), exemple: null,
+    };
+    e.nombre += 1;
+    e.categories.add(r.categorie);
+    if (!e.exemple || (r.date_publication || '') > (e.exemple.date_publication || '')) {
+      e.exemple = r;
+    }
+    parMedia.set(cle, e);
+  }
+  const medias = [...parMedia.values()]
+    .map((e) => {
+      const categories = [...e.categories].sort();
+      return { ...e, categories, rang: RANG[categories[0]] ?? 9 };
+    })
+    .sort((a, b) => a.rang - b.rang
+      || b.nombre - a.nombre
+      || a.media.localeCompare(b.media, 'fr'));
+
+  const ans = refs.map((r) => (r.date_publication || '').slice(0, 4))
+    .filter((a) => /^\d{4}$/.test(a)).sort();
+
+  return {
+    total: refs.length,
+    citations: ind.citations_independantes,
+    reprises: ind.reprises,
+    institutionnelles: ind.references_institutionnelles,
+    medias,
+    nombre_medias: medias.length,
+    pays: [...new Set(refs.map((r) => r.pays).filter(Boolean))].sort(),
+    langues: [...new Set(refs.map((r) => r.langue).filter(Boolean))].sort(),
+    premiere_annee: ans[0] || null,
+    derniere_annee: ans[ans.length - 1] || null,
+  };
+}

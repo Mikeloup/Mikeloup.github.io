@@ -2503,7 +2503,61 @@ export function personIndexPage({ config, categories, nav, personnes, buildTime 
  * choix : l'en-tete et le pied du site ne s'y trouvent pas, remplaces par un
  * retour « Tandem TV » dans la barre de sommaire et un pied court.
  */
-export function annonceursPage({ config }) {
+/**
+ * LE QUATRIEME PILIER DE LA PAGE ANNONCEURS : « d'autres medias nous citent ».
+ *
+ * Tous les chiffres viennent du registre du rayonnement (ray.dossier), jamais
+ * d'un texte ecrit a la main. La raison est la meme que pour la revue de
+ * presse : le jour ou une cinquieme citation arrive, un chiffre ecrit en dur
+ * ment par defaut ; le jour ou une entree est infirmee, il ment dans l'autre
+ * sens. Ici, la page se recalcule a chaque construction du site.
+ *
+ * Registre absent ou vide : la fonction rend une chaine VIDE, et la page perd
+ * simplement son quatrieme pilier. Elle n'affiche jamais « 0 media nous
+ * cite » -- une mesure indisponible n'est pas un zero (R-11), et sur une page
+ * commerciale un zero serait en plus un contresens.
+ *
+ * Aucun chiffre d'audience ici : le registre n'en porte pas, et cette page
+ * s'interdit deja par principe de parler de telespectateurs.
+ */
+function pilierRayonnement(d = null) {
+  if (!d || !d.total || !d.nombre_medias) return '';
+
+  const s = (n) => (n > 1 ? 's' : '');
+  // Les quatre premiers medias, dans l'ordre que ray.dossier a deja etabli :
+  // les citations journalistiques d'abord. Un nom connu vaut mieux qu'une
+  // liste exhaustive sur une page de vente, et la liste complete est a un
+  // clic.
+  const vitrine = d.medias.slice(0, 4);
+
+  const depuis = d.premiere_annee
+    ? ` depuis ${escapeHtml(String(d.premiere_annee))}`
+    : '';
+  const citations = d.citations
+    ? `, dont <strong>${d.citations} citation${s(d.citations)} par des journalistes</strong> `
+      + 'qui ont utilisé nos entretiens dans leurs propres enquêtes'
+    : '';
+
+  return `
+    <div class="pilier">
+      <div class="n">4</div>
+      <div>
+        <h3>Un média que d'autres médias citent</h3>
+        <p>Nos entretiens ne restent pas sur notre antenne&nbsp;: <strong>${d.total} publication${s(d.total)}</strong>
+          de <strong>${d.nombre_medias} média${s(d.nombre_medias)} différent${s(d.nombre_medias)}</strong>
+          dans <strong>${d.pays.length} pays</strong> ont repris ou cité Tandem TV${depuis}${citations}.</p>
+        <p>Chaque référence est vérifiée à sa source, datée et reliée à la publication d'origine&nbsp;:
+          <a href="/dans-les-medias/">voir la liste complète</a>. Une reprise atteste que nos émissions
+          circulent&nbsp;; elle ne vaut pas approbation de notre ligne éditoriale par le média cité.</p>
+      </div>
+      <ul class="points">
+${vitrine.map((m) => `        <li><b>${escapeHtml(m.media)}</b><span>${
+  escapeHtml(m.exemple && m.exemple.titre ? m.exemple.titre : '')}</span></li>`).join('\n')}
+      </ul>
+    </div>`;
+}
+
+export function annonceursPage({ config, rayonnement = null }) {
   const racine = config.siteUrl.replace(/\/$/, '');
   const url = `${racine}/sponsoring/`;
   const image = `${racine}/assets/salon-tandem-tv.jpg`;
@@ -2670,6 +2724,7 @@ ${analytics}
         <span>Scolariser ses enfants</span><span>Équiper sa maison</span>
       </div>
     </div>
+${pilierRayonnement(rayonnement)}
   </div>
 </section>
 
@@ -3617,6 +3672,11 @@ export function partenairesMediasPage({ config, categories, nav, medias = {}, bu
     Vous cherchez plutôt les producteurs dont Tandem TV diffuse les émissions ?
     <a href="/autres-programmes/">Voir les autres programmes de l'antenne</a>.
   </p>` : ''}
+
+  <p class="g-note muted small">
+    Les médias extérieurs qui citent ou reprennent nos émissions sont recensés
+    à part&nbsp;: <a href="/dans-les-medias/">Tandem TV dans les médias</a>.
+  </p>
 </div>`;
 
   return layout({

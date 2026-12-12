@@ -312,5 +312,104 @@ veut('un flux abime ne fait pas lever le lecteur',
   ray.lireFlux('<rss><channel><item><title>cassé').length, 0);
 
 
+// ------------------------------------------------- dossier partenaires (S14)
+// Ce que ces epreuves protegent : la page /sponsoring/ est une page de VENTE.
+// Un chiffre flatteur y a toutes les chances de survivre a la relecture, et
+// aucune de declencher une alarme. Elles verrouillent donc ce qui ne doit
+// jamais y entrer.
+{
+  const annuaire = {
+    ...base, id: 'ann', media: 'Annuaire', categorie: 'F',
+    url: 'https://annuaire.test/x', domaine: 'annuaire.test',
+  };
+  const piste = {
+    ...base, id: 'pis', media: 'Piste', categorie: 'G',
+    statut_verification: 'non-verifie', url: 'https://piste.test/x',
+    domaine: 'piste.test',
+  };
+  const citation = {
+    ...base, id: 'cit', media: 'Un Journal', categorie: 'A',
+    url: 'https://journal.test/a', domaine: 'journal.test', pays: 'FR',
+    date_publication: '2024-03-02', titre: 'Une enquête',
+  };
+  const reprise = {
+    ...base, id: 'rep', media: 'Une Revue', categorie: 'B',
+    url: 'https://revue.test/a', domaine: 'revue.test', pays: 'IL',
+    date_publication: '2026-01-05', titre: 'Un entretien repris',
+  };
+
+  const d = ray.dossier([annuaire, piste, citation, reprise]);
+  veut('LE DOSSIER NE COMPTE QUE LES MEDIAS PUBLIABLES', d.total, 2);
+  veut('un annuaire n’entre pas dans le dossier partenaires',
+    d.medias.some((m) => m.media === 'Annuaire'), false);
+  veut('une piste non verifiee n’entre pas dans le dossier partenaires',
+    d.medias.some((m) => m.media === 'Piste'), false);
+  veut('les citations journalistiques sont comptees a part', d.citations, 1);
+  veut('et elles passent en tete de la vitrine', d.medias[0].media, 'Un Journal');
+  veut('les pays sont distincts et tries', d.pays, ['FR', 'IL']);
+  veut('la premiere annee est lue, jamais devinee', d.premiere_annee, '2024');
+
+  // Un meme media avec deux articles reste UN media -- sinon le dossier
+  // annonce treize medias quand il en a sept.
+  const deux = ray.dossier([citation,
+    { ...citation, id: 'cit2', url: 'https://journal.test/b', date_publication: '2026-06-01', titre: 'Une suite' }]);
+  veut('deux articles d’un meme media font un seul media', deux.nombre_medias, 1);
+  veut('et le media porte le compte de ses publications', deux.medias[0].nombre, 2);
+  veut('l’exemple montre est le plus RECENT des deux',
+    deux.medias[0].exemple.titre, 'Une suite');
+
+  // R-11 : rien a montrer n'est pas zero a montrer.
+  const vide = ray.dossier([]);
+  veut('un registre vide ne donne pas une annee inventee', vide.premiere_annee, null);
+  veut('un registre vide ne donne pas de media', vide.nombre_medias, 0);
+}
+
+// Le registre reel, lu par la page annonceurs.
+{
+  const reel = JSON.parse(await fs.readFile(
+    new URL('../data/rayonnement/registre.json', import.meta.url), 'utf8'));
+  const d = ray.dossier(reel.references);
+  vrai('le registre reel alimente le dossier partenaires', d.total > 0 && d.nombre_medias > 0);
+  veut('aucune categorie F ou G n’atteint le dossier',
+    d.medias.filter((m) => m.categories.some((c) => c === 'F' || c === 'G')).length, 0);
+  vrai('le nombre de citations du dossier est celui des indicateurs',
+    d.citations === ray.indicateurs(reel.references).citations_independantes);
+}
+
+// LA PAGE ANNONCEURS N’ECRIT AUCUN CHIFFRE A LA MAIN. C'est la seule epreuve
+// qui lise le rendu : un chiffre en dur dans le pilier passerait toutes les
+// autres.
+{
+  const rendu = await fs.readFile(
+    new URL('../src/render.mjs', import.meta.url), 'utf8');
+  const i = rendu.indexOf('function pilierRayonnement');
+  vrai('le pilier du rayonnement existe dans la page annonceurs', i > 0);
+  const corps = rendu.slice(i, rendu.indexOf('\n}', i));
+  veut('le pilier n’ecrit aucun nombre en dur',
+    /\b(?!0\b|1\b|4\b)\d{1,}\b/.test(corps.replace(/slice\(0, 4\)/g, '')), false);
+  vrai('le pilier renvoie du vide quand le registre est vide',
+    /if \(!d \|\| !d\.total/.test(corps));
+  vrai('le pilier dit qu’une reprise ne vaut pas approbation',
+    corps.includes('ne vaut pas approbation'));
+  vrai('le pilier renvoie vers la liste publique',
+    corps.includes('/dans-les-medias/'));
+  vrai('LA PAGE ANNONCEURS RECOIT LES FAITS, elle ne les recalcule pas',
+    rendu.includes('annonceursPage({ config, rayonnement = null })'));
+}
+
+// Les acces reclames par la section 5 de l'ordre de mission.
+{
+  const apropos = await fs.readFile(
+    new URL('../content/a-propos.md', import.meta.url), 'utf8');
+  vrai('la presentation institutionnelle renvoie a la revue de presse',
+    apropos.includes('(/dans-les-medias/)'));
+  const rendu = await fs.readFile(
+    new URL('../src/render.mjs', import.meta.url), 'utf8');
+  const j = rendu.indexOf('export function partenairesMediasPage');
+  const page = rendu.slice(j, rendu.indexOf('\n}\n', j));
+  vrai('la page des partenaires medias renvoie a la revue de presse',
+    page.includes('/dans-les-medias/'));
+}
+
 console.log(`\n${faites} épreuve(s), ${ratees} ratée(s).`);
 if (ratees) process.exit(1);

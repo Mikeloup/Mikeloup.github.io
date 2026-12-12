@@ -1598,6 +1598,11 @@ async function main() {
   }
   const rayPubliables = ray.pourLeSite(registreRay.references || []);
   const rayIndic = ray.indicateurs(registreRay.references || []);
+  // Les memes faits, lus pour les annonceurs : la page /sponsoring/ en a besoin
+  // (section « Pourquoi communiquer sur Tandem TV »), et elle les prend ici
+  // plutot que de les ecrire a la main -- un argument de vente chiffre qui
+  // vieillit est un argument qui mentira.
+  ctx.rayonnement = ray.dossier(registreRay.references || []);
   // LES LOGOS DES MEDIAS, s'ils ont ete telecharges (tools/logos-rayonnement.mjs).
   // On lit le DOSSIER, pas une liste ecrite a la main : ajouter un logo suffit
   // a le faire apparaitre, en retirer un fait revenir le monogramme. Rien a
