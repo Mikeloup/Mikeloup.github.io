@@ -1345,9 +1345,13 @@ export function groupIndexPage({
   return layout({
     config, categories, nav, buildTime,
     title: page > 1 ? `${label} — page ${page}` : label,
-    description: isShows
+    description: (isShows
       ? `Toutes les émissions de ${config.siteName}, classées par rendez-vous.`
-      : `Tous les thèmes suivis par ${config.siteName}.`,
+      : `Tous les thèmes suivis par ${config.siteName}.`)
+      // Les pages de pagination portaient toutes LE MEME texte : cinquante-
+      // cinq pages indiscernables l'une de l'autre pour un moteur. Le numero
+      // suffit a les distinguer.
+      + (page > 1 ? ` Page ${page} sur ${totalPages}.` : ''),
     canonical: page > 1 ? `${base}page/${page}/` : base,
     bodyClass: 'page-group',
     content,
@@ -1480,7 +1484,11 @@ export function categoryPage({
       itemListLd(config, videos, page > 1 ? `${base}page/${page}/` : base),
     ],
     title: page > 1 ? `${category.title} — page ${page}` : category.title,
-    description: category.description || `Toutes les vidéos de l'émission ${category.title} sur ${config.siteName}.`,
+    // Meme raison qu'au-dessus : sans le numero, toutes les pages d'une
+    // rubrique portent la meme description et deviennent indiscernables.
+    description: (category.description
+      || `Toutes les vidéos de l'émission ${category.title} sur ${config.siteName}.`)
+      + (page > 1 ? ` Page ${page} sur ${totalPages}.` : ''),
     canonical: page > 1 ? `${base}page/${page}/` : base,
     image: category.thumbnail || videos[0]?.thumbnail,
     bodyClass: 'page-category',
