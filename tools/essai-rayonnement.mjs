@@ -148,8 +148,24 @@ veut('une entree correcte ne declenche rien', ray.valider(base), []);
   // Les deux entrees les plus sensibles du registre, nommement.
   const blast = refs.find((r) => r.id === 'blast-2026-12-11-lisnard');
   vrai('l’article de Blast est bien au registre', !!blast);
-  veut('L’ARTICLE DE BLAST N’EST PAS PUBLIABLE : sa presence dans le corps '
-    + 'du texte n’est pas verifiee', ray.estPubliable(blast), false);
+  // CE GARDE-FOU A SERVI, ET C'EST POUR CELA QU'IL CHANGE AUJOURD'HUI.
+  //
+  // Du matin au midi du 12 decembre, cette epreuve exigeait que l'article de
+  // Blast NE SOIT PAS publiable : son existence etait etablie, mais la
+  // presence de Tandem TV dans le corps du texte ne l'etait pas -- trois
+  // tentatives de lecture n'avaient rendu que le chapeau. L'epreuve a tenu la
+  // page propre pendant tout ce temps.
+  //
+  // L'article a ensuite ete lu en entier, dans un vrai navigateur. La phrase
+  // existe. On remplace donc l'interdiction par ce qui doit rester vrai : le
+  // passage exact est au registre, et la chaine n'est pas mise en cause.
+  vrai('l’article de Blast est desormais publiable, APRES lecture integrale',
+    ray.estPubliable(blast));
+  vrai('LE PASSAGE EXACT EST AU REGISTRE, et non un resume de memoire',
+    /sur la webt[ée]l[ée]\s+Tandem TV/i.test(blast.passage));
+  veut('et Tandem TV n’y est pas mise en cause', blast.mise_en_cause, false);
+  vrai('l’entree reste marquee sensible : l’enquete est critique',
+    blast.sensible === true);
 
   const onu = refs.find((r) => r.id === 'onu-s-2025-130');
   vrai('le document S/2025/130 est bien au registre', !!onu);
@@ -162,10 +178,36 @@ veut('une entree correcte ne declenche rien', ray.valider(base), []);
   // voie : si un jour ce chiffre passe a 1, c'est que quelqu'un a verifie une
   // citation independante -- ou qu'il a mal classe une reprise.
   const i = ray.indicateurs(refs);
-  veut('au 12 decembre 2026, ZERO citation journalistique independante '
-    + 'verifiee', i.citations_independantes, 0);
-  vrai('toutes les entrees publiables sont des reprises ou des mentions, '
-    + 'pas des citations', i.reprises > 0);
+  // LA PREMIERE CITATION INDEPENDANTE, trouvee le 12 decembre 2026 et nommee
+  // ici. Ce n'est pas un chiffre decoratif : une reprise mal classee en A
+  // ferait monter ce compteur sans qu'aucune enquete nouvelle n'existe. On
+  // verrouille donc le chiffre ET l'identite de la citation.
+  veut('TROIS citations journalistiques independantes verifiees',
+    i.citations_independantes, 3);
+  {
+    const a = refs.filter((r) => r.categorie === 'A' && ray.estPubliable(r));
+    veut('et ce sont bien L’Orient Today et les deux enquetes de Blast',
+      a.map((r) => r.id).sort(),
+      ['blast-2025-08-02-paul-amar', 'blast-2026-12-11-lisnard',
+        'orient-today-2024-02-27-tsav9']);
+    vrai('toutes sont marquees sensibles : les trois articles sont critiques '
+      + 'envers leur sujet', a.every((r) => r.sensible === true));
+    vrai('MAIS AUCUNE NE MET TANDEM TV EN CAUSE, et le registre le dit',
+      a.every((r) => r.mise_en_cause === false));
+    vrai('et chacune dit en toutes lettres que la chaine est citee comme source',
+      a.every((r) => /cit[ée]e comme source|n.est pas mise en cause/i.test(r.contexte)));
+  }
+  {
+    // Les deux publications d'une meme enquete -- francaise et anglaise --
+    // portent le meme groupe : elles ne comptent QUE POUR UNE. C'est le cas
+    // reel que l'ordre de mission nommait, et il est desormais dans le
+    // registre, pas seulement dans les epreuves.
+    const g = refs.filter((r) => r.groupe_doublon === 'orient-tsav9');
+    veut('l’enquete de L’Orient existe en deux publications', g.length, 2);
+    veut('et ne compte que pour UNE dans les indicateurs',
+      ray.dedoublonner(g.filter(ray.estPubliable)).length, 1);
+  }
+  vrai('les reprises restent la masse du rayonnement', i.reprises > 0);
 }
 
 
