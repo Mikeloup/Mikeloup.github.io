@@ -27,6 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ray from '../src/rayonnement.mjs';
 import { noter } from '../src/relier-emissions.mjs';
+import { lireCatalogue } from '../src/catalogue.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -35,42 +36,9 @@ const SEUIL = iS >= 0 && Number(args[iS + 1]) > 0 ? Number(args[iS + 1]) : 4;
 
 const config = JSON.parse(await fs.readFile(path.join(RACINE, 'site.config.json'), 'utf8'));
 
-async function catalogue() {
-  try {
-    const c = JSON.parse(await fs.readFile(path.join(RACINE, 'data', 'cache.json'), 'utf8'));
-    if (Array.isArray(c.videos) && c.videos.length) {
-      console.log(`Catalogue : data/cache.json, ${c.videos.length} vidéos.`);
-      return c.videos.map((v) => ({
-        id: v.id, titre: v.title, texte: v.description || '', quand: v.publishedAt,
-      }));
-    }
-  } catch { /* pas de cache : on tente le site */ }
-  const url = `${config.siteUrl.replace(/\/$/, '')}/search.json`;
-  let r;
-  try {
-    r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  } catch (e) {
-    // Un message clair vaut mieux qu'une pile d'appels : cet outil doit
-    // tourner sur la machine de Michael, et lui dire quoi faire.
-    console.error(`ARRET : ni data/cache.json ni ${url} ne sont accessibles.`);
-    console.error(`        (${e.cause?.code || e.name})`);
-    console.error('        Lancez d\'abord une construction réelle du site');
-    console.error('        (node build.mjs, avec la clé YouTube), ou lancez cet');
-    console.error('        outil depuis une machine qui peut joindre le site.');
-    process.exit(1);
-  }
-  if (!r.ok) {
-    console.error(`ARRET : ${url} a répondu ${r.status}.`);
-    process.exit(1);
-  }
-  const liste = await r.json();
-  console.log(`Catalogue : ${url}, ${liste.length} vidéos.`);
-  return liste.map((v) => ({ id: v.i, titre: v.t, texte: v.d || '', quand: v.p }));
-}
-
 const registre = JSON.parse(
   await fs.readFile(path.join(RACINE, 'data', 'rayonnement', 'registre.json'), 'utf8'));
-const videos = await catalogue();
+const videos = await lireCatalogue(RACINE, config);
 const aRelier = ray.pourLeSite(registre.references || [])
   .filter((r) => !r.url_tandemtv);
 

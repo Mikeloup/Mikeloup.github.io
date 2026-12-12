@@ -40,16 +40,35 @@ export function noter(ref, video) {
   let note = 0;
   const raisons = [];
 
+  // UN NOM SE CHERCHE EN MOT ENTIER, jamais en morceau de mot. Mesure du
+  // 12 decembre 2026 : « Amar » se trouvait dans « Samarie », et deux
+  // emissions de Judee-Samarie etaient proposees pour un article sur Paul
+  // Amar. Un bout de nom n'est pas un nom.
+  const motEntier = (foin, aiguille) => new RegExp(`(^|[^a-z0-9])${
+    aiguille.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(foin);
+
   for (const p of ref.personnes || []) {
     const nom = nu(p).split(/\s+/).filter((m) => m.length > 3).pop();
     if (!nom) continue;
-    if (tv.includes(nom)) { note += 5; raisons.push(`« ${p} » dans le titre`); }
-    else if (dv.includes(nom)) { note += 2; raisons.push(`« ${p} » dans la description`); }
+    if (motEntier(tv, nom)) { note += 5; raisons.push(`« ${p} » dans le titre`); }
+    else if (motEntier(dv, nom)) { note += 2; raisons.push(`« ${p} » dans la description`); }
   }
 
-  const communs = mots(ref.titre).filter((m) => tv.includes(m));
+  // LE TITRE PESE PLUS QUE LE NOM QUAND IL SE RECOUVRE VRAIMENT. Mesure du
+  // meme jour : pour « Israël trahi par Trump ? », l'emission qui porte
+  // exactement ce titre arrivait DEUXIEME, derriere une autre emission du
+  // meme invite -- parce qu'un second nom trouve dans la description pesait
+  // plus que quatre mots du titre. Ce qui departage deux emissions d'un meme
+  // invite, c'est le sujet, donc le titre.
+  const attendus = mots(ref.titre);
+  const communs = attendus.filter((m) => tv.includes(m));
   if (communs.length) {
-    note += Math.min(3, communs.length);
+    const part = communs.length / Math.max(1, attendus.length);
+    note += Math.min(4, communs.length);
+    if (part >= 0.5 && communs.length >= 3) {
+      note += 4;
+      raisons.push('le titre de l’émission recouvre celui de l’article');
+    }
     raisons.push(`mots communs : ${communs.slice(0, 4).join(', ')}`);
   }
 
