@@ -4517,7 +4517,13 @@ export function blocRayonnement(references = [],
       <p class="rp-titre">${lien}</p>
       ${r.resume ? `<p class="rp-resume">${escapeHtml(r.resume)}</p>` : ''}
       <p class="rp-pied"><span class="rp-cat">${escapeHtml(libelles[r.categorie] || '')}</span>${
-  r.url_tandemtv ? ` <a class="rp-emission" href="${escapeHtml(r.url_tandemtv)}">voir l’émission</a>` : ''}</p>
+  r.url_tandemtv ? ` <a class="rp-emission" href="${escapeHtml(r.url_tandemtv)}">voir l’émission</a>` : ''}${
+  // La copie d'archive, quand elle existe. Elle ne remplace pas le lien
+  // d'origine -- on envoie toujours le lecteur chez le media d'abord -- mais
+  // elle reste la le jour ou la page meurt (section 11).
+  /^https?:\/\//.test(r.archive || '') ? ` <a class="rp-archive" href="${
+    escapeHtml(r.archive)}" rel="noopener nofollow" target="_blank">copie d’archive${
+    r.date_archive ? ` du ${escapeHtml(r.date_archive)}` : ''}</a>` : ''}</p>
     </li>`;
   };
 

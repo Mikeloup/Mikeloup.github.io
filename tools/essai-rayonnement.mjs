@@ -527,5 +527,95 @@ veut('un flux abime ne fait pas lever le lecteur',
     (yml.match(/gh issue create/g) || []).length >= 2);
 }
 
+// ------------------------------------------------- archivage (S11)
+{
+  // La forme reelle, relevee le 12 decembre 2026 sur l'article de Blast.
+  const vraie = '{"url":"www.blast-info.fr/a","archived_snapshots":{"closest":'
+    + '{"status":"200","available":true,"url":"http://web.archive.org/web/'
+    + '20260421021909/https://www.blast-info.fr/a","timestamp":"20260421021909"}}}';
+  const d = ray.lireDisponibilite(vraie);
+  veut('une copie existante est reconnue', d.etat, 'archivee');
+  vrai('et son adresse est servie en https', d.url.startsWith('https://web.archive.org/'));
+  veut('sa date est lisible par un humain', d.quand, '2026-04-21');
+
+  veut('pas de copie se dit « absente »',
+    ray.lireDisponibilite('{"archived_snapshots":{}}').etat, 'absente');
+  veut('une copie annoncee indisponible n’est pas une copie',
+    ray.lireDisponibilite('{"archived_snapshots":{"closest":{"available":false}}}').etat,
+    'absente');
+  veut('une copie en erreur 404 n’est pas une copie',
+    ray.lireDisponibilite('{"archived_snapshots":{"closest":{"available":true,'
+      + '"status":"404","url":"http://x/"}}}').etat, 'absente');
+
+  // LA DISTINCTION QUI COMPTE : « pas de copie » declenche une demande,
+  // « je n’ai pas compris » n’en declenche aucune (R-02, R-22).
+  veut('UNE REPONSE INEXPLOITABLE N’EST PAS UNE ABSENCE DE COPIE',
+    ray.lireDisponibilite('pas du json').etat, 'illisible');
+  veut('une reponse vide non plus', ray.lireDisponibilite('').etat, 'illisible');
+  veut('une reponse sans le champ attendu non plus',
+    ray.lireDisponibilite('{"url":"x"}').etat, 'illisible');
+  veut('une copie sans adresse n’est pas exploitable',
+    ray.lireDisponibilite('{"archived_snapshots":{"closest":{"available":true,'
+      + '"status":"200"}}}').etat, 'illisible');
+
+  veut('un horodatage abime ne devient pas une date', ray.dateArchive('nimportequoi'), null);
+  veut('un treizieme mois n’existe pas', ray.dateArchive('20261301000000'), null);
+  veut('un horodatage valide devient une date', ray.dateArchive('20221231235959'), '2022-12-31');
+
+  // Ce qui reste a archiver.
+  const sans = { ...base, id: 's', url: 'https://a.test/1', domaine: 'a.test', archive: 'non' };
+  const avec = { ...base, id: 'a', url: 'https://b.test/1', domaine: 'b.test',
+    archive: 'https://web.archive.org/web/20260101000000/https://b.test/1' };
+  const piste = { ...base, id: 'p', categorie: 'G', statut_verification: 'non-verifie',
+    url: 'https://c.test/1', domaine: 'c.test', archive: 'non' };
+  vrai('une adresse d’archive compte comme une archive', ray.estArchivee(avec));
+  vrai('le mot « non » n’est pas une archive', !ray.estArchivee(sans));
+  vrai('un champ absent non plus', !ray.estArchivee({ ...base }));
+  veut('seules les references publiees sont a archiver',
+    ray.aArchiver([sans, avec, piste]).map((r) => r.id), ['s']);
+  veut('UNE PISTE NON VERIFIEE N’EST JAMAIS ARCHIVEE',
+    ray.aArchiver([piste]).length, 0);
+}
+
+// La chaine d'archivage.
+{
+  const yml = await fs.readFile(
+    new URL('../.github/workflows/archivage-rayonnement.yml', import.meta.url), 'utf8');
+  vrai('elle tourne une fois par semaine', /cron: '[0-9]+ [0-9]+ \* \* 0'/.test(yml));
+  vrai('elle éprouve le code AVANT tout appel réseau',
+    yml.indexOf('essai-rayonnement.mjs') < yml.indexOf('archiver-rayonnement.mjs'));
+  vrai('elle peut tourner à blanc', yml.includes('--a-blanc'));
+  vrai('elle dépose son journal même en cas d’échec', yml.includes('if: always()'));
+  vrai('elle ajoute à l’index AVANT de comparer',
+    yml.indexOf('git add -- data/rayonnement/registre.json')
+      < yml.indexOf('git diff --cached --quiet'));
+  vrai('elle n’utilise jamais git add -A', !yml.includes('git add -A'));
+  vrai('SON COMMIT NE SAUTE PAS LA RECONSTRUCTION du site',
+    !/Archivage des références du rayonnement.*skip ci/.test(yml));
+}
+
+// L'outil lui-meme : ce qu'il ne doit jamais faire.
+{
+  const outil = await fs.readFile(
+    new URL('../tools/archiver-rayonnement.mjs', import.meta.url), 'utf8');
+  const appels = [...outil.matchAll(/demander\(\s*`([^`]+)`/g)].map((m) => m[1]);
+  vrai('il fait au moins deux sortes d’appels', appels.length >= 2);
+  veut('IL NE S’ADRESSE QU’A ARCHIVE.ORG — jamais au média lui-même',
+    appels.filter((u) => !/^https:\/\/(archive\.org|web\.archive\.org)\//.test(u)), []);
+  vrai('il ne confirme une copie qu’après l’avoir revérifiée',
+    outil.includes('On ne CROIT pas la demande sur parole'));
+  vrai('aucune réponse du tout fait échouer le passage',
+    /candidats\.length && !reponses/.test(outil));
+}
+
+// La page publique montre la copie quand elle existe, et seulement alors.
+{
+  const rendu = await fs.readFile(
+    new URL('../src/render.mjs', import.meta.url), 'utf8');
+  vrai('la carte peut porter une copie d’archive', rendu.includes('rp-archive'));
+  vrai('et seulement si l’adresse en est une',
+    /test\(r\.archive \|\| ''\)/.test(rendu));
+}
+
 console.log(`\n${faites} épreuve(s), ${ratees} ratée(s).`);
 if (ratees) process.exit(1);

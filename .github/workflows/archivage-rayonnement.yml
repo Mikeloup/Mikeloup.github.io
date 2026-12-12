@@ -1,0 +1,92 @@
+name: Archivage des références
+
+# ORDRE DE MISSION, SECTION 11. Chaque référence publiée doit porter sa propre
+# copie chez un tiers, parce que les pages meurent : un média refait son site,
+# un article passe derrière un abonnement, un domaine expire. Le jour où le
+# lien d'origine ne répond plus, la copie reste — et la revue de presse ne
+# devient pas un cimetière de liens morts.
+#
+# CE QUE CETTE CHAINE NE FAIT PAS. Elle ne télécharge jamais l'article : elle
+# ne parle qu'à archive.org. Aucun abonnement n'est contourné, aucun texte de
+# presse n'est copié dans ce dépôt — ce qui est archivé l'est par la Wayback
+# Machine, selon ses propres règles, et le lecteur du site est toujours envoyé
+# chez le média d'abord.
+#
+# UNE FOIS PAR SEMAINE, DIX AU PLUS. archive.org est gratuit et partagé. Une
+# pause de six secondes sépare chaque demande et un passage s'arrête au bout
+# de dix références : mieux vaut dix passages tranquilles qu'un passage qui se
+# fait fermer la porte. Le reste attend la semaine suivante, et le journal dit
+# combien il en reste.
+
+on:
+  schedule:
+    - cron: '23 1 * * 0'   # dimanche, nuit en Israël : personne n'attend ce travail
+  workflow_dispatch:
+    inputs:
+      combien:
+        description: "Nombre de références à traiter (défaut : 10)"
+        required: false
+        default: "10"
+      a_blanc:
+        description: "oui = ne rien modifier, seulement regarder"
+        required: false
+        default: "non"
+        type: choice
+        options: ["non", "oui"]
+
+concurrency:
+  group: archivage-rayonnement
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  archiver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Les épreuves avant tout appel réseau : une logique cassée écrirait de
+      # fausses adresses d'archive dans le registre, et une fausse archive est
+      # pire qu'une archive absente — on croit avoir une copie.
+      - name: Les épreuves, avant tout
+        run: node tools/essai-rayonnement.mjs
+
+      - name: Archiver
+        id: archivage
+        run: |
+          set -euo pipefail
+          COMBIEN="${{ inputs.combien }}"
+          [ -z "${COMBIEN}" ] && COMBIEN=10
+          if [ "${{ inputs.a_blanc }}" = "oui" ]; then
+            node tools/archiver-rayonnement.mjs --a-blanc --combien "${COMBIEN}"
+          else
+            node tools/archiver-rayonnement.mjs --combien "${COMBIEN}"
+          fi
+
+      # Le journal part MEME si l'étape précédente a échoué : c'est tout
+      # l'intérêt d'un journal (R-27).
+      - name: Déposer le registre et le journal
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name  "Tandem 360"
+          git config user.email "noreply@tandemtv.net"
+          # Chemins NOMMÉS (D-16), ajoutés à l'index AVANT la comparaison.
+          git add -- data/rayonnement/registre.json \
+                     data/rayonnement/journal-archivage.jsonl 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "rien de nouveau à enregistrer."
+            exit 0
+          fi
+          # PAS de [skip ci] ici, contrairement à la veille : ce commit change
+          # le registre, donc la page publique doit être reconstruite pour que
+          # les copies d'archive y apparaissent.
+          git commit -m "Archivage des références du rayonnement"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

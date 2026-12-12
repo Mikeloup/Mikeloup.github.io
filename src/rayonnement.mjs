@@ -616,3 +616,80 @@ export function rapportMensuel(references = [], { mois, journalVeille = null } =
     texte: lignes.join('\n'),
   };
 }
+
+/**
+ * ARCHIVAGE DOCUMENTAIRE (ordre de mission, section 11).
+ *
+ * POURQUOI. Une revue de presse qui renvoie vers des pages mortes ne vaut
+ * rien, et les pages meurent : un media refait son site, un article passe
+ * derriere un abonnement, un domaine expire. Chaque reference publiee doit
+ * donc porter sa propre copie, chez un tiers independant de nous comme du
+ * media cite.
+ *
+ * CE QU'ON NE FAIT PAS. On ne telecharge pas l'article, on ne stocke pas son
+ * texte, on ne contourne aucun abonnement : on demande a la Wayback Machine
+ * si elle en a une copie, et sinon on lui demande d'en prendre une. Ce qui
+ * est archive l'est par elle, selon ses propres regles.
+ */
+
+/** « 20260421021909 » devient « 2026-04-21 ». Autre chose devient null. */
+export function dateArchive(horodatage = '') {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(String(horodatage));
+  if (!m) return null;
+  const [, a, mo, j] = m;
+  if (Number(mo) < 1 || Number(mo) > 12 || Number(j) < 1 || Number(j) > 31) return null;
+  return `${a}-${mo}-${j}`;
+}
+
+/**
+ * Lit la reponse de l'API de disponibilite de la Wayback Machine.
+ *
+ * Forme reelle, relevee le 12 decembre 2026 sur l'article de Blast :
+ *   {"url":"…","archived_snapshots":{"closest":{"status":"200",
+ *    "available":true,"url":"http://web.archive.org/web/2026…/…",
+ *    "timestamp":"20260421021909"}}}
+ * Quand rien n'est archive, `archived_snapshots` est un objet VIDE.
+ *
+ * TROIS ISSUES, jamais deux (R-02) : une copie existe · aucune copie
+ * n'existe · la reponse est inexploitable. La troisieme n'est pas la
+ * deuxieme, et c'est tout l'interet : « pas de copie » declenche une demande
+ * d'archivage, « je n'ai pas compris la reponse » n'en declenche aucune et se
+ * signale.
+ */
+export function lireDisponibilite(reponse) {
+  let data = reponse;
+  if (typeof reponse === 'string') {
+    try { data = JSON.parse(reponse); } catch { return { etat: 'illisible' }; }
+  }
+  if (!data || typeof data !== 'object') return { etat: 'illisible' };
+  const instantanes = data.archived_snapshots;
+  if (!instantanes || typeof instantanes !== 'object') return { etat: 'illisible' };
+  const proche = instantanes.closest;
+  if (!proche) return { etat: 'absente' };
+  if (proche.available !== true) return { etat: 'absente' };
+  if (proche.status && String(proche.status) !== '200') return { etat: 'absente' };
+  if (!proche.url) return { etat: 'illisible' };
+  return {
+    etat: 'archivee',
+    // La Wayback Machine repond en http ; on sert du https au lecteur.
+    url: String(proche.url).replace(/^http:\/\//, 'https://'),
+    quand: dateArchive(proche.timestamp),
+  };
+}
+
+/** Une reference porte-t-elle une archive exploitable ? */
+export function estArchivee(ref) {
+  return Boolean(ref && typeof ref.archive === 'string'
+    && /^https?:\/\//.test(ref.archive));
+}
+
+/**
+ * Les references publiees qui n'ont pas encore de copie.
+ *
+ * On n'archive QUE le publiable : archiver une piste non verifiee reviendrait
+ * a demander une copie perenne d'une page dont on ne sait pas encore si elle
+ * nous concerne.
+ */
+export function aArchiver(references = []) {
+  return pourLeSite(references).filter((r) => !estArchivee(r));
+}

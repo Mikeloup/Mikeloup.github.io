@@ -2152,3 +2152,16 @@ a.pied-don { font-weight: 700; }
 .rp-logo--image img {
   width: 100%; height: 100%; object-fit: contain; display: block;
 }
+
+/* La copie d'archive d'une référence : présente seulement quand elle existe,
+   et toujours en second — le lecteur va chez le média d'abord. */
+.rp-archive {
+  margin-left: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rp-archive:hover,
+.rp-archive:focus { color: var(--accent-dk); }
