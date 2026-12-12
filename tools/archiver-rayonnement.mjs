@@ -44,6 +44,8 @@ const COMBIEN = iC >= 0 && Number(args[iC + 1]) > 0 ? Number(args[iC + 1]) : 10;
 const PAUSE = 6000;      // entre deux demandes
 const DELAI = 30000;     // avant d'abandonner une demande
 const DELAI_COPIE = 90000; // prendre une copie est bien plus long que la lire
+// Attentes successives avant de reverifier qu'une copie demandee est visible.
+const ATTENTES_COPIE = [10000, 30000, 60000];
 
 const dormir = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -125,21 +127,35 @@ for (const ref of candidats) {
     continue;
   }
   // On ne CROIT pas la demande sur parole : on redemande si la copie existe.
-  await dormir(PAUSE);
-  try {
-    const r = await demander(
-      `https://archive.org/wayback/available?url=${encodeURIComponent(cible)}`, DELAI);
-    reponses += 1;
-    const apres = r.statut === 200 ? ray.lireDisponibilite(r.texte) : { etat: 'illisible' };
-    if (apres.etat === 'archivee') {
-      ref.archive = apres.url;
-      ref.date_archive = apres.quand;
-      dire('copiée', `copie du ${apres.quand || 'date inconnue'}`);
-    } else {
-      dire('copie-non-confirmée', 'demandée, mais pas encore visible');
-    }
-  } catch (e) {
-    dire('copie-non-confirmée', `impossible de vérifier (${e.name})`);
+  //
+  // TROIS TENTATIVES, DE PLUS EN PLUS ESPACEES. Mesuré le 12 décembre 2026 :
+  // une copie demandée n'est PAS visible six secondes plus tard, mais elle
+  // l'était quelques minutes après -- l'article de Blast, demandé à 12h21, a
+  // bien été pris à 12h21:28, et l'outil ne l'avait pas vu. Sans cette
+  // attente, chaque référence demandait une copie une semaine, et ne
+  // l'enregistrait que la semaine suivante : la file se vidait deux fois
+  // moins vite pour rien.
+  let confirmee = false;
+  for (const attente of ATTENTES_COPIE) {
+    await dormir(attente);
+    try {
+      const r = await demander(
+        `https://archive.org/wayback/available?url=${encodeURIComponent(cible)}`, DELAI);
+      reponses += 1;
+      const apres = r.statut === 200 ? ray.lireDisponibilite(r.texte) : { etat: 'illisible' };
+      if (apres.etat === 'archivee') {
+        ref.archive = apres.url;
+        ref.date_archive = apres.quand;
+        dire('copiée', `copie du ${apres.quand || 'date inconnue'}`);
+        confirmee = true;
+        break;
+      }
+    } catch { /* on retente, c'est le but de la boucle */ }
+  }
+  if (!confirmee) {
+    // Pas un échec : la demande est partie, la copie se fera. Elle sera
+    // ramassée au prochain passage, en « déjà-copiée ».
+    dire('copie-non-confirmée', 'demandée ; pas encore visible, sera reprise');
   }
   await dormir(PAUSE);
 }

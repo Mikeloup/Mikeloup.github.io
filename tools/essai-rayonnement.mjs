@@ -632,6 +632,16 @@ veut('un flux abime ne fait pas lever le lecteur',
   vrai('un essai à blanc n’écrit rien, pas même en mémoire',
     /if \(!A_BLANC\) \{\s*ref\.archive/.test(outil));
   vrai('et il dit que rien n’a été écrit', outil.includes("RIEN n'a été écrit"));
+  // Une copie demandee n'est pas visible tout de suite : mesure du
+  // 12 decembre 2026 sur l'article de Blast.
+  vrai('il réessaie plusieurs fois avant de renoncer à confirmer une copie',
+    /const ATTENTES_COPIE = \[[^\]]+\]/.test(outil));
+  const attentes = JSON.parse(
+    (/const ATTENTES_COPIE = (\[[^\]]+\])/.exec(outil) || [])[1] || '[]');
+  vrai('au moins trois tentatives', attentes.length >= 3);
+  vrai('et elles s’espacent', attentes.every((v, k) => k === 0 || v > attentes[k - 1]));
+  vrai('une copie non confirmée n’est PAS un échec : elle sera reprise',
+    outil.includes('sera reprise'));
 }
 
 // La page publique montre la copie quand elle existe, et seulement alors.
