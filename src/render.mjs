@@ -4383,7 +4383,8 @@ document.addEventListener('click', function (e) {
  * confidentialite promet le contraire. Le monogramme est donc dessine ici,
  * en CSS, a partir du nom : rien ne sort du site.
  */
-export function blocRayonnement(references = [], { categories: libelles = {} } = {}) {
+export function blocRayonnement(references = [],
+  { categories: libelles = {}, logos = new Map() } = {}) {
   if (!references.length) {
     return '<p class="muted">Cette rubrique se remplit à mesure que des médias '
       + 'extérieurs citent ou reprennent nos émissions. Rien n’y est publié '
@@ -4445,8 +4446,11 @@ export function blocRayonnement(references = [], { categories: libelles = {} } =
         data-cherche="${escapeHtml(cherchable)}">
       ${une ? '<p class="rp-une">À la une</p>' : ''}
       <div class="rp-tete">
-        <span class="rp-logo" aria-hidden="true" style="background:${teinteDe(r.media || '')}">${
-  escapeHtml(monogramme(r.media || ''))}</span>
+        ${logos.get(r.domaine)
+    ? `<span class="rp-logo rp-logo--image"><img src="/assets/medias/rayonnement/${
+      escapeHtml(logos.get(r.domaine))}" alt="" loading="lazy" decoding="async"></span>`
+    : `<span class="rp-logo" aria-hidden="true" style="background:${teinteDe(r.media || '')}">${
+      escapeHtml(monogramme(r.media || ''))}</span>`}
         <span class="rp-media">${escapeHtml(r.media || '')}<br>
           <span class="rp-date">${date}</span></span>
       </div>

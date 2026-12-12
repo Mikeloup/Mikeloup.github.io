@@ -2142,3 +2142,13 @@ a.pied-don { font-weight: 700; }
   .rp-champ { flex: 1 1 100%; }
   .rp-liste { grid-template-columns: 1fr; }
 }
+
+/* Le logo du media quand on l'heberge ; sinon le monogramme reprend sa place.
+   Fond blanc et marge interieure : beaucoup d'icones de presse sont dessinees
+   pour un fond clair et se perdraient sur le creme. */
+.rp-logo--image {
+  background: #fff; border: 1px solid var(--line); padding: 4px;
+}
+.rp-logo--image img {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+}

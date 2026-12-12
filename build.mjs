@@ -1598,6 +1598,17 @@ async function main() {
   }
   const rayPubliables = ray.pourLeSite(registreRay.references || []);
   const rayIndic = ray.indicateurs(registreRay.references || []);
+  // LES LOGOS DES MEDIAS, s'ils ont ete telecharges (tools/logos-rayonnement.mjs).
+  // On lit le DOSSIER, pas une liste ecrite a la main : ajouter un logo suffit
+  // a le faire apparaitre, en retirer un fait revenir le monogramme. Rien a
+  // tenir a jour, donc rien qui puisse mentir.
+  const rayLogos = new Map();
+  try {
+    for (const nom of await fs.readdir(path.join(ROOT, 'assets', 'medias', 'rayonnement'))) {
+      const domaine = nom.replace(/\.[a-z0-9]+$/i, '');
+      if (domaine) rayLogos.set(domaine, nom);
+    }
+  } catch { /* dossier absent : tout le monde garde son monogramme */ }
   const photosOrphelines = Object.keys(photosSujets)
     .filter((slug) => !(config.pages || []).some((p) => p.slug === slug));
   if (photosOrphelines.length) {
@@ -1708,7 +1719,8 @@ async function main() {
     // APRES la conversion markdown : le convertisseur echapperait le HTML.
     const poserRayonnement = (h) => h.replace(
       /<p>\s*\{\{rayonnement\}\}\s*<\/p>|\{\{rayonnement\}\}/g,
-      () => R.blocRayonnement(rayPubliables, { categories: ray.CATEGORIES }),
+      () => R.blocRayonnement(rayPubliables,
+        { categories: ray.CATEGORIES, logos: rayLogos }),
     );
     const html = poserRayonnement(poserVignette(markdownToHtml(md
       .replace(/\{\{rendezvous\}\}/g, rendezVous)
