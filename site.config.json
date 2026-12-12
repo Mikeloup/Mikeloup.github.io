@@ -65,7 +65,7 @@
     "maxPerDay": 3,
     "maxAgeHours": 48,
     "minMinutesBetween": 180,
-    "captionTemplate": "{titre}\n\n{emission} — à revoir sur {site}, et à l’antenne sur le canal {canal} du bouquet Annatel TV.\n\nAussi en podcast, sans l\u2019image : tandemtv.net/tandem-radio\n\nLien dans la bio ↑",
+    "captionTemplate": "{titre}\n\n{emission} — à revoir sur {site}, et à l’antenne sur le canal {canal} du bouquet Annatel TV.\n\nAussi en podcast, sans l’image : tandemtv.net/tandem-radio\n\nLien dans la bio ↑",
     "hashtags": [
       "TandemTV",
       "Israel",
@@ -124,6 +124,13 @@
       "slug": "a-propos",
       "title": "À propos",
       "description": "Qui sommes-nous ? Présentation de Tandem TV."
+    },
+    {
+      "slug": "revue-de-presse",
+      "title": "Tandem TV dans les médias : reprises, citations et références",
+      "menuTitle": "Tandem TV dans les médias",
+      "description": "Les médias, institutions et publications qui reprennent ou citent les émissions de Tandem TV. Chaque mention est vérifiée à sa source, datée et reliée à la publication d'origine. Une citation n'est pas une approbation.",
+      "footerOnly": true
     },
     {
       "slug": "contact",

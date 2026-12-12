@@ -1,0 +1,130 @@
+name: Veille du rayonnement médiatique
+
+# PILIER 4 DE TANDEM 360. Cherche chaque matin les nouvelles mentions de
+# Tandem TV dans les medias, et depose ce qu'elle trouve dans une file de
+# validation. Elle ne publie RIEN sur le site : la promotion d'une piste en
+# reference publiee demande une relecture humaine, par construction.
+#
+# POURQUOI UNE HORLOGE ICI, alors que R-19 dit « ce qui compte part d'un
+# evenement ». Parce qu'il n'existe aucun evenement : personne ne nous previent
+# qu'un journal vient de nous citer. L'horloge est donc le seul declencheur
+# possible -- mais on en tire la consequence : la chaine ECRIT UN JOURNAL a
+# chaque passage (data/rayonnement/journal-veille.jsonl), de sorte qu'un arret
+# se voie. C'est la lecon de R-27, payee le 10 decembre sur les notifications.
+#
+# L'HEURE ET LE CHANGEMENT D'HEURE. Michael veut un passage vers 8 h en Israel.
+# Israel passe de UTC+2 a UTC+3 : une seule horloge UTC derive d'une heure la
+# moitie de l'annee. On lance donc DEUX horloges, et l'etape de garde laisse
+# passer celle qui tombe sur 8 h locales -- l'heure est calculee avec Intl, pas
+# ecrite en dur (meme methode que le plafond OneSignal).
+#
+# LA NOTIFICATION N'UTILISE PAS ONESIGNAL. Ce canal est celui des
+# telespectateurs : s'en servir pour une alerte de direction serait envoyer une
+# notification a des abonnes qui n'ont rien demande. On ouvre une ISSUE du
+# depot, canal interne deja utilise par le rapport d'audience quotidien, qui ne
+# coute rien et ne demande aucun secret nouveau.
+
+on:
+  schedule:
+    - cron: '47 5 * * *'   # 7h47 ou 8h47 en Israel selon la saison
+    - cron: '47 6 * * *'   # l'autre moitie de l'annee
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: "oui = passer outre la garde horaire"
+        required: false
+        default: "oui"
+        type: choice
+        options: ["oui", "non"]
+
+# Deux passages ne doivent jamais se croiser : ils liraient la file de
+# validation en meme temps et s'ecraseraient l'un l'autre.
+concurrency:
+  group: veille-rayonnement
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Les epreuves AVANT tout appel reseau. Une veille dont la logique de
+      # tri est cassee ferait pire que rien : elle remplirait la file de faux
+      # positifs, et chacun couterait une relecture humaine.
+      - name: Les épreuves, avant tout
+        run: node tools/essai-rayonnement.mjs
+
+      - name: Est-ce bien l'heure en Israël ?
+        id: garde
+        run: |
+          set -euo pipefail
+          HEURE=$(TZ=Asia/Jerusalem date +%H)
+          echo "heure locale en Israël : ${HEURE}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+             && [ "${{ inputs.forcer }}" = "oui" ]; then
+            echo "passer=oui" >> "$GITHUB_OUTPUT"
+            echo "lancement manuel : la garde horaire est levée."
+          elif [ "${HEURE}" = "08" ]; then
+            echo "passer=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "passer=non" >> "$GITHUB_OUTPUT"
+            echo "ce n'est pas 8 h en Israël : l'autre horloge s'en chargera."
+          fi
+
+      - name: La veille
+        id: veille
+        if: steps.garde.outputs.passer == 'oui'
+        run: node tools/veille-rayonnement.mjs
+
+      # Le journal part MEME si l'etape precedente a echoue : c'est tout
+      # l'interet d'un journal. `always()` le garantit, la garde horaire mise a
+      # part -- un passage qui ne devait pas avoir lieu n'a rien a raconter.
+      - name: Déposer le journal et la file
+        if: always() && steps.garde.outputs.passer == 'oui'
+        run: |
+          set -euo pipefail
+          git config user.name  "Tandem 360"
+          git config user.email "noreply@tandemtv.net"
+          # Chemins NOMMES, jamais `git add -A` (D-16).
+          git add -- data/rayonnement/journal-veille.jsonl \
+                     data/rayonnement/file-validation.json 2>/dev/null || true
+          # `git diff --quiet` NE VOIT PAS un fichier non suivi : on ajoute a
+          # l'index AVANT de comparer. C'est le defaut qui a rendu le controle
+          # du site muet pendant cinq jours (SITE-09, corrige le 11 decembre).
+          if git diff --cached --quiet; then
+            echo "rien de nouveau à enregistrer."
+            exit 0
+          fi
+          git commit -m "Veille du rayonnement : journal et file de validation [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # ALERTE INTERNE -- seulement s'il y a quelque chose a dire. Michael :
+      # « je souhaite recevoir uniquement les nouvelles mentions pertinentes,
+      # sans notifications inutiles. » Un matin sans trouvaille est donc
+      # silencieux, et c'est voulu.
+      - name: Prévenir s'il y a du nouveau
+        if: steps.garde.outputs.passer == 'oui' && steps.veille.outputs.nouvelles != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME: ${{ steps.veille.outputs.resume }}
+          NB: ${{ steps.veille.outputs.nouvelles }}
+        run: |
+          set -euo pipefail
+          CORPS=$(printf '%s\n\n%s\n\n%s\n' \
+            "La veille a trouvé ${NB} nouvelle(s) piste(s) ce matin." \
+            "${RESUME}" \
+            "Elles sont en catégorie G (non vérifiée) dans data/rayonnement/file-validation.json et n'apparaissent PAS sur le site. Pour en publier une : la relire à la source, la classer de A à E, passer son statut à verifie-source-primaire, puis la déplacer dans registre.json.")
+          gh issue create \
+            --title "Rayonnement : ${NB} nouvelle(s) piste(s) — $(TZ=Asia/Jerusalem date +%d/%m/%Y)" \
+            --body "${CORPS}" \
+            --label "rayonnement" || echo "l'issue n'a pas pu être créée ; le journal, lui, est déposé."

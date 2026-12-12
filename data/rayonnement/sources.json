@@ -1,0 +1,57 @@
+{
+  "_lisez-moi": [
+    "LES SOURCES DE LA VEILLE DU RAYONNEMENT.",
+    "",
+    "Uniquement des FLUX RSS/Atom publics. Aucun raclage de moteur de",
+    "recherche, aucun contournement de protection, aucun abonnement payant.",
+    "",
+    "COMMENT AJOUTER UNE ALERTE GOOGLE (gratuit, 5 minutes, par Michael) :",
+    "  1. aller sur google.com/alerts, saisir la requete entre guillemets,",
+    "     par exemple \"Tandem TV\" ;",
+    "  2. « Afficher les options », puis « Diffuser vers : Flux RSS » ;",
+    "  3. creer l'alerte, puis copier l'adresse du flux (icone RSS) ;",
+    "  4. coller cette adresse ici, avec un nom et la langue.",
+    "Une alerte Google par variante du nom vaut mieux qu'une requete unique :",
+    "les alertes ne gerent pas bien les OU multilingues.",
+    "",
+    "LES FLUX DE MEDIA CIBLE sont les plus fiables et les moins bruyants : un",
+    "WordPress expose le flux d'une etiquette en ajoutant /feed/ a son adresse.",
+    "C'est le cas de la page Tandem TV de Tribune Juive, deja inscrite.",
+    "",
+    "`actif: false` conserve une source sans l'interroger."
+  ],
+  "sources": [
+    {
+      "nom": "Tribune Juive — étiquette Tandem TV",
+      "url": "https://www.tribunejuive.info/tag/tandem-tv/feed/",
+      "type": "rss",
+      "langue": "fr",
+      "actif": true,
+      "note": "Flux d'etiquette WordPress. Source la plus productive a ce jour : toutes les reprises verifiees du registre en viennent."
+    },
+    {
+      "nom": "Alerte Google — \"Tandem TV\"",
+      "url": "",
+      "type": "rss",
+      "langue": "fr",
+      "actif": false,
+      "note": "A CREER PAR MICHAEL (voir le mode d'emploi ci-dessus). Tant que l'adresse est vide, la source est ignoree sans erreur."
+    },
+    {
+      "nom": "Alerte Google — \"tandemtv.net\"",
+      "url": "",
+      "type": "rss",
+      "langue": "fr",
+      "actif": false,
+      "note": "A CREER PAR MICHAEL. Attrape les articles qui lient le site sans ecrire notre nom."
+    },
+    {
+      "nom": "Alerte Google — טנדם טי וי",
+      "url": "",
+      "type": "rss",
+      "langue": "he",
+      "actif": false,
+      "note": "A CREER PAR MICHAEL. Veille hebraique."
+    }
+  ]
+}

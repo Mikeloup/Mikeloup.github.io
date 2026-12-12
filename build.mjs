@@ -21,6 +21,7 @@ import {
 import * as R from './src/render.mjs';
 import { collecterPersonnes } from './src/personnes.mjs';
 import { lireTranscription } from './src/transcriptions.mjs';
+import * as ray from './src/rayonnement.mjs';
 import { prepareGrille, indexerVideos, jourIsrael } from './src/grille.mjs';
 import { lireArchive } from './src/archive.mjs';
 import {
@@ -1582,6 +1583,21 @@ async function main() {
   // d'entrée : c'est un fichier facultatif, et son absence n'est pas une
   // erreur.
   const photosSujets = await readJson(path.join(ROOT, 'data', 'photos-sujets.json'), {});
+  // LE REGISTRE DU RAYONNEMENT (pilier 4). Lu une seule fois, pour toutes les
+  // pages. Un registre absent ou abime ne doit PAS faire echouer la
+  // construction du site : la page se contente alors de dire qu'elle est vide.
+  // Mais le defaut est CRIE, sinon une rubrique vide passerait pour un choix.
+  const registreRay = await readJson(
+    path.join(ROOT, 'data', 'rayonnement', 'registre.json'), { references: [] },
+  );
+  const rayDefauts = (registreRay.references || [])
+    .flatMap((r) => ray.valider(r).map((m) => `${r.id || '?'} : ${m}`));
+  if (rayDefauts.length) {
+    warn(`data/rayonnement/registre.json : ${rayDefauts.length} defaut(s) -- `
+      + rayDefauts.slice(0, 3).join(' ; '));
+  }
+  const rayPubliables = ray.pourLeSite(registreRay.references || []);
+  const rayIndic = ray.indicateurs(registreRay.references || []);
   const photosOrphelines = Object.keys(photosSujets)
     .filter((slug) => !(config.pages || []).some((p) => p.slug === slug));
   if (photosOrphelines.length) {
@@ -1687,12 +1703,19 @@ async function main() {
         + `(${balises.slice(0, 4).join(' ')}) : elles s'afficheront telles quelles `
         + 'au lecteur. Utilisez les caracteres Unicode, ou du markdown.');
     }
-    const html = poserVignette(markdownToHtml(md
+    // {{rayonnement}} -- la revue de presse, construite depuis le registre et
+    // jamais ecrite a la main. Comme pour {{video:…}}, la substitution se fait
+    // APRES la conversion markdown : le convertisseur echapperait le HTML.
+    const poserRayonnement = (h) => h.replace(
+      /<p>\s*\{\{rayonnement\}\}\s*<\/p>|\{\{rayonnement\}\}/g,
+      () => R.blocRayonnement(rayPubliables, { categories: ray.CATEGORIES }),
+    );
+    const html = poserRayonnement(poserVignette(markdownToHtml(md
       .replace(/\{\{rendezvous\}\}/g, rendezVous)
       .replace(/\{\{email\}\}/g, config.contactEmail)
       .replace(/\{\{analytics\}\}/g, analyticsNote)
       .replace(/\{\{push\}\}/g, pushNote)
-      .replace(/\{\{newsletter\}\}/g, newsletterNote)));
+      .replace(/\{\{newsletter\}\}/g, newsletterNote))));
     // La mise en page (chapo, sommaire, renvois) ne s'applique qu'aux pages de
     // sujet : les mentions legales n'ont pas besoin d'un sommaire.
     let htmlFinal = pg.slug.startsWith('sujets/')

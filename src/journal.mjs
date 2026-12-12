@@ -63,10 +63,40 @@ export const FICHIER_CONTROLE = 'data/journal-controle-site.jsonl';
  */
 export const FICHIER_TELEGRAM = 'data/journal-telegram.jsonl';
 
-/** Les états qu'une ligne peut porter. Trois, jamais deux. */
+/**
+ * LE JOURNAL DES NOTIFICATIONS (OS-07, ouvert le 10 décembre, fermé ici).
+ *
+ * POURQUOI IL MANQUAIT, ET CE QUE ÇA A COÛTÉ. Les notifications sont devenues
+ * automatiques le 10 décembre et n'écrivaient rien : ni identifiant d'envoi,
+ * ni nombre de destinataires, ni verdict. Le soir même, impossible de dire si
+ * l'envoi du Flash du soir avait eu lieu. Et le lendemain, quand les
+ * destinataires atteignables sont passés de 17 à 11, la perte n'était
+ * rattachable à AUCUN envoi : on avait le symptôme sans le journal qui
+ * l'expliquerait.
+ *
+ * C'est exactement R-27 : une chaîne automatique sans journal est une chaîne
+ * dont on n'apprendra jamais l'arrêt. Le nombre de destinataires est inscrit à
+ * chaque ligne, précisément pour qu'une chute comme celle-là se voie.
+ */
+export const FICHIER_NOTIFICATIONS = 'data/journal-notifications.jsonl';
+
+/** Les états qu'une ligne peut porter. */
 export const PUBLIE = 'publie';
 export const ECHOUE = 'echoue';
 export const INDETERMINE = 'indetermine';
+/**
+ * UN QUATRIÈME ÉTAT, et il a fallu une raison sérieuse pour l'ajouter.
+ *
+ * « Personne n'est abonné » n'est ni un succès ni une panne. L'inscrire en
+ * `echoue` ferait sonner une alarme tous les jours sans raison — et une alarme
+ * qui sonne pour rien est une alarme qu'on débranche (ANO-10). L'inscrire en
+ * `publie` serait un mensonge : rien n'a atteint personne.
+ *
+ * On le nomme donc, au lieu de le tordre dans un état voisin. C'est la même
+ * discipline que le détecteur d'éditions, qui distingue « absence voulue » de
+ * « manque inexpliqué » : un état fourre-tout finit toujours par mentir.
+ */
+export const SANS_DESTINATAIRE = 'sans-destinataire';
 
 /**
  * Une ligne de journal, mise en forme.

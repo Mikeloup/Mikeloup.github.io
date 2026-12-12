@@ -420,5 +420,31 @@ ep('l outil attend la page AVANT d envoyer, et l age avant la page', () => {
     'et l age avant la page : inutile d attendre six minutes pour une edition perimee');
 });
 
+// --- OS-07 : LA CHAINE DOIT DEPOSER SON JOURNAL -----------------------------
+//
+// Ces epreuves ne lisent pas du code, elles lisent le WORKFLOW. Meme methode
+// que l'epreuve qui compare la promesse de la page et la boucle des trois
+// editions : le code peut parfaitement ecrire un journal que le workflow ne
+// pousse jamais, et c'est invisible parce que tout sort en vert.
+const YML = fs.readFileSync(
+  new URL('../.github/workflows/notification-flash.yml', import.meta.url), 'utf8');
+
+ep('le workflow ajoute le journal a l index', () => {
+  assert.match(YML, /git add -- data\/journal-notifications\.jsonl/);
+});
+ep('il compare APRES avoir ajoute : un fichier neuf est invisible autrement', () => {
+  assert.match(YML, /git diff --cached --quiet -- data\/journal-notifications\.jsonl/);
+});
+ep('il pousse le journal', () => { assert.match(YML, /git push origin/); });
+ep('IL LE FAIT MEME QUAND L ENVOI A ECHOUE', () => {
+  assert.match(YML, /if: always\(\)/);
+});
+ep('il a le droit d ecrire dans le depot', () => {
+  assert.match(YML, /contents: write/);
+});
+ep('il n utilise jamais git add -A (D-16)', () => {
+  assert.ok(!YML.split('\n').some((l) => l.trim().startsWith('git add -A')));
+});
+
 console.log(rates ? `ECHEC : ${total} épreuve(s), ${rates} ratée(s).`
   : `  ${total} épreuve(s), ${rates} ratée(s).`);

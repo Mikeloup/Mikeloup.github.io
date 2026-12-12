@@ -1,0 +1,255 @@
+/**
+ * EPREUVES DU PILIER RAYONNEMENT.
+ *
+ * Ce qu'elles protegent, et pourquoi chacune existe :
+ *
+ *  - un annuaire de podcast ne doit JAMAIS pouvoir compter comme une citation
+ *    de presse. C'est la faute la plus facile a commettre et la plus difficile
+ *    a rattraper, parce qu'un chiffre flatteur ne declenche aucune alarme ;
+ *  - une mention non verifiee ne doit jamais atteindre le site. La page
+ *    publique est lue par les medias qu'elle cite : une erreur y est publique ;
+ *  - une donnee non mesuree doit se dire « inconnue » et non « zero » (R-11) ;
+ *  - ce depot est PUBLIC : une note interne qui s'y glisse est une fuite.
+ *
+ * Executer : node tools/essai-rayonnement.mjs
+ */
+import fs from 'node:fs/promises';
+import * as ray from '../src/rayonnement.mjs';
+
+let faites = 0;
+let ratees = 0;
+
+function veut(nom, reel, attendu) {
+  faites += 1;
+  const a = JSON.stringify(reel);
+  const b = JSON.stringify(attendu);
+  if (a === b) return;
+  ratees += 1;
+  console.log(`  RATEE  ${nom}\n         attendu ${b}\n         obtenu  ${a}`);
+}
+
+function vrai(nom, condition) { veut(nom, !!condition, true); }
+
+const base = {
+  id: 'x', media: 'M', titre: 'T', url: 'https://exemple.test/a',
+  categorie: 'A', statut_verification: ray.VERIFIE, date_verification: '2026-12-12',
+};
+
+// ---------------------------------------------------------------- publication
+vrai('une citation A verifiee avec URL est publiable', ray.estPubliable(base));
+
+veut('un ANNUAIRE (F) n’est jamais publiable, meme verifie',
+  ray.estPubliable({ ...base, categorie: 'F' }), false);
+
+veut('une NON VERIFIEE (G) n’est jamais publiable, meme avec une URL',
+  ray.estPubliable({ ...base, categorie: 'G' }), false);
+
+veut('une categorie valide mais un statut non verifie ne publie pas',
+  ray.estPubliable({ ...base, statut_verification: 'partiellement-verifie' }), false);
+
+veut('une entree INFIRMEE ne publie pas',
+  ray.estPubliable({ ...base, statut_verification: 'infirme' }), false);
+
+veut('une entree verifiee SANS URL ne publie pas -- on ne publie pas un lien '
+  + 'qui n’existe pas', ray.estPubliable({ ...base, url: '' }), false);
+
+veut('une entree vide ne publie pas', ray.estPubliable(null), false);
+
+// ------------------------------------------------------------------ indicateurs
+{
+  const refs = [
+    { ...base, id: 'a1', categorie: 'A', groupe_doublon: 'g1', domaine: 'un.test' },
+    { ...base, id: 'f1', categorie: 'F', groupe_doublon: 'g2', domaine: 'annuaire.test' },
+    { ...base, id: 'g1', categorie: 'G', groupe_doublon: 'g3', domaine: 'piste.test' },
+  ];
+  const i = ray.indicateurs(refs);
+  veut('UN ANNUAIRE ET UNE PISTE NE GONFLENT PAS LE TOTAL : 3 entrees, '
+    + '1 seule compte', i.rayonnement_total, 1);
+  veut('les annuaires exclus sont comptes a part, pour que le retrait se voie',
+    i.exclus_annuaires, 1);
+  veut('les non verifiees exclues sont comptees a part',
+    i.exclus_non_verifiees, 1);
+  veut('les domaines distincts ignorent aussi F et G', i.domaines_distincts, 1);
+  veut('une seule citation independante', i.citations_independantes, 1);
+}
+
+// --------------------------------------------------------------------- doublons
+{
+  const refs = [
+    { ...base, id: 'vo', date_publication: '2025-03-01', groupe_doublon: 'enquete' },
+    { ...base, id: 'traduction', date_publication: '2025-03-04', groupe_doublon: 'enquete' },
+  ];
+  const u = ray.dedoublonner(refs);
+  veut('deux publications d’une meme enquete ne font qu’une reference',
+    u.length, 1);
+  veut('le representant retenu est l’ORIGINAL, pas sa traduction',
+    u[0].id, 'vo');
+  veut('le nombre de doublons absorbes est conserve', u[0].doublons, 1);
+  veut('une enquete publiee deux fois compte UNE fois dans les indicateurs',
+    ray.indicateurs(refs).rayonnement_total, 1);
+}
+
+{
+  const refs = [
+    { ...base, id: 'seule-1', groupe_doublon: '' },
+    { ...base, id: 'seule-2', groupe_doublon: '' },
+  ];
+  veut('SANS groupe declare, deux entrees restent DEUX : on ne fusionne '
+    + 'jamais par defaut', ray.dedoublonner(refs).length, 2);
+}
+
+// ------------------------------------------------------- inconnu n’est pas zero
+{
+  const i = ray.indicateurs([
+    { ...base, id: 'l1', groupe_doublon: 'l1' },
+    { ...base, id: 'l2', groupe_doublon: 'l2', lien_entrant_site: 'oui' },
+    { ...base, id: 'l3', groupe_doublon: 'l3', lien_entrant_site: 'non' },
+  ]);
+  veut('un lien entrant non mesure se compte comme INCONNU',
+    i.liens_entrants, { oui: 1, non: 1, inconnus: 1 });
+}
+
+// --------------------------------------------------------------- la validation
+veut('une entree sans titre est signalee',
+  ray.valider({ ...base, titre: '' }).some((m) => m.includes('titre')), true);
+
+veut('une categorie inventee est signalee',
+  ray.valider({ ...base, categorie: 'Z' }).some((m) => m.includes('catégorie inconnue')), true);
+
+veut('« verifie » SANS date de verification est signale -- sinon le mot '
+  + 'remplace le travail (R-03)',
+  ray.valider({ ...base, date_verification: '' })
+    .some((m) => m.includes('sans date')), true);
+
+veut('un champ publier qui CONTREDIT le calcul est signale (R-16)',
+  ray.valider({ ...base, publier: false }).some((m) => m.includes('contredit')), true);
+
+veut('UNE NOTE INTERNE DANS LE DEPOT PUBLIC EST SIGNALEE COMME UNE FUITE',
+  ray.valider({ ...base, note_interne: 'ne pas dire a X' })
+    .some((m) => m.includes('PUBLIC')), true);
+
+veut('une entree correcte ne declenche rien', ray.valider(base), []);
+
+// ------------------------------------------------- le registre reel du depot
+{
+  const brut = JSON.parse(
+    await fs.readFile(new URL('../data/rayonnement/registre.json', import.meta.url), 'utf8'),
+  );
+  const refs = brut.references;
+  vrai('le registre reel porte au moins une reference', refs.length > 0);
+
+  const defauts = refs.flatMap((r) => ray.valider(r).map((m) => `${r.id} : ${m}`));
+  veut('LE REGISTRE REEL NE PORTE AUCUN DEFAUT', defauts, []);
+
+  const ids = refs.map((r) => r.id);
+  veut('aucun identifiant en double dans le registre reel',
+    ids.length - new Set(ids).size, 0);
+
+  // Les deux entrees les plus sensibles du registre, nommement.
+  const blast = refs.find((r) => r.id === 'blast-2026-12-11-lisnard');
+  vrai('l’article de Blast est bien au registre', !!blast);
+  veut('L’ARTICLE DE BLAST N’EST PAS PUBLIABLE : sa presence dans le corps '
+    + 'du texte n’est pas verifiee', ray.estPubliable(blast), false);
+
+  const onu = refs.find((r) => r.id === 'onu-s-2025-130');
+  vrai('le document S/2025/130 est bien au registre', !!onu);
+  veut('LE DOCUMENT S/2025/130 N’EST PAS PUBLIABLE', ray.estPubliable(onu), false);
+  vrai('le contexte de S/2025/130 dit explicitement que ce n’est PAS une '
+    + 'reconnaissance par les Nations unies',
+  /n.est pas une reconnaissance/i.test(onu.contexte));
+
+  // Et la verite du jour, inscrite comme une epreuve pour qu'une derive se
+  // voie : si un jour ce chiffre passe a 1, c'est que quelqu'un a verifie une
+  // citation independante -- ou qu'il a mal classe une reprise.
+  const i = ray.indicateurs(refs);
+  veut('au 12 decembre 2026, ZERO citation journalistique independante '
+    + 'verifiee', i.citations_independantes, 0);
+  vrai('toutes les entrees publiables sont des reprises ou des mentions, '
+    + 'pas des citations', i.reprises > 0);
+}
+
+
+// ============================================================== LA VEILLE ===
+
+veut('« Tandem TV » est reconnu',
+  ray.semblePertinent({ titre: 'Entretien sur Tandem TV' }), true);
+veut('« tandemtv.net » est reconnu dans une URL',
+  ray.semblePertinent({ titre: 'x', url: 'https://m.test/a?s=tandemtv.net' }), true);
+veut('le nom en hebreu est reconnu',
+  ray.semblePertinent({ titre: 'ראיון ב טנדם' }), true);
+veut('« tandem » SEUL ne suffit pas -- sinon les tandems de velo entrent',
+  ray.semblePertinent({ titre: 'Le tandem de la droite se dessine' }), false);
+veut('LA SERIE POLICIERE « Tandem » EST ECARTEE : c’est l’homonyme qui '
+  + 'remplit les resultats',
+ray.semblePertinent({ titre: 'Tandem TV, serie policiere', url: 'https://www.imdb.com/x' }), false);
+veut('une fiche marchande est ecartee',
+  ray.semblePertinent({ titre: 'Tandem TV', url: 'https://www.amazon.in/Tandem-TV/dp/B0' }), false);
+
+veut('les parametres de campagne ne creent pas un doublon',
+  ray.urlNormalisee('https://M.test/Article/?utm_source=x&fbclid=y#bas'),
+  'https://m.test/article');
+veut('deux URL identiques a la casse pres se valent',
+  ray.urlNormalisee('https://m.test/A/') === ray.urlNormalisee('https://M.test/a'), true);
+
+veut('le domaine est lu sans le www', ray.domaineDe('https://www.Blast-Info.fr/a'), 'blast-info.fr');
+veut('une URL illisible rend un domaine vide, pas une exception', ray.domaineDe('pas une url'), '');
+
+{
+  const refs = [{ ...base, url: 'https://m.test/article' }];
+  vrai('UN ARTICLE DEJA AU REGISTRE EST RECONNU MALGRE SES PARAMETRES',
+    ray.dejaConnu({ url: 'https://m.test/article?utm_campaign=z' }, refs));
+  veut('un article inconnu n’est pas dit connu',
+    ray.dejaConnu({ url: 'https://m.test/autre' }, refs), false);
+}
+
+{
+  const c = ray.candidatVersEntree(
+    { titre: 'Tandem TV citee', url: 'https://m.test/a', source: 'Flux X' },
+    { aujourdhui: new Date('2026-12-12T09:00:00Z') },
+  );
+  veut('UNE TROUVAILLE AUTOMATIQUE ARRIVE TOUJOURS EN CATEGORIE G',
+    c.categorie, 'G');
+  veut('elle n’est jamais marquee verifiee', c.statut_verification, 'non-verifie');
+  veut('elle n’est JAMAIS publiable : une machine n’a pas lu l’article',
+    ray.estPubliable(c), false);
+  veut('la mise en cause reste inconnue, et non « non »', c.mise_en_cause, 'inconnu');
+  veut('elle ne porte aucune note interne dans un depot public', c.note_interne, '');
+  veut('une trouvaille automatique passe la validation sans defaut',
+    ray.valider(c), []);
+}
+
+{
+  const xml = `<?xml version="1.0"?><rss><channel>
+    <item><title><![CDATA[Goldin sur Tandem TV]]></title>
+      <link>https://tj.test/a</link><pubDate>Wed, 10 Dec 2026 08:00:00 +0000</pubDate>
+      <description>&lt;p&gt;Un entretien&lt;/p&gt;</description></item>
+    <item><title>Le tandem de la droite</title><link>https://autre.test/b</link></item>
+  </channel></rss>`;
+  const lus = ray.lireFlux(xml, { source: 'test' });
+  veut('le lecteur de flux lit les deux entrees', lus.length, 2);
+  veut('il sort le CDATA sans ses balises', lus[0].titre, 'Goldin sur Tandem TV');
+  veut('il nettoie le HTML echappe du resume', lus[0].resume, 'Un entretien');
+
+  const t = ray.trier(lus, [], { aujourdhui: new Date('2026-12-12T09:00:00Z') });
+  veut('un seul des deux est retenu : l’autre est un homonyme', t.nouveaux.length, 1);
+  veut('l’ecarte est compte, pas oublie en silence', t.ecartes, 1);
+
+  // RELANCE : le meme passage, registre deja rempli.
+  const t2 = ray.trier(lus, t.nouveaux, { aujourdhui: new Date('2026-12-12T09:00:00Z') });
+  veut('RELANCER LA VEILLE NE CREE AUCUN DOUBLON', t2.nouveaux.length, 0);
+  veut('et le deja-connu est compte comme tel', t2.deja_connus, 1);
+
+  // Deux flux rapportant le meme article dans le MEME passage.
+  const t3 = ray.trier([lus[0], { ...lus[0], url: 'https://tj.test/a?utm_source=x' }], [],
+    { aujourdhui: new Date('2026-12-12T09:00:00Z') });
+  veut('deux flux qui rapportent le meme article ne font qu’une piste',
+    t3.nouveaux.length, 1);
+}
+
+veut('un flux vide ne fait pas lever le lecteur', ray.lireFlux('').length, 0);
+veut('un flux abime ne fait pas lever le lecteur',
+  ray.lireFlux('<rss><channel><item><title>cassé').length, 0);
+
+
+console.log(`\n${faites} épreuve(s), ${ratees} ratée(s).`);
+if (ratees) process.exit(1);

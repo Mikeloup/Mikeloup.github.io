@@ -1,0 +1,392 @@
+/**
+ * LE RAYONNEMENT MEDIATIQUE -- quatrieme pilier de Tandem 360.
+ *
+ * Ce module ne fait QUE du calcul. Il ne lit pas le reseau, il n'ecrit rien :
+ * c'est ce qui permet de l'eprouver entierement hors ligne, et c'est la lecon
+ * de R-21 (eprouver chez soi une chose destinee a une autre machine ne prouve
+ * rien si le code touche au monde).
+ *
+ * LA REGLE QUI JUSTIFIE CE FICHIER. On peut faire dire a une liste de liens a
+ * peu pres n'importe quoi. Un annuaire de podcast et une enquete de presse
+ * sont deux lignes de la meme forme, et si on les additionne on obtient un
+ * chiffre flatteur qui ne veut rien dire. Michael l'a demande explicitement :
+ * les categories F (annuaire) et G (non verifiee) ne doivent pas gonfler les
+ * indicateurs. Ici, elles ne PEUVENT pas : `indicateurs()` les retire avant de
+ * compter, et `estPubliable()` les refuse. Ce n'est pas une consigne ecrite
+ * dans un commentaire, c'est une fonction avec des epreuves.
+ */
+
+/** Les sept categories. L'ordre est celui de l'ordre de mission. */
+export const CATEGORIES = {
+  A: 'Citation journalistique indépendante',
+  B: 'Reprise d’une émission par un autre média',
+  C: 'Référence institutionnelle ou documentaire',
+  D: 'Publication d’un partenaire',
+  E: 'Mention professionnelle, culturelle ou associative',
+  F: 'Référencement automatique ou annuaire',
+  G: 'Mention non encore vérifiée',
+};
+
+/**
+ * Les categories qui comptent comme du rayonnement.
+ *
+ * F est exclue parce qu'un annuaire ne parle pas de nous : il nous liste.
+ * G est exclue parce qu'une mention non verifiee n'est pas une mention, c'est
+ * une piste -- et une piste qui compte dans un indicateur est un mensonge en
+ * attente.
+ */
+export const CATEGORIES_RAYONNEMENT = ['A', 'B', 'C', 'D', 'E'];
+
+/** Seul ce statut autorise la publication. Les autres sont des brouillons. */
+export const VERIFIE = 'verifie-source-primaire';
+
+export const STATUTS = [
+  VERIFIE, 'partiellement-verifie', 'non-verifie', 'infirme',
+];
+
+/** Les champs sans lesquels une entree n'est pas exploitable. */
+const OBLIGATOIRES = ['id', 'media', 'titre', 'categorie', 'statut_verification'];
+
+/**
+ * Une entree est-elle publiable sur le site ?
+ *
+ * TROIS CONDITIONS, toutes necessaires. La troisieme est la plus importante :
+ * une entree verifiee mais de categorie F reste non publiable, et une entree
+ * de categorie A mais non verifiee reste non publiable. On ne publie que
+ * l'intersection.
+ */
+export function estPubliable(ref) {
+  if (!ref || typeof ref !== 'object') return false;
+  if (!CATEGORIES_RAYONNEMENT.includes(ref.categorie)) return false;
+  if (ref.statut_verification !== VERIFIE) return false;
+  if (!ref.url) return false;
+  return true;
+}
+
+/**
+ * Ce qui manque ou cloche dans une entree. Tableau vide = rien a signaler.
+ *
+ * Volontairement severe sur un point : une entree qui se declare verifiee sans
+ * date de verification n'est pas verifiee. Sinon « verifie » devient un mot
+ * qu'on ecrit, et non un travail qu'on a fait (R-03).
+ */
+export function valider(ref) {
+  const maux = [];
+  if (!ref || typeof ref !== 'object') return ['l’entrée n’est pas un objet'];
+  for (const c of OBLIGATOIRES) {
+    if (!ref[c]) maux.push(`champ obligatoire manquant : ${c}`);
+  }
+  if (ref.categorie && !Object.keys(CATEGORIES).includes(ref.categorie)) {
+    maux.push(`catégorie inconnue : ${ref.categorie}`);
+  }
+  if (ref.statut_verification && !STATUTS.includes(ref.statut_verification)) {
+    maux.push(`statut inconnu : ${ref.statut_verification}`);
+  }
+  if (ref.statut_verification === VERIFIE && !ref.date_verification) {
+    maux.push('se déclare vérifiée sans date de vérification');
+  }
+  if (ref.statut_verification === VERIFIE && !ref.url) {
+    maux.push('se déclare vérifiée sans URL');
+  }
+  // `publier` est calcule. S'il est inscrit a la main et contredit le calcul,
+  // c'est le genre de divergence qui ne se voit jamais a l'oeil nu (R-16).
+  if (typeof ref.publier === 'boolean' && ref.publier !== estPubliable(ref)) {
+    maux.push(`le champ publier (${ref.publier}) contredit le calcul `
+      + `(${estPubliable(ref)})`);
+  }
+  if (ref.note_interne) {
+    maux.push('note_interne non vide : ce dépôt est PUBLIC, cette note serait '
+      + 'lisible par tout le monde');
+  }
+  return maux;
+}
+
+/**
+ * Regroupe les doublons et n'en garde qu'un par groupe.
+ *
+ * POURQUOI CE N'EST PAS COSMETIQUE. L'Orient-Le Jour et L'Orient Today peuvent
+ * publier la meme enquete en deux langues : ce sont deux publications et UNE
+ * SEULE enquete. Les compter deux fois double un indicateur sans que personne
+ * ne mente. Le groupe se declare a la main dans `groupe_doublon` ; a defaut,
+ * l'identifiant fait office de groupe, donc une entree sans groupe est
+ * unique -- jamais fusionnee par accident.
+ *
+ * Le representant retenu est la plus ancienne publication connue : l'original
+ * plutot que sa reprise. Une entree sans date passe apres celles qui en ont.
+ */
+export function dedoublonner(references = []) {
+  const groupes = new Map();
+  for (const ref of references) {
+    const cle = ref.groupe_doublon || ref.id;
+    if (!groupes.has(cle)) groupes.set(cle, []);
+    groupes.get(cle).push(ref);
+  }
+  const sorti = [];
+  for (const membres of groupes.values()) {
+    const tries = [...membres].sort((a, b) => {
+      const da = a.date_publication || '9999-99-99';
+      const db = b.date_publication || '9999-99-99';
+      return da < db ? -1 : da > db ? 1 : 0;
+    });
+    sorti.push({ ...tries[0], doublons: membres.length - 1 });
+  }
+  return sorti;
+}
+
+/**
+ * Les indicateurs du pilier, F et G retirees AVANT tout comptage.
+ *
+ * `inconnu` plutot que zero (R-11) : un champ qu'on n'a pas encore mesure --
+ * un lien entrant, par exemple -- se compte dans `inconnus`, pas dans les
+ * absences. Un tableau de bord qui affiche « 0 lien entrant » alors que
+ * personne n'a regarde est un tableau de bord qui ment.
+ */
+export function indicateurs(references = []) {
+  const uniques = dedoublonner(references);
+  const compte = uniques.filter((r) => CATEGORIES_RAYONNEMENT.includes(r.categorie));
+  const parCategorie = {};
+  for (const c of Object.keys(CATEGORIES)) parCategorie[c] = 0;
+  for (const r of uniques) {
+    if (parCategorie[r.categorie] !== undefined) parCategorie[r.categorie] += 1;
+  }
+  const parAnnee = {};
+  for (const r of compte) {
+    const an = (r.date_publication || '').slice(0, 4) || 'date inconnue';
+    parAnnee[an] = (parAnnee[an] || 0) + 1;
+  }
+  const parPays = {};
+  const parLangue = {};
+  for (const r of compte) {
+    parPays[r.pays || 'inconnu'] = (parPays[r.pays || 'inconnu'] || 0) + 1;
+    parLangue[r.langue || 'inconnu'] = (parLangue[r.langue || 'inconnu'] || 0) + 1;
+  }
+  const liens = { oui: 0, non: 0, inconnus: 0 };
+  for (const r of compte) {
+    if (r.lien_entrant_site === true || r.lien_entrant_site === 'oui') liens.oui += 1;
+    else if (r.lien_entrant_site === false || r.lien_entrant_site === 'non') liens.non += 1;
+    else liens.inconnus += 1;
+  }
+  return {
+    // Le chiffre qu'on cite en premier, et le seul qui merite le mot
+    // « citation » : categorie A, dedoublonnee.
+    citations_independantes: compte.filter((r) => r.categorie === 'A').length,
+    references_institutionnelles: compte.filter((r) => r.categorie === 'C').length,
+    reprises: compte.filter((r) => r.categorie === 'B').length,
+    rayonnement_total: compte.length,
+    domaines_distincts: new Set(compte.map((r) => r.domaine).filter(Boolean)).size,
+    publiables: references.filter(estPubliable).length,
+    en_attente_validation: references.filter(
+      (r) => r.statut_verification !== VERIFIE && r.statut_verification !== 'infirme',
+    ).length,
+    // Ce que l'on retire explicitement, pour que le retrait soit visible et
+    // non silencieux.
+    exclus_annuaires: uniques.filter((r) => r.categorie === 'F').length,
+    exclus_non_verifiees: uniques.filter((r) => r.categorie === 'G').length,
+    parCategorie,
+    parAnnee,
+    parPays,
+    parLangue,
+    liens_entrants: liens,
+  };
+}
+
+/** Les entrees publiables, les plus recentes d'abord. */
+export function pourLeSite(references = []) {
+  return dedoublonner(references.filter(estPubliable))
+    .sort((a, b) => (b.date_publication || '').localeCompare(a.date_publication || ''));
+}
+
+/** Les annees presentes, decroissantes -- pour les filtres de la page. */
+export function annees(references = []) {
+  return [...new Set(pourLeSite(references)
+    .map((r) => (r.date_publication || '').slice(0, 4))
+    .filter(Boolean))].sort().reverse();
+}
+
+/* ===========================================================================
+   LA VEILLE. Tout ce qui suit transforme des resultats de flux en candidats,
+   SANS toucher au reseau : la lecture des flux se fait ailleurs et passe ici
+   son texte. C'est ce decoupage qui rend la veille eprouvable hors ligne.
+   =========================================================================== */
+
+/**
+ * Les formes du nom a reconnaitre. Volontairement etroit : « tandem » seul
+ * ramene des tandems de velo, des duos politiques et une serie televisee
+ * francaise qui porte ce nom. Chaque faux positif coute une relecture humaine.
+ */
+export const MOTIFS = [
+  /tandem\s*tv/i, /tandemtv/i, /tandem\s*t\.?v\.?\b/i,
+  /tandemtv\.net/i, /טנדם/i, /تانديم/i,
+];
+
+/**
+ * Les homonymes connus, a ecarter avant toute chose.
+ *
+ * « Tandem » est le titre d'une serie policiere de France 3 : elle remplit les
+ * resultats et n'a aucun rapport. On l'ecarte sur le DOMAINE et sur des
+ * formules, jamais sur le seul mot « serie » -- un article sur une serie
+ * d'attentats cite peut-etre Tandem TV.
+ */
+export const HOMONYMES = [
+  /imdb\.com/i, /thetvdb\.com/i, /allocine\./i, /amazon\./i, /wikipedia\.org\/wiki\/Tandem_\(/i,
+  /t[ée]l[ée]\s*2\s*semaines/i, /s[ée]rie\s+polici[èe]re/i,
+];
+
+/** Le texte parle-t-il de nous, autant qu'on puisse le dire sans le lire ? */
+export function semblePertinent({ titre = '', resume = '', url = '' } = {}) {
+  const tout = `${titre} ${resume} ${url}`;
+  if (HOMONYMES.some((h) => h.test(tout))) return false;
+  return MOTIFS.some((m) => m.test(tout));
+}
+
+/** Le domaine d'une URL, en minuscules et sans « www. ». Vide si illisible. */
+export function domaineDe(url = '') {
+  try { return new URL(url).hostname.replace(/^www\./i, '').toLowerCase(); }
+  catch { return ''; }
+}
+
+/**
+ * Normalise une URL pour la comparaison : on retire les parametres de
+ * campagne, qui font passer deux fois le meme article pour deux articles.
+ */
+export function urlNormalisee(url = '') {
+  try {
+    const u = new URL(url);
+    for (const p of [...u.searchParams.keys()]) {
+      if (/^(utm_|fbclid|gclid|mc_|ref$|source$)/i.test(p)) u.searchParams.delete(p);
+    }
+    u.hash = '';
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}${u.search}`.toLowerCase();
+  } catch { return (url || '').trim().toLowerCase(); }
+}
+
+/**
+ * Un candidat est-il DEJA au registre ?
+ *
+ * Sur l'URL normalisee, pas sur le titre : un media qui retouche son titre ne
+ * doit pas creer un doublon, et deux articles differents peuvent partager un
+ * titre. C'est ce qui rend la veille relancable sans rien dupliquer.
+ */
+export function dejaConnu(candidat, references = []) {
+  const u = urlNormalisee(candidat.url);
+  if (!u) return false;
+  return references.some((r) => urlNormalisee(r.url) === u
+    || urlNormalisee(r.url_canonique) === u);
+}
+
+/**
+ * Transforme une entree de flux en entree de registre, TOUJOURS en categorie G
+ * et TOUJOURS non verifiee.
+ *
+ * C'EST LE POINT LE PLUS IMPORTANT DE LA VEILLE. Une machine ne peut pas
+ * savoir si un article cite Tandem TV comme source ou s'il la met en cause :
+ * il faut avoir lu le texte. Classer automatiquement en A, c'est fabriquer un
+ * indicateur faux avec l'air de l'objectivite. La veille apporte donc des
+ * PISTES, qu'un humain promeut -- jamais des citations.
+ */
+export function candidatVersEntree(c, { aujourdhui = new Date() } = {}) {
+  const jour = aujourdhui.toISOString().slice(0, 10);
+  const dom = domaineDe(c.url);
+  const base = (c.titre || dom || 'piste').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+  return {
+    id: `veille-${jour}-${base || 'piste'}`,
+    date_publication: (c.date || '').slice(0, 10),
+    date_decouverte: jour,
+    media: c.media || dom,
+    domaine: dom,
+    pays: '',
+    langue: c.langue || '',
+    titre: c.titre || '',
+    url: c.url || '',
+    url_canonique: c.url || '',
+    categorie: 'G',
+    resume: c.resume || '',
+    passage: '',
+    emission: '',
+    url_youtube: '',
+    url_tandemtv: '',
+    personnes: [],
+    contexte: `Trouvée automatiquement le ${jour} par la veille (${c.source || 'flux'}). `
+      + 'NON RELUE : la catégorie et le caractère éventuellement critique '
+      + 'doivent être établis par un humain avant toute publication.',
+    sensible: false,
+    mise_en_cause: 'inconnu',
+    statut_verification: 'non-verifie',
+    date_verification: '',
+    groupe_doublon: '',
+    lien_entrant_site: 'inconnu',
+    lien_youtube_present: 'inconnu',
+    publier: false,
+    archive: 'non',
+    note_interne: '',
+  };
+}
+
+/**
+ * Lecteur de flux RSS/Atom, sans dependance.
+ *
+ * Volontairement tolerant : un flux casse ne doit pas arreter la veille, il
+ * doit rendre ce qu'il peut et le dire. Un flux qui repond du vide et un flux
+ * qui ne repond pas sont DEUX choses differentes (R-22) -- c'est l'appelant
+ * qui les distingue, ce lecteur ne voit que du texte.
+ */
+export function lireFlux(xml = '', { source = '' } = {}) {
+  const items = [];
+  const blocs = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
+  const champ = (bloc, nom) => {
+    const m = bloc.match(new RegExp(`<${nom}\\b[^>]*>([\\s\\S]*?)</${nom}>`, 'i'));
+    if (!m) return '';
+    // L'ORDRE COMPTE, et une epreuve l'a prouve. Retirer les balises AVANT de
+    // desechapper laisse passer « &lt;p&gt; » : il redevient « <p> » une fois
+    // le retrait fait, et s'affiche au lecteur. On desechappe d'abord, on
+    // retire ensuite -- et « &amp; » en dernier, sinon « &amp;lt; » se
+    // transforme en balise en deux temps.
+    return m[1]
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ').trim();
+  };
+  for (const bloc of blocs) {
+    let url = champ(bloc, 'link');
+    if (!url) {
+      const href = bloc.match(/<link\b[^>]*href=["']([^"']+)["']/i);
+      url = href ? href[1] : '';
+    }
+    items.push({
+      titre: champ(bloc, 'title'),
+      url,
+      date: champ(bloc, 'pubDate') || champ(bloc, 'updated') || champ(bloc, 'published'),
+      resume: (champ(bloc, 'description') || champ(bloc, 'summary')).slice(0, 400),
+      source,
+    });
+  }
+  return items;
+}
+
+/**
+ * La chaine complete d'un passage de veille, sans reseau : des entrees de flux
+ * en entree, des entrees de registre nouvelles en sortie.
+ *
+ * Deduplique DEUX FOIS : contre le registre existant, et contre les autres
+ * candidats du meme passage -- deux flux rapportent souvent le meme article.
+ */
+export function trier(entreesDeFlux = [], references = [], opts = {}) {
+  const retenus = [];
+  const vus = new Set(references.map((r) => urlNormalisee(r.url)).filter(Boolean));
+  let ecartes = 0;
+  let connus = 0;
+  for (const e of entreesDeFlux) {
+    if (!semblePertinent(e)) { ecartes += 1; continue; }
+    const u = urlNormalisee(e.url);
+    if (!u) { ecartes += 1; continue; }
+    if (vus.has(u)) { connus += 1; continue; }
+    vus.add(u);
+    retenus.push(candidatVersEntree(e, opts));
+  }
+  return { nouveaux: retenus, ecartes, deja_connus: connus, lus: entreesDeFlux.length };
+}

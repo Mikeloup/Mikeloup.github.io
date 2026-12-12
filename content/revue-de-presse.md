@@ -1,21 +1,32 @@
-# Revue de presse
+# Tandem TV dans les médias
 
-Retrouvez ici les articles, citations et reprises de Tandem TV dans les médias, ainsi que notre sélection de lectures sur l'actualité d'Israël et du monde juif.
+Nos émissions sont parfois reprises, citées ou commentées ailleurs. Cette page
+rassemble ces mentions, avec pour chacune sa date, le média concerné et un lien
+direct vers la publication d'origine.
 
-## Ils parlent de nous
+Trois précisions, parce qu'elles comptent.
 
-<!-- Ajoutez une ligne par reprise média, la plus récente en haut. -->
+**Une mention n'est pas une approbation.** Un média qui cite Tandem TV ne la
+soutient pas, ne la recommande pas et ne la cautionne pas. Nous recensons ici ce
+qui a été publié, y compris lorsque le ton est critique.
 
-| Date | Média | Sujet | Lien |
-| --- | --- | --- | --- |
-| — | — | *À compléter* | — |
+**Nous distinguons la nature de chaque mention.** Reprendre une de nos émissions
+n'est pas la même chose que la citer comme source dans une enquête
+indépendante, et ni l'une ni l'autre n'est une référence institutionnelle. Le
+libellé figure à côté de chaque entrée.
 
-## Notre sélection de la semaine
+**Rien n'apparaît ici sans avoir été vérifié à la source.** Une piste trouvée
+dans un moteur de recherche n'est pas une citation : tant que la publication
+d'origine n'a pas été relue, la mention reste dans notre registre interne et ne
+s'affiche pas sur cette page. Les annuaires et les plateformes qui nous
+référencent automatiquement n'y figurent pas non plus — être listé n'est pas
+être cité.
 
-<!-- Quelques liens commentés vers des articles marquants. -->
+{{rayonnement}}
 
-- *À compléter.*
+## Vous avez cité Tandem TV ?
 
----
-
-> *Cette page se modifie dans le fichier `content/revue-de-presse.md`, en Markdown. Une ligne de tableau = une entrée. Le reste du site continue de se mettre à jour automatiquement depuis YouTube.*
+Si vous êtes journaliste, chercheur ou documentariste et que vous avez utilisé
+l'une de nos émissions, écrivez-nous à {{email}} : nous l'ajouterons après
+vérification. Nos retranscriptions sont librement consultables sur chaque page
+d'émission, avec les horodatages, pour faciliter la citation exacte.

@@ -4362,3 +4362,128 @@ document.addEventListener('click', function (e) {
     content,
   });
 }
+
+/**
+ * LE BLOC « TANDEM TV DANS LES MEDIAS », pose par {{rayonnement}} dans
+ * content/revue-de-presse.md.
+ *
+ * CE QUI N'EST PAS ICI, ET POURQUOI. Les indicateurs du pilier -- nombre de
+ * citations, de domaines, de reprises -- ne s'affichent PAS sur cette page.
+ * Ils vont au tableau de bord interne. Une page publique qui annoncerait
+ * « 0 citation journalistique independante » dirait la verite et se tirerait
+ * une balle dans le pied ; une page qui annoncerait un total gonfle en
+ * additionnant les annuaires mentirait. On ne fait ni l'un ni l'autre : la
+ * page MONTRE les references, elle ne se note pas elle-meme.
+ *
+ * Les categories F (annuaire) et G (non verifiee) n'arrivent jamais jusqu'ici :
+ * `pourLeSite()` les a deja retirees. Ce bloc ne refait pas ce tri, il ne doit
+ * pas avoir a le refaire -- une seule fonction decide (R-25 : deux endroits
+ * qui repondent a la meme question, c'est un qui mentira).
+ */
+export function blocRayonnement(references = [], { categories: libelles = {} } = {}) {
+  if (!references.length) {
+    return '<p class="muted">Cette rubrique se remplit à mesure que des médias '
+      + 'extérieurs citent ou reprennent nos émissions. Rien n’y est publié '
+      + 'avant d’avoir été vérifié à la source.</p>';
+  }
+  const annees = [...new Set(references
+    .map((r) => (r.date_publication || '').slice(0, 4)).filter(Boolean))]
+    .sort().reverse();
+  const cats = [...new Set(references.map((r) => r.categorie).filter(Boolean))].sort();
+
+  const ligne = (r) => {
+    const date = r.date_publication
+      ? `<time datetime="${escapeHtml(r.date_publication)}">${escapeHtml(
+        new Date(`${r.date_publication}T12:00:00Z`).toLocaleDateString('fr-FR',
+          { day: 'numeric', month: 'long', year: 'numeric' }),
+      )}</time>`
+      : '<span class="muted">date non précisée</span>';
+    // Le lien sort du site : rel="noopener" et une mention explicite, pour que
+    // le lecteur sache qu'il quitte Tandem TV.
+    const lien = r.url
+      ? `<a href="${escapeHtml(r.url)}" rel="noopener nofollow" target="_blank">${
+        escapeHtml(r.titre || 'Voir la publication')}</a>`
+      : escapeHtml(r.titre || '');
+    const chezNous = r.url_tandemtv
+      ? ` <a class="rp-emission" href="${escapeHtml(r.url_tandemtv)}">— voir l’émission</a>`
+      : '';
+    // La recherche se fait sur ce texte, en minuscules et sans accents : le
+    // lecteur qui tape « goldin » doit trouver « Stéphane Goldin ».
+    const cherchable = [r.media, r.titre, r.resume, ...(r.personnes || [])]
+      .filter(Boolean).join(' ')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    return `    <li class="rp-item" data-annee="${escapeHtml((r.date_publication || '').slice(0, 4))}"
+        data-categorie="${escapeHtml(r.categorie || '')}"
+        data-cherche="${escapeHtml(cherchable)}">
+      <p class="rp-meta">${date} · <strong>${escapeHtml(r.media || '')}</strong>
+        <span class="rp-cat">${escapeHtml(libelles[r.categorie] || '')}</span></p>
+      <p class="rp-titre">${lien}${chezNous}</p>
+      ${r.resume ? `<p class="rp-resume muted small">${escapeHtml(r.resume)}</p>` : ''}
+    </li>`;
+  };
+
+  return `<section class="revue-presse" id="revue-presse">
+  <div class="rp-filtres">
+    <label class="rp-champ">
+      <span class="muted small">Rechercher un média ou une personnalité</span>
+      <input type="search" id="rp-q" autocomplete="off" placeholder="Goldin, Tribune Juive…">
+    </label>
+    <label class="rp-champ">
+      <span class="muted small">Année</span>
+      <select id="rp-annee">
+        <option value="">Toutes les années</option>
+        ${annees.map((a) => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('\n        ')}
+      </select>
+    </label>
+    <label class="rp-champ">
+      <span class="muted small">Nature de la mention</span>
+      <select id="rp-cat">
+        <option value="">Toutes</option>
+        ${cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(libelles[c] || c)}</option>`).join('\n        ')}
+      </select>
+    </label>
+  </div>
+  <p class="rp-compte muted small" id="rp-compte" role="status">${references.length} mention${
+  references.length > 1 ? 's' : ''} affichée${references.length > 1 ? 's' : ''}.</p>
+  <ul class="rp-liste">
+${references.map(ligne).join('\n')}
+  </ul>
+  <script>
+  /* Les filtres fonctionnent sans serveur : tout est deja dans la page. Si le
+     script ne part pas, la liste reste entiere et lisible -- un filtre casse
+     ne doit jamais cacher le contenu. */
+  (function () {
+    var q = document.getElementById('rp-q');
+    var an = document.getElementById('rp-annee');
+    var ca = document.getElementById('rp-cat');
+    var compte = document.getElementById('rp-compte');
+    var items = [].slice.call(document.querySelectorAll('.rp-item'));
+    if (!q || !items.length) return;
+    function sansAccent(s) {
+      return s.normalize ? s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : s;
+    }
+    function filtrer() {
+      var texte = sansAccent(q.value || '').toLowerCase().trim();
+      var annee = an ? an.value : '';
+      var cat = ca ? ca.value : '';
+      var vus = 0;
+      items.forEach(function (li) {
+        var ok = (!texte || li.dataset.cherche.indexOf(texte) !== -1)
+          && (!annee || li.dataset.annee === annee)
+          && (!cat || li.dataset.categorie === cat);
+        li.hidden = !ok;
+        if (ok) vus++;
+      });
+      if (compte) {
+        compte.textContent = vus === 0
+          ? 'Aucune mention ne correspond à cette recherche.'
+          : vus + ' mention' + (vus > 1 ? 's' : '') + ' affichée' + (vus > 1 ? 's' : '') + '.';
+      }
+    }
+    [q, an, ca].forEach(function (el) {
+      if (el) { el.addEventListener('input', filtrer); el.addEventListener('change', filtrer); }
+    });
+  })();
+  </script>
+</section>`;
+}

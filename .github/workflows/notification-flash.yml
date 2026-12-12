@@ -74,6 +74,9 @@ concurrency:
   group: notification-flash
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   notifier:
     runs-on: ubuntu-latest
@@ -116,3 +119,26 @@ jobs:
               echo "::endgroup::"
             done
           fi
+
+      # LE JOURNAL PART MEME SI L'ENVOI A ECHOUE -- c'est tout son interet.
+      # Avant le 12 decembre, cette chaine n'ecrivait rien : l'envoi du
+      # 10 decembre au soir est reste invérifiable, et la chute des
+      # destinataires de 17 a 11 n'a pu etre rattachee a aucun envoi (OS-07).
+      - name: Deposer le journal des notifications
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name  "Tandem 360"
+          git config user.email "noreply@tandemtv.net"
+          # Chemin NOMME, jamais `git add -A` (D-16).
+          git add -- data/journal-notifications.jsonl 2>/dev/null || true
+          # `git diff --quiet` NE VOIT PAS un fichier non suivi : on ajoute a
+          # l'index AVANT de comparer. C'est le defaut qui a rendu le controle
+          # du site muet du 9 au 11 decembre (SITE-09).
+          if git diff --cached --quiet -- data/journal-notifications.jsonl; then
+            echo "journal inchange : rien a enregistrer."
+            exit 0
+          fi
+          git commit -m "Journal : notification du Flash [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

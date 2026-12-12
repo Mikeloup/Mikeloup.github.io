@@ -42,6 +42,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as push from '../src/push.mjs';
 import * as edi from '../src/editions.mjs';
+import * as jrn from '../src/journal.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER = path.join(ROOT, 'data', 'flash');
@@ -159,6 +160,19 @@ export function jugerReponse({ http, corps }) {
 }
 
 // --- exécution ---------------------------------------------------------------
+/**
+ * Inscrit une ligne au journal des notifications.
+ *
+ * NE LÈVE JAMAIS ET NE CHANGE JAMAIS LE CODE DE SORTIE. Une notification
+ * partie reste partie même si le journal n'a pas pu s'écrire : échouer ici
+ * ferait sortir en rouge une chaîne qui a réussi, et c'est R-01 à l'envers.
+ */
+async function noter(champs) {
+  const r = await jrn.inscrire(ROOT, { canal: 'onesignal', ...champs },
+    { fichier: jrn.FICHIER_NOTIFICATIONS, max: 2000 });
+  if (!r.ok) console.error(`(journal non ecrit : ${r.erreur})`);
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const apiKey = process.env.ONESIGNAL_API_KEY;
   const publier = String(process.env.PUBLIER || '').trim().toLowerCase() === 'oui';
@@ -288,6 +302,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
 
   if (verdictPage.etat !== push.PORTE) {
+    // UN REFUS DELIBERE EST UN EVENEMENT, et il s'inscrit. C'est la seule
+    // facon de distinguer plus tard « la chaine n'a pas tourne » de « la
+    // chaine a tourne et a refuse d'envoyer, pour une bonne raison ».
+    await noter({
+      type: 'refus-page', quoi: edition.slug, etat: jrn.ECHOUE,
+      adresse: adressePage, detail: `page non porteuse — ${verdictPage.detail}`,
+    });
     console.error('RIEN N\'A ETE ENVOYE, ET C\'EST VOULU.');
     console.error(`La page ${adressePage} ne porte pas l'edition ${edition.slug} :`);
     console.error(`  ${verdictPage.detail}`);
@@ -314,6 +335,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   const v = jugerReponse({ http, corps });
   if (v.etat === ENVOYEE) {
+    // LE NOMBRE DE DESTINATAIRES EST INSCRIT A CHAQUE LIGNE. C'est ce chiffre,
+    // relu dans le temps, qui aurait montre la chute de 17 a 11 du 10 decembre
+    // et l'aurait rattachee a un envoi precis.
+    await noter({
+      type: 'notification', quoi: edition.slug, etat: jrn.PUBLIE,
+      id: String(v.id || v.detail || ''), adresse: p.url,
+      detail: `${v.destinataires ?? 'inconnu'} destinataire(s) declares par OneSignal`,
+    });
     console.log(`SUCCES : notification ${v.detail}`);
     console.log(`         ${v.destinataires ?? '?'} destinataire(s) déclarés par OneSignal`);
     console.log('');
@@ -333,6 +362,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // dans le code ne fera apparaître des abonnés. On sort donc en 0, en le
   // disant clairement.
   if (v.etat === PERSONNE) {
+    await noter({
+      type: 'notification', quoi: edition.slug, etat: jrn.SANS_DESTINATAIRE,
+      adresse: p.url, detail: 'aucun abonne atteignable — ce n\'est pas une panne',
+    });
     console.log(`RIEN A FAIRE : ${v.detail}`);
     console.log('');
     console.log('Ce n\'est pas une panne. La chaîne fonctionne ; il n\'y a simplement');
@@ -341,10 +374,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   if (v.etat === REFUSEE) {
+    await noter({
+      type: 'notification', quoi: edition.slug, etat: jrn.ECHOUE,
+      detail: `OneSignal a refuse (HTTP ${http}) — ${v.detail}`,
+    });
     console.error(`ECHEC : OneSignal a refusé — ${v.detail}`);
     console.error(`        HTTP ${http}`);
     process.exit(1);
   }
+  await noter({
+    type: 'notification', quoi: edition.slug, etat: jrn.INDETERMINE,
+    detail: `reponse illisible (HTTP ${http}) — ${v.detail}`,
+  });
   console.error(`INDETERMINE : ${v.detail}`);
   console.error('Je ne sais pas si la notification est partie. Ce n\'est pas un succès.');
   process.exit(1);
