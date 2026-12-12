@@ -182,16 +182,24 @@ veut('une entree correcte ne declenche rien', ray.valider(base), []);
   // ici. Ce n'est pas un chiffre decoratif : une reprise mal classee en A
   // ferait monter ce compteur sans qu'aucune enquete nouvelle n'existe. On
   // verrouille donc le chiffre ET l'identite de la citation.
-  veut('TROIS citations journalistiques independantes verifiees',
-    i.citations_independantes, 3);
+  veut('QUATRE citations journalistiques independantes verifiees',
+    i.citations_independantes, 4);
   {
     const a = refs.filter((r) => r.categorie === 'A' && ray.estPubliable(r));
-    veut('et ce sont bien L’Orient Today et les deux enquetes de Blast',
+    veut('et ce sont bien L’Orient, les deux enquetes de Blast et la depeche '
+      + 'de SIWEL',
       a.map((r) => r.id).sort(),
       ['blast-2025-08-02-paul-amar', 'blast-2026-12-11-lisnard',
-        'orient-today-2024-02-27-tsav9']);
-    vrai('toutes sont marquees sensibles : les trois articles sont critiques '
-      + 'envers leur sujet', a.every((r) => r.sensible === true));
+        'orient-today-2024-02-27-tsav9', 'siwel-2026-11-mehenni']);
+    // UNE CITATION N'EST PAS FORCEMENT CRITIQUE, et l'epreuve a failli le faire
+    // croire. Les trois premieres l'etaient -- Blast deux fois, L'Orient --
+    // d'ou la regle trop large. La depeche de SIWEL, elle, est factuelle.
+    // Ce qui doit rester vrai, c'est que CHAQUE entree porte un jugement
+    // explicite sur sa sensibilite, pas qu'elles soient toutes sensibles.
+    vrai('chaque citation porte un verdict explicite de sensibilite',
+      a.every((r) => typeof r.sensible === 'boolean'));
+    vrai('les trois enquetes critiques sont bien marquees sensibles',
+      a.filter((r) => /blast|orient/.test(r.id)).every((r) => r.sensible === true));
     vrai('MAIS AUCUNE NE MET TANDEM TV EN CAUSE, et le registre le dit',
       a.every((r) => r.mise_en_cause === false));
     vrai('et chacune dit en toutes lettres que la chaine est citee comme source',
@@ -202,6 +210,17 @@ veut('une entree correcte ne declenche rien', ray.valider(base), []);
     // portent le meme groupe : elles ne comptent QUE POUR UNE. C'est le cas
     // reel que l'ordre de mission nommait, et il est desormais dans le
     // registre, pas seulement dans les epreuves.
+    // DEUX MEDIAS DIFFERENTS SUR UN MEME SUJET NE SONT PAS DES DOUBLONS.
+    // Kabyle.com et SIWEL ont tous deux couvert l'entretien de Ferhat Mehenni.
+    // Les avoir groupes, un instant, faisait disparaitre la depeche de SIWEL
+    // -- et avec elle une citation independante. Le groupe ne reunit que les
+    // publications d'un MEME article.
+    const mehenni = refs.filter((r) => /mehenni/.test(r.id) && ray.estPubliable(r));
+    veut('Kabyle.com et SIWEL comptent pour DEUX', mehenni.length, 2);
+    veut('et ne partagent aucun groupe de doublon',
+      new Set(mehenni.map((r) => r.groupe_doublon)).size, 2);
+  }
+  {
     const g = refs.filter((r) => r.groupe_doublon === 'orient-tsav9');
     veut('l’enquete de L’Orient existe en deux publications', g.length, 2);
     veut('et ne compte que pour UNE dans les indicateurs',
