@@ -1,0 +1,121 @@
+name: Bilan mensuel du rayonnement
+
+# ORDRE DE MISSION, SECTION 13. Un bilan par mois, le premier lundi, deposé
+# en issue du depot.
+#
+# POURQUOI IL PART MEME QUAND IL N'Y A RIEN. La veille quotidienne, elle, se
+# tait les jours sans trouvaille : c'est ce que Michael a demandé. Le bilan
+# mensuel fait l'inverse, et c'est deliberé. Un rendez-vous qui disparait les
+# mois creux apprend a son lecteur que le silence est une bonne nouvelle --
+# et le jour ou la chaine casse, personne ne le remarque. C'est exactement ce
+# qui s'est passé avec `surveillanceflash`, morte neuf jours sans que son
+# silence n'alerte personne (R-33).
+#
+# L'HEURE. Cron ne sait pas dire « le premier lundi ». On lance donc tous les
+# lundis du 1er au 7 : il n'y en a qu'un seul par mois. Deux horloges, comme
+# la veille, pour le changement d'heure en Israel.
+#
+# PAS DE ONESIGNAL. Canal des telespectateurs ; une alerte de direction n'y a
+# rien a faire.
+
+on:
+  schedule:
+    - cron: '17 6 1-7 * 1'   # lundi, 1er au 7, 8h17 ou 9h17 en Israël
+    - cron: '17 7 1-7 * 1'
+  workflow_dispatch:
+    inputs:
+      mois:
+        description: "Mois à traiter (AAAA-MM). Vide = le mois écoulé."
+        required: false
+        default: ""
+
+concurrency:
+  group: bilan-mensuel-rayonnement
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  bilan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Les épreuves d'abord : un bilan calculé par du code cassé serait pire
+      # qu'un bilan absent, parce qu'on le croirait.
+      - name: Les épreuves, avant tout
+        run: node tools/essai-rayonnement.mjs
+
+      - name: Est-ce bien le matin en Israël ?
+        id: garde
+        run: |
+          set -euo pipefail
+          HEURE=$(TZ=Asia/Jerusalem date +%H)
+          echo "heure locale en Israël : ${HEURE}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "passer=oui" >> "$GITHUB_OUTPUT"
+          elif [ "${HEURE}" = "09" ]; then
+            echo "passer=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "passer=non" >> "$GITHUB_OUTPUT"
+            echo "ce n'est pas 9 h en Israël : l'autre horloge s'en chargera."
+          fi
+
+      - name: Le bilan
+        id: bilan
+        if: steps.garde.outputs.passer == 'oui'
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.mois }}" ]; then
+            node tools/rapport-mensuel-rayonnement.mjs --mois "${{ inputs.mois }}"
+          else
+            node tools/rapport-mensuel-rayonnement.mjs
+          fi
+
+      - name: Déposer le journal des bilans
+        if: always() && steps.garde.outputs.passer == 'oui'
+        run: |
+          set -euo pipefail
+          git config user.name  "Tandem 360"
+          git config user.email "noreply@tandemtv.net"
+          # Chemin NOMMÉ (D-16), ajouté à l'index AVANT la comparaison : un
+          # fichier que git ne suit pas encore est invisible à `git diff`.
+          git add -- data/rayonnement/journal-bilans.jsonl 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "rien de nouveau à enregistrer."
+            exit 0
+          fi
+          git commit -m "Bilan mensuel du rayonnement : journal [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Déposer le bilan en issue
+        if: steps.garde.outputs.passer == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITRE: ${{ steps.bilan.outputs.titre }}
+          CORPS: ${{ steps.bilan.outputs.corps }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "${CORPS}" > /tmp/bilan.txt
+          # L'étiquette peut ne pas exister dans le dépôt : `gh` échoue alors
+          # ENTIÈREMENT, et le bilan serait perdu pour une étiquette. On
+          # réessaie donc sans elle avant d'abandonner.
+          if gh issue create --title "${TITRE}" --body-file /tmp/bilan.txt \
+               --label "rayonnement"; then
+            exit 0
+          fi
+          echo "l'étiquette « rayonnement » n'existe pas ou a été refusée ; nouvel essai sans elle."
+          if gh issue create --title "${TITRE}" --body-file /tmp/bilan.txt; then
+            exit 0
+          fi
+          # Un bilan qui ne part pas est un échec : tout l'intérêt de ce
+          # rendez-vous est d'arriver. La chaîne doit passer au rouge.
+          echo "::error::Le bilan mensuel n'a pas pu être déposé en issue."
+          exit 1

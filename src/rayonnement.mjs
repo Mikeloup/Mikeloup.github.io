@@ -454,3 +454,165 @@ export function dossier(references = []) {
     derniere_annee: ans[ans.length - 1] || null,
   };
 }
+
+/** Le mois qui vient de s'achever, au format AAAA-MM. */
+export function moisPrecedent(aujourdhui = new Date()) {
+  const d = new Date(Date.UTC(
+    aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1,
+  ));
+  d.setUTCMonth(d.getUTCMonth() - 1);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+const MOIS_EN_TOUTES_LETTRES = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+/** « 2026-11 » devient « novembre 2026 ». Un mois invalide se dit tel quel. */
+export function moisEnClair(mois = '') {
+  const m = /^(\d{4})-(\d{2})$/.exec(mois);
+  if (!m) return mois || 'mois inconnu';
+  const n = Number(m[2]);
+  if (n < 1 || n > 12) return mois;
+  return `${MOIS_EN_TOUTES_LETTRES[n - 1]} ${m[1]}`;
+}
+
+/** Combien de jours compte ce mois. Sert a dire « 12 jours sur 30 ». */
+function joursDuMois(mois = '') {
+  const m = /^(\d{4})-(\d{2})$/.exec(mois);
+  if (!m) return null;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
+}
+
+/**
+ * LE BILAN MENSUEL DU RAYONNEMENT (ordre de mission, section 13).
+ *
+ * Fonction PURE : elle ne lit rien, elle ne joint personne. On lui donne le
+ * registre et, si on l'a, les lignes du journal de veille ; elle rend des
+ * chiffres et un texte. C'est ce qui permet de l'eprouver sur des mois
+ * fabriques, y compris des mois vides et des mois sans journal.
+ *
+ * TROIS DISTINCTIONS QU'ELLE TIENT, et dont chacune a deja coute quelque
+ * chose ailleurs dans ce projet :
+ *
+ *  1. « Ajoutee au registre ce mois-ci » n'est pas « parue ce mois-ci ». Un
+ *     article de 2024 decouvert en decembre 2026 est un ajout de decembre et
+ *     une parution de 2024. Les deux chiffres sont donnes, jamais melanges.
+ *
+ *  2. UN MOIS SANS NOUVELLE REFERENCE N'EST PAS UNE PANNE, et une veille
+ *     arretee n'est pas un mois calme. Le bilan lit donc la CADENCE du
+ *     journal de veille : combien de jours elle a parle sur le nombre de
+ *     jours du mois (R-28). Sans journal, il dit « inconnu » -- jamais zero
+ *     (R-11).
+ *
+ *  3. Le bilan part MEME s'il n'y a rien a annoncer. C'est l'inverse de la
+ *     veille quotidienne, et c'est voulu : un rendez-vous mensuel qui se tait
+ *     les mois creux apprend au lecteur que le silence est une bonne
+ *     nouvelle, et le jour ou la chaine casse, personne ne le remarque
+ *     (R-33).
+ */
+export function rapportMensuel(references = [], { mois, journalVeille = null } = {}) {
+  const dans = (d) => typeof d === 'string' && d.slice(0, 7) === mois;
+  const publiees = references.filter(estPubliable);
+
+  const ajoutees = dedoublonner(publiees.filter((r) => dans(r.date_decouverte)))
+    .sort((a, b) => (b.date_publication || '').localeCompare(a.date_publication || ''));
+  const parues = dedoublonner(publiees.filter((r) => dans(r.date_publication)))
+    .sort((a, b) => (b.date_publication || '').localeCompare(a.date_publication || ''));
+
+  const ind = indicateurs(references);
+  const faits = dossier(references);
+
+  // La cadence de la veille. Un journal absent n'est pas un journal vide :
+  // le premier se dit « inconnu », le second se dit « 0 jour ».
+  let cadence = { jours: null, jours_du_mois: joursDuMois(mois), echecs: null, connue: false };
+  if (Array.isArray(journalVeille)) {
+    const duMois = journalVeille.filter((l) => l && dans(l.quand));
+    cadence = {
+      jours: new Set(duMois.map((l) => String(l.quand).slice(0, 10))).size,
+      jours_du_mois: joursDuMois(mois),
+      echecs: duMois.filter((l) => l.etat === 'echec').length,
+      connue: true,
+    };
+  }
+
+  const n = (x, un, plusieurs) => `${x} ${x > 1 ? plusieurs : un}`;
+  const lignes = [];
+
+  lignes.push(`BILAN DU RAYONNEMENT — ${moisEnClair(mois).toUpperCase()}`, '');
+
+  if (!ajoutees.length && !parues.length) {
+    lignes.push('Aucune référence nouvelle ce mois-ci : rien n’a été ajouté au '
+      + 'registre, et aucune publication recensée n’est parue pendant le mois.', '');
+  } else {
+    lignes.push(`${n(ajoutees.length, 'référence ajoutée', 'références ajoutées')} `
+      + `au registre, ${n(parues.length, 'publication parue', 'publications parues')} `
+      + 'pendant le mois.', '');
+  }
+
+  if (ajoutees.length) {
+    lignes.push('CE QUI EST ENTRÉ AU REGISTRE');
+    // Une issue ne se lit pas si elle fait trois ecrans. Au-dela de quinze,
+    // on nomme le reste au lieu de le derouler -- et on le DIT, pour que
+    // personne ne croie la liste complete.
+    const MONTREES = 15;
+    for (const r of ajoutees.slice(0, MONTREES)) {
+      lignes.push(`  · ${r.media || '?'} — ${r.titre || '?'}`
+        + `${r.date_publication ? ` (${r.date_publication})` : ' (date de parution inconnue)'}`
+        + `\n    ${CATEGORIES[r.categorie] || r.categorie} · ${r.url || 'sans adresse'}`);
+    }
+    if (ajoutees.length > MONTREES) {
+      lignes.push(`  … et ${ajoutees.length - MONTREES} autre(s), non détaillée(s) ici.`,
+        '  La liste complète : https://www.tandemtv.net/dans-les-medias/');
+    }
+    lignes.push('');
+  }
+
+  lignes.push('ÉTAT DU REGISTRE',
+    `  ${n(faits.total, 'référence publiée', 'références publiées')}`
+    + ` · ${n(faits.nombre_medias, 'média', 'médias')}`
+    + ` · ${n(faits.pays.length, 'pays', 'pays')}`
+    + `${faits.premiere_annee ? ` · depuis ${faits.premiere_annee}` : ''}`,
+    `  dont ${n(ind.citations_independantes, 'citation journalistique indépendante',
+      'citations journalistiques indépendantes')}`,
+    `  ${n(ind.en_attente_validation, 'piste en attente de vérification',
+      'pistes en attente de vérification')}`,
+    '');
+
+  lignes.push('LA VEILLE QUOTIDIENNE');
+  if (!cadence.connue) {
+    lignes.push('  Cadence inconnue : le journal de veille n’a pas pu être lu. '
+      + 'Ce n’est pas « elle n’a pas tourné ».');
+  } else if (cadence.jours_du_mois) {
+    lignes.push(`  Elle a parlé ${cadence.jours} jour(s) sur ${cadence.jours_du_mois}.`
+      + (cadence.echecs ? ` ${n(cadence.echecs, 'passage en échec', 'passages en échec')}.` : ''));
+    if (cadence.jours < cadence.jours_du_mois - 2) {
+      lignes.push('  ⚠ Des jours manquent. Un mois calme et une veille arrêtée '
+        + 'se ressemblent : vérifier avant de conclure.');
+    }
+  }
+  lignes.push('');
+
+  lignes.push('CE QUI N’EST PAS MESURÉ',
+    `  · liens entrants vers tandemtv.net : inconnu sur `
+    + `${ind.liens_entrants.inconnus} référence(s)`,
+    '  · audience apportée par ces reprises : non mesurée',
+    '');
+
+  lignes.push('Les catégories « annuaire » et « non vérifiée » ne sont jamais '
+    + 'comptées ici : elles ne sont pas du rayonnement.');
+
+  return {
+    mois,
+    mois_en_clair: moisEnClair(mois),
+    ajoutees,
+    parues,
+    cadence,
+    total_publie: faits.total,
+    citations: ind.citations_independantes,
+    en_attente: ind.en_attente_validation,
+    titre: `Rayonnement — bilan de ${moisEnClair(mois)}`,
+    texte: lignes.join('\n'),
+  };
+}

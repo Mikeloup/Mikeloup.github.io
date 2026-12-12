@@ -411,5 +411,121 @@ veut('un flux abime ne fait pas lever le lecteur',
     page.includes('/dans-les-medias/'));
 }
 
+// ------------------------------------------------- bilan mensuel (S13)
+{
+  veut('le mois precedent de janvier est decembre de l’annee d’avant',
+    ray.moisPrecedent(new Date('2027-01-04T09:00:00Z')), '2026-12');
+  veut('le mois precedent de mars est fevrier',
+    ray.moisPrecedent(new Date('2026-03-02T09:00:00Z')), '2026-02');
+  veut('un mois se dit en toutes lettres', ray.moisEnClair('2026-11'), 'novembre 2026');
+  veut('un mois illisible ne devient pas un mois invente',
+    ray.moisEnClair('n’importe quoi'), 'n’importe quoi');
+  veut('un mois 13 n’existe pas et n’est pas invente',
+    ray.moisEnClair('2026-13'), '2026-13');
+
+  const vieux = {
+    ...base, id: 'v', media: 'Vieux Journal', categorie: 'B',
+    url: 'https://vieux.test/a', domaine: 'vieux.test', pays: 'FR',
+    date_publication: '2024-05-04', date_decouverte: '2026-11-20',
+    titre: 'Un article de 2024',
+  };
+  const frais = {
+    ...base, id: 'f', media: 'Journal Frais', categorie: 'A',
+    url: 'https://frais.test/a', domaine: 'frais.test', pays: 'FR',
+    date_publication: '2026-11-08', date_decouverte: '2026-11-09',
+    titre: 'Un article de novembre',
+  };
+  const piste = {
+    ...base, id: 'p', media: 'Piste', categorie: 'G',
+    statut_verification: 'non-verifie', url: 'https://piste.test/a',
+    date_decouverte: '2026-11-21', titre: 'Une piste',
+  };
+
+  const b = ray.rapportMensuel([vieux, frais, piste], { mois: '2026-11' });
+  veut('UN ARTICLE ANCIEN DECOUVERT CE MOIS-CI EST UN AJOUT DU MOIS',
+    b.ajoutees.map((r) => r.id), ['f', 'v']);
+  veut('mais il n’est pas une PARUTION du mois', b.parues.map((r) => r.id), ['f']);
+  veut('une piste non verifiee n’entre dans aucun des deux',
+    b.ajoutees.concat(b.parues).some((r) => r.id === 'p'), false);
+  vrai('le titre du bilan nomme le mois en clair',
+    b.titre.includes('novembre 2026'));
+  vrai('le texte distingue les ajouts des parutions',
+    b.texte.includes('ajoutées au registre') && b.texte.includes('parue pendant le mois'));
+
+  // UN MOIS VIDE DOIT PRODUIRE UN BILAN, et le dire.
+  const vide = ray.rapportMensuel([vieux, frais], { mois: '2026-09' });
+  veut('un mois sans rien n’a aucun ajout', vide.ajoutees.length, 0);
+  vrai('UN MOIS VIDE PRODUIT QUAND MEME UN TEXTE', vide.texte.length > 100);
+  vrai('et il dit en clair qu’il n’y a rien eu',
+    vide.texte.includes('Aucune référence nouvelle'));
+
+  // R-11 : la cadence de la veille, inconnue n'est pas zero.
+  vrai('sans journal de veille, la cadence est INCONNUE', vide.cadence.connue === false);
+  vrai('et le texte le dit au lieu d’afficher zero',
+    vide.texte.includes('Cadence inconnue'));
+
+  const journal = [
+    { quand: '2026-11-03T06:00:00.000Z', etat: 'rien' },
+    { quand: '2026-11-03T06:05:00.000Z', etat: 'rien' },
+    { quand: '2026-11-04T06:00:00.000Z', etat: 'echec' },
+    { quand: '2026-10-30T06:00:00.000Z', etat: 'rien' },
+  ];
+  const c = ray.rapportMensuel([frais], { mois: '2026-11', journalVeille: journal });
+  veut('deux passages le meme jour font UN jour de cadence', c.cadence.jours, 2);
+  veut('novembre compte trente jours', c.cadence.jours_du_mois, 30);
+  veut('les passages en echec sont comptes a part', c.cadence.echecs, 1);
+  vrai('une cadence tres inferieure au mois declenche un avertissement',
+    c.texte.includes('Des jours manquent'));
+
+  // Une liste longue ne se deroule pas entierement, ET LE DIT.
+  const beaucoup = Array.from({ length: 40 }, (_, k) => ({
+    ...base, id: `m${k}`, media: `Media ${k}`, domaine: `m${k}.test`,
+    url: `https://m${k}.test/a`, categorie: 'B',
+    date_publication: '2026-11-02', date_decouverte: '2026-11-03',
+    titre: `Titre ${k}`,
+  }));
+  const long = ray.rapportMensuel(beaucoup, { mois: '2026-11' });
+  veut('toutes les references sont comptees', long.ajoutees.length, 40);
+  const sectionAjouts = long.texte.slice(
+    long.texte.indexOf('CE QUI EST ENTRÉ'), long.texte.indexOf('ÉTAT DU REGISTRE'));
+  veut('mais la liste affichee est bornee a quinze',
+    (sectionAjouts.match(/\n  · /g) || []).length, 15);
+  vrai('ET LA TRONCATURE EST ANNONCEE', long.texte.includes('autre(s), non détaillée(s)'));
+}
+
+// La chaine du bilan mensuel : ce que le fichier YAML doit contenir.
+{
+  const yml = await fs.readFile(
+    new URL('../.github/workflows/bilan-mensuel-rayonnement.yml', import.meta.url), 'utf8');
+  vrai('le bilan tourne les lundis du 1er au 7', /cron: '[0-9]+ [0-9]+ 1-7 \* 1'/.test(yml));
+  vrai('il a deux horloges, pour le changement d’heure',
+    (yml.match(/cron:/g) || []).length === 2);
+  vrai('il peut etre lance a la main sur un mois choisi', yml.includes('workflow_dispatch'));
+  vrai('il eprouve le code AVANT de calculer le bilan',
+    yml.indexOf('essai-rayonnement.mjs') < yml.indexOf('rapport-mensuel-rayonnement.mjs'));
+  vrai('il n’APPELLE pas OneSignal',
+    !/onesignal\.com/i.test(yml) && !/ONESIGNAL_/.test(yml));
+  vrai('et il dit en commentaire pourquoi', /onesignal/i.test(yml));
+  vrai('il depose une issue', yml.includes('gh issue create'));
+  vrai('UN BILAN QUI NE PART PAS FAIT ECHOUER LA CHAINE',
+    yml.includes("::error::Le bilan mensuel n'a pas pu être déposé"));
+  vrai('il reessaie sans etiquette avant d’abandonner',
+    (yml.match(/gh issue create/g) || []).length >= 2);
+  vrai('il ajoute a l’index AVANT de comparer',
+    yml.indexOf('git add -- data/rayonnement/journal-bilans.jsonl')
+      < yml.indexOf('git diff --cached --quiet'));
+  vrai('il n’utilise jamais git add -A', !yml.includes('git add -A'));
+}
+
+// La veille : son alerte ne doit plus pouvoir echouer en silence.
+{
+  const yml = await fs.readFile(
+    new URL('../.github/workflows/veille-rayonnement.yml', import.meta.url), 'utf8');
+  vrai('UNE PISTE TROUVEE DONT PERSONNE N’EST PREVENU FAIT ECHOUER LA CHAINE',
+    yml.includes("::error::${NB} piste(s) trouvée(s)"));
+  vrai('la veille aussi reessaie sans etiquette',
+    (yml.match(/gh issue create/g) || []).length >= 2);
+}
+
 console.log(`\n${faites} épreuve(s), ${ratees} ratée(s).`);
 if (ratees) process.exit(1);

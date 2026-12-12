@@ -124,7 +124,22 @@ jobs:
             "La veille a trouvé ${NB} nouvelle(s) piste(s) ce matin." \
             "${RESUME}" \
             "Elles sont en catégorie G (non vérifiée) dans data/rayonnement/file-validation.json et n'apparaissent PAS sur le site. Pour en publier une : la relire à la source, la classer de A à E, passer son statut à verifie-source-primaire, puis la déplacer dans registre.json.")
-          gh issue create \
-            --title "Rayonnement : ${NB} nouvelle(s) piste(s) — $(TZ=Asia/Jerusalem date +%d/%m/%Y)" \
-            --body "${CORPS}" \
-            --label "rayonnement" || echo "l'issue n'a pas pu être créée ; le journal, lui, est déposé."
+          TITRE="Rayonnement : ${NB} nouvelle(s) piste(s) — $(TZ=Asia/Jerusalem date +%d/%m/%Y)"
+          # L'etiquette peut ne pas exister : on reessaie sans elle avant
+          # d'abandonner, sinon une piste trouvee serait perdue pour une
+          # etiquette.
+          if gh issue create --title "${TITRE}" --body "${CORPS}" --label "rayonnement"; then
+            exit 0
+          fi
+          echo "l'étiquette « rayonnement » n'existe pas ou a été refusée ; nouvel essai sans elle."
+          if gh issue create --title "${TITRE}" --body "${CORPS}"; then
+            exit 0
+          fi
+          # CORRIGE LE 12 DECEMBRE. Avant, cet echec se contentait d'un
+          # message et la chaine restait VERTE : une veille qui trouve
+          # quelque chose et ne peut prevenir personne ressemblait alors a
+          # une veille qui n'a rien trouve. C'est exactement R-33. Le journal
+          # est deja depose a ce stade, donc rien n'est perdu -- mais la
+          # chaine doit passer au rouge.
+          echo "::error::${NB} piste(s) trouvée(s), mais l'issue n'a pas pu être créée. Voir data/rayonnement/journal-veille.jsonl."
+          exit 1
