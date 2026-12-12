@@ -2165,3 +2165,35 @@ a.pied-don { font-weight: 700; }
 
 .rp-archive:hover,
 .rp-archive:focus { color: var(--accent-dk); }
+
+/* Chercher dans la transcription. Le champ vit dans la tête de la section,
+   au-dessus du corps replié : on cherche d'abord, on déplie ensuite. */
+.transcription-chercher {
+  display: block;
+  margin: 0.75rem 0 0.35rem;
+  max-width: 28rem;
+}
+
+.transcription-chercher span { display: block; margin-bottom: 0.2rem; }
+
+.transcription-chercher input {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.transcription-chercher input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.transcription-corps mark {
+  background: #fff2a8;
+  color: inherit;
+  padding: 0 1px;
+}

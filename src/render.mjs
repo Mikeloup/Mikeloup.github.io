@@ -1859,6 +1859,15 @@ export function videoPage({
       <h2>Transcription de l'émission</h2>
       <p class="muted small">Transcription automatique de la bande son, non relue mot à mot.
         ${transcription.mots.toLocaleString('fr-FR')} mots${transcription.blocs[0]?.debut !== null ? ' — cliquez sur un horodatage pour lancer la vidéo à cet endroit' : ''}.</p>
+      <!-- Une transcription de plusieurs milliers de mots ne se lit pas, elle
+           se fouille : on cherche un nom, un mot, et on clique sur l'heure. -->
+      <label class="transcription-chercher">
+        <span class="muted small">Chercher dans la transcription</span>
+        <input type="search" data-chercher-transcription autocomplete="off"
+          placeholder="un nom, un mot…" aria-describedby="tr-compte-${escapeHtml(video.id)}">
+      </label>
+      <p class="muted small" id="tr-compte-${escapeHtml(video.id)}"
+        data-compte-transcription role="status" aria-live="polite"></p>
     </div>
     <div class="transcription-corps" data-repliable>
       ${transcription.blocs.map((b) => `<p>${b.debut !== null

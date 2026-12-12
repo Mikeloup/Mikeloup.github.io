@@ -195,6 +195,114 @@
     });
   }
 
+  // --- Transcription : déplier, et chercher dedans -------------------------
+  //
+  // LE BOUTON « Afficher toute la transcription » N'A JAMAIS RIEN FAIT. Le
+  // style replie le corps à 352 pixels et attend la classe « ouvert » ;
+  // personne ne la posait. Mesuré le 12 décembre 2026 sur une page réelle :
+  // 352 pixels visibles sur 9 406, soit 96 % de la transcription hors de
+  // portée, sur plus de mille émissions. La page promettait, la machine ne
+  // faisait pas (R-24).
+  //
+  // LA RECHERCHE est l'autre moitié : une transcription de 84 paragraphes ne
+  // se lit pas, elle se fouille. On filtre les paragraphes, on surligne, et
+  // on compte -- et chercher déplie, sinon les résultats resteraient cachés
+  // derrière le même repli.
+  (function () {
+    var corps = document.querySelector('.transcription-corps');
+    if (!corps) return;
+    var bouton = document.querySelector('[data-deplier]');
+    var champ = document.querySelector('[data-chercher-transcription]');
+    var compteur = document.querySelector('[data-compte-transcription]');
+    var paras = [].slice.call(corps.querySelectorAll('p'));
+
+    var ouvrir = function (oui) {
+      corps.classList.toggle('ouvert', oui);
+      if (!bouton) return;
+      bouton.textContent = oui ? 'Replier la transcription' : 'Afficher toute la transcription';
+      bouton.setAttribute('aria-expanded', oui ? 'true' : 'false');
+    };
+
+    if (bouton) {
+      bouton.setAttribute('aria-expanded', 'false');
+      bouton.addEventListener('click', function () {
+        ouvrir(!corps.classList.contains('ouvert'));
+      });
+    }
+
+    if (!champ) return;
+
+    // Le texte du paragraphe SANS son horodatage : le lien doit survivre au
+    // surlignage, sinon cliquer sur l'heure ne lance plus la vidéo.
+    var texteDe = function (p) {
+      if (p.dataset.texte === undefined) {
+        var n = p.lastChild;
+        p.dataset.texte = (n && n.nodeType === 3) ? n.nodeValue : p.textContent;
+      }
+      return p.dataset.texte;
+    };
+    var nu = function (t) {
+      return String(t).normalize ? String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        : String(t).toLowerCase();
+    };
+    var echapper = function (t) {
+      var d = document.createElement('div');
+      d.appendChild(document.createTextNode(t));
+      return d.innerHTML;
+    };
+
+    var remettre = function (p) {
+      var n = p.lastChild;
+      if (n && n.nodeType === 1 && n.classList && n.classList.contains('tr-texte')) {
+        n.textContent = texteDe(p);
+      }
+    };
+
+    var chercher = function () {
+      var q = nu(champ.value.trim());
+      if (q.length && q.length < 3) {
+        if (compteur) compteur.textContent = 'Au moins trois lettres.';
+        return;
+      }
+      var trouves = 0;
+      paras.forEach(function (p) {
+        var texte = texteDe(p);
+        // On range le texte dans un élément à soi, une fois pour toutes :
+        // ainsi le lien d'horodatage n'est jamais touché.
+        var hote = p.querySelector('.tr-texte');
+        if (!hote) {
+          hote = document.createElement('span');
+          hote.className = 'tr-texte';
+          var dernier = p.lastChild;
+          if (dernier && dernier.nodeType === 3) p.removeChild(dernier);
+          hote.textContent = texte;
+          p.appendChild(hote);
+        }
+        if (!q) { hote.textContent = texte; p.hidden = false; return; }
+        var ou = nu(texte).indexOf(q);
+        if (ou < 0) { p.hidden = true; hote.textContent = texte; return; }
+        p.hidden = false;
+        trouves += 1;
+        hote.innerHTML = echapper(texte.slice(0, ou)) + '<mark>'
+          + echapper(texte.slice(ou, ou + q.length)) + '</mark>'
+          + echapper(texte.slice(ou + q.length));
+      });
+      if (!q) {
+        if (compteur) compteur.textContent = '';
+        return;
+      }
+      ouvrir(true);
+      if (compteur) {
+        compteur.textContent = trouves
+          ? trouves + (trouves > 1 ? ' passages trouvés.' : ' passage trouvé.')
+          : 'Aucun passage ne contient ce mot.';
+      }
+    };
+
+    champ.addEventListener('input', chercher);
+    champ.addEventListener('search', chercher);
+  })();
+
   // --- Reprendre la lecture : rappel discret sur les grilles ---------------
   (function () {
     var data = readStore();
