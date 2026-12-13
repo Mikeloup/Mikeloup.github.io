@@ -91,7 +91,10 @@ export function cleIdempotence(slug) {
   return uuid5(`tandem-360:notification-flash:${s}`);
 }
 
-const MOMENTS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
+// Le libellé vient de src/editions.mjs depuis le 13 décembre 2026 : plus
+// d'heure dans un titre, et « de midi » devient « de la mi-journée ».
+// La notification est l'endroit où une heure fausse se voit le plus : elle
+// arrive sur un téléphone, et le lecteur la lit la montre à la main.
 
 /**
  * Le texte de la notification.
@@ -100,8 +103,7 @@ const MOMENTS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
  * raison de cliquer — les premiers sujets de l'édition, pas une formule.
  */
 export function texteNotification(edition, { config = {}, maxCorps = 120 } = {}) {
-  const moment = MOMENTS[edition?.moment] || '';
-  const titre = `Flash Info ${moment}`.trim();
+  const titre = `Flash Info ${edi.libelleMoment(edition?.moment)}`.trim();
 
   const sujets = (edition?.titres || []).filter(Boolean);
   let corps = sujets.join(' · ');

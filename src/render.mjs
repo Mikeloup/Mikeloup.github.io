@@ -12,6 +12,7 @@ import {
 import { mmss } from './transcriptions.mjs';
 import { estLeRendezVousQuotidien } from './rendez-vous-quotidien.mjs';
 import { boutonWhatsApp } from './partage.mjs';
+import { libelleMoment } from './editions.mjs';
 
 // Les deux rubriques que tout le monde confond, y compris moi apres deux jours
 // passes dans ce site : /autres-programmes/ presente les PRODUCTEURS dont la
@@ -310,15 +311,16 @@ function bandeauFlash(editions) {
   const [derniere, ...avant] = triees;
 
   const src = derniere.videos && derniere.videos['16x9'];
-  const heure = MOMENTS_FLASH[derniere.moment] || '';
   const sujets = (derniere.titres || []).filter(Boolean);
-  const titreUne = `Édition du ${derniere.moment || ''}${heure ? ` · ${heure}` : ''}`;
+  // PAS D'HEURE DANS UN TITRE (13/12/2026) : voir LIBELLE_MOMENT dans
+  // src/editions.mjs. Le dépôt n'arrive pas à l'heure d'antenne.
+  const titreUne = `Flash ${libelleMoment(derniere.moment)}`.trim();
 
   // La liste de droite se choisit par le jour, comme celle du JT. Le premier
   // sujet suffit a dire de quoi parlait l'edition ; le reste est sur /flash/.
   const ligne = (e) => {
     const t = (e.titres || []).filter(Boolean)[0] || '';
-    const m = `Édition du ${e.moment || ''}`;
+    const m = `Flash ${libelleMoment(e.moment)}`.trim();
     return `<li><a href="/flash-info/#e-${escapeHtml(e.slug)}">
       <time class="jt-date" datetime="${escapeHtml(e.date || '')}">${escapeHtml(dateFlashEnFrancais(e.date))}</time>
       <span class="jt-avant-titre">${escapeHtml(t ? `${m} — ${t}` : m)}</span>
@@ -4232,7 +4234,8 @@ ${questions.map(([q, r]) => `    <details><summary>${q}</summary><p>${r}</p></de
 // l'antenne. On ne dit pas d'une edition a venir qu'elle n'a pas ete relue.
 // -----------------------------------------------------------------------------
 
-const MOMENTS_FLASH = { matin: '7h30', midi: '12h30', soir: '19h30' };
+// Les libellés de moment vivent dans src/editions.mjs (LIBELLE_MOMENT), avec
+// la raison pour laquelle ils ne portent plus d'heure depuis le 13/12/2026.
 const JOURS_FLASH = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MOIS_FLASH = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
   'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -4289,8 +4292,13 @@ function texteFlash(ed) {
 }
 
 /**
- * Le nom d'une édition, en texte brut : « jeudi 10 décembre · édition du soir
- * (19h30) ».
+ * Le nom d'une édition, en texte brut : « jeudi 10 décembre · Flash de la
+ * soirée ».
+ *
+ * PLUS D'HEURE DEPUIS LE 13 DÉCEMBRE 2026. Elle disait « édition du soir
+ * (19h30) » ; le dépôt n'arrive pas à l'heure d'antenne, et un titre qui
+ * annonce 12h30 à 10h53 se contredit tout seul sous les yeux du lecteur. Le
+ * détail et la décision sont dans LIBELLE_MOMENT (src/editions.mjs).
  *
  * EXPORTÉE DEPUIS LE 10 DÉCEMBRE, pour que la lettre hebdomadaire nomme une
  * édition comme la page du site la nomme. Deux formulations divergeraient le
@@ -4309,9 +4317,9 @@ export function titreEdition(ed) {
   const slug = String((ed && ed.slug) || '');
   const moment = String((ed && ed.moment) || slug.slice(11) || '');
   const jour = String((ed && ed.date) || slug.slice(0, 10) || '');
-  const heure = MOMENTS_FLASH[moment] || '';
   const quand = jour ? dateFlashEnFrancais(jour) : '';
-  const quoi = moment ? `édition du ${moment}${heure ? ` (${heure})` : ''}` : '';
+  const libelle = libelleMoment(moment);
+  const quoi = libelle ? `Flash ${libelle}` : '';
   return [quand, quoi].filter(Boolean).join(' · ');
 }
 

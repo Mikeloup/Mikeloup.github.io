@@ -54,7 +54,7 @@ ep('sans slug, pas de cle inventee', () => {
 ep('le titre nomme le moment de l\'edition', () => {
   assert.equal(n.texteNotification(edition, { config }).titre, 'Flash Info du matin');
   assert.equal(n.texteNotification({ ...edition, moment: 'soir' }, { config }).titre,
-    'Flash Info du soir');
+    'Flash Info de la soirée');
 });
 ep('un moment inconnu ne fabrique pas de formule bancale', () => {
   assert.equal(n.texteNotification({ ...edition, moment: 'nuit' }, { config }).titre, 'Flash Info');

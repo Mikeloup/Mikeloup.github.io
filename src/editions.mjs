@@ -74,6 +74,48 @@ export const MOMENTS = [
 ];
 
 /**
+ * COMMENT ON NOMME UNE ÉDITION DEVANT LE PUBLIC — 13 décembre 2026.
+ *
+ * LES HEURES CI-DESSUS NE SONT PAS DES TITRES. Elles servent à juger si une
+ * édition est en retard, à venir ou manquante, et à rien d'autre.
+ *
+ * POURQUOI. Le 13 décembre, l'édition de midi a été déposée à 10h52 et elle
+ * est partie sur Telegram à 10h53 — sous le titre « édition du midi (12h30) ».
+ * Michael l'a vue à 10h55 : « si tu notes flash de 12h30 et que tu l'envoies
+ * comme maintenant à 10h55 ça le fait pas ». Il a raison, et ce n'est pas un
+ * détail : une heure écrite dans un titre est une promesse, et le lecteur la
+ * confronte à sa montre. Le dépôt arrive entre 30 et 65 minutes après
+ * l'antenne — parfois avant, quand la revue de presse paraît tôt — donc
+ * l'heure affichée sera fausse plus souvent qu'elle ne sera juste.
+ *
+ * LA RÈGLE : un titre dit le MOMENT DE LA JOURNÉE, jamais une heure.
+ * C'est aussi ce que la voix dit déjà à l'antenne : « voici le flash de la
+ * mi-journée ». Le site, Telegram, Facebook, la notification et la lettre
+ * disent désormais la même chose que la voix.
+ *
+ * SOURCE UNIQUE. Ces libellés sont ici, et nulle part ailleurs. Avant, trois
+ * tables les répétaient — render.mjs, facebook.mjs, notification-flash.mjs —
+ * et elles divergeaient déjà : « de midi » chez les deux dernières,
+ * « du midi (12h30) » chez la première. Une épreuve verrouille l'unicité.
+ */
+export const LIBELLE_MOMENT = {
+  matin: 'du matin',
+  midi: 'de la mi-journée',
+  soir: 'de la soirée',
+};
+
+/**
+ * Le moment d'une édition, en toutes lettres : « de la mi-journée ».
+ *
+ * Rend une chaîne VIDE pour un moment inconnu, jamais le code brut : mieux
+ * vaut « Flash Info » tout court qu'un « Flash Info xyz » qui trahit la
+ * mécanique. L'appelant compose, et échappe s'il écrit du HTML.
+ */
+export function libelleMoment(moment) {
+  return LIBELLE_MOMENT[String(moment || '').trim().toLowerCase()] || '';
+}
+
+/**
  * Le délai de grâce après l'heure d'antenne, en minutes.
  *
  * Le dépôt ne suit pas l'antenne à la seconde : mesuré sur les dépôts réels,

@@ -260,22 +260,49 @@ await epreuve('UN SLUG ILLISIBLE REND null, pas une date inventee', async () => 
   }
 });
 await epreuve('le titre porte le moment et la date en francais', async () => {
-  assert.equal(fb.titreFlash(edition), 'Flash Info du soir — samedi 5 décembre 2026');
+  assert.equal(fb.titreFlash(edition), 'Flash Info de la soirée — samedi 5 décembre 2026');
 });
 await epreuve('« 1er » et non « 1 » le premier du mois', async () => {
   assert.match(fb.titreFlash({ slug: '2026-12-01-matin' }), /mardi 1er décembre/);
 });
 await epreuve('les trois moments ont leur libelle', async () => {
   assert.match(fb.titreFlash({ slug: '2026-12-05-matin' }), /du matin/);
-  assert.match(fb.titreFlash({ slug: '2026-12-05-midi' }), /de midi/);
-  assert.match(fb.titreFlash({ slug: '2026-12-05-soir' }), /du soir/);
+  assert.match(fb.titreFlash({ slug: '2026-12-05-midi' }), /de la mi-journée/);
+  assert.match(fb.titreFlash({ slug: '2026-12-05-soir' }), /de la soirée/);
+});
+// 13 DECEMBRE 2026 — AUCUN TITRE NE PORTE D'HEURE.
+// Une heure dans un titre est une promesse, et le depot n'arrive pas a
+// l'heure d'antenne : le 13, l'edition de midi est partie a 10h53 sous le
+// titre « (12h30) ». Cette epreuve tombe si une heure revient un jour.
+await epreuve('AUCUNE HEURE DANS UN TITRE DE FLASH', async () => {
+  for (const m of ['matin', 'midi', 'soir']) {
+    const t = fb.titreFlash({ slug: `2026-12-05-${m}` });
+    assert.ok(!/\d{1,2}\s?h\s?\d{2}/.test(t), `une heure est revenue dans « ${t} »`);
+  }
+});
+// LE DOUBLON QUE LE CHANGEMENT DE LIBELLE POUVAIT CREER.
+// Le titre est l'empreinte qui repond a « est-ce deja sur la Page ? ». Les
+// editions publiees avant le 13 decembre portent l'ancien libelle : si on ne
+// le reconnaissait plus, le second depot du Mac les republierait.
+await epreuve('UNE EDITION PUBLIEE SOUS L ANCIEN LIBELLE RESTE RECONNUE', async () => {
+  const ed = { slug: '2026-12-05-soir' };
+  assert.equal(fb.flashDejaPublie(
+    [{ description: 'Flash Info du soir — samedi 5 décembre 2026\nbla' }], ed), true);
+  assert.equal(fb.flashDejaPublie(
+    [{ description: 'Flash Info de la soirée — samedi 5 décembre 2026' }], ed), true);
+  assert.equal(fb.flashDejaPublie(
+    [{ description: 'Flash Info de midi — samedi 5 décembre 2026' }], ed), false);
+  assert.deepEqual(fb.titresPossiblesFlash({ slug: '2026-12-05-midi' }), [
+    'Flash Info de la mi-journée — samedi 5 décembre 2026',
+    'Flash Info de midi — samedi 5 décembre 2026',
+  ]);
 });
 await epreuve('un slug casse ne fabrique pas de fausse date', async () => {
   assert.equal(fb.titreFlash({ slug: 'casse' }), 'Flash Info — Tandem TV');
 });
 await epreuve('L\'EMPREINTE DU FLASH EST LA PREMIERE LIGNE, avec l\'annee', async () => {
   const l = fb.legendeFlash(edition, { config }).split('\n');
-  assert.equal(l[0], 'Flash Info du soir — samedi 5 décembre 2026');
+  assert.equal(l[0], 'Flash Info de la soirée — samedi 5 décembre 2026');
   assert.match(l[0], /2026/, 'l\'annee rend la ligne unique');
 });
 await epreuve('les titres deviennent un sommaire a puces', async () => {
@@ -297,7 +324,7 @@ await epreuve('la video 16/9 est trouvee, et son absence rend \'\'', async () =>
   assert.equal(fb.videoDe({}), '');
 });
 await epreuve('flashDejaPublie : reconnu par le titre', async () => {
-  const pubs = [{ description: 'Flash Info du soir — samedi 5 décembre 2026\nbla' }];
+  const pubs = [{ description: 'Flash Info de la soirée — samedi 5 décembre 2026\nbla' }];
   assert.equal(fb.flashDejaPublie(pubs, edition), true);
 });
 await epreuve('flashDejaPublie : une autre edition ne compte pas', async () => {

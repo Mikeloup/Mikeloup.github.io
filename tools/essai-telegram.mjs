@@ -68,7 +68,7 @@ ep('un titre contenant une fausse balise ne casse pas la légende', () => {
 // --- la légende --------------------------------------------------------------
 ep('la légende dit le MEME titre que la page', () => {
   const l = T.legende(fiche(), { site: SITE });
-  assert.ok(l.texte.includes('vendredi 11 décembre · édition du soir (19h30)'), l.texte);
+  assert.ok(l.texte.includes('vendredi 11 décembre · Flash de la soirée'), l.texte);
 });
 ep('les quatre sujets y sont, à puces', () => {
   const l = T.legende(fiche(), { site: SITE });
@@ -101,7 +101,7 @@ ep('UNE LEGENDE TROP LONGUE PERD DES SUJETS, elle n\'est pas coupée en plein mo
 ep('même sans aucun sujet, le titre et le lien sont là', () => {
   const l = T.legende(fiche({ titres: [] }), { site: SITE });
   assert.equal(l.sujets_gardes, 0);
-  assert.ok(l.texte.includes('édition du soir'), l.texte);
+  assert.ok(l.texte.includes('Flash de la soirée'), l.texte);
   assert.ok(l.texte.includes('#e-2026-12-11-soir'), l.texte);
 });
 ep('la vraie édition du 11 décembre tient très largement dans la limite', () => {

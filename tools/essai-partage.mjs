@@ -35,7 +35,7 @@ const fiche = (o = {}) => ({
 // --- le texte ----------------------------------------------------------------
 ep('le titre est en gras à la mode WhatsApp, avec des astérisques', () => {
   const t = W.legendeWhatsApp(fiche(), { site: SITE }).texte;
-  assert.ok(t.startsWith('*vendredi 11 décembre · édition du soir (19h30)*'), t);
+  assert.ok(t.startsWith('*vendredi 11 décembre · Flash de la soirée*'), t);
   assert.ok(!t.includes('<b>'), 'le HTML de Telegram ne doit pas fuiter ici');
 });
 ep('les quatre sujets y sont, à puces', () => {

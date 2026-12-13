@@ -476,6 +476,60 @@ await ep('DE BOUT EN BOUT : le disque, puis la rubrique', async () => {
   assert.equal(rub.combien, 3);
 });
 
+// ---------------------------------------------------------------------------
+// COMMENT ON NOMME UNE ÉDITION — 13 décembre 2026
+//
+// Le 13, l'édition de midi est partie sur Telegram à 10h53 sous le titre
+// « édition du midi (12h30) ». Michael : « si tu notes flash de 12h30 et que
+// tu l'envoies comme maintenant à 10h55 ça le fait pas ». Ces épreuves
+// verrouillent les deux moitiés de la correction : le libellé lui-même, et
+// le fait qu'il n'existe qu'à un seul endroit.
+// ---------------------------------------------------------------------------
+
+await ep('LES TROIS LIBELLES SONT CEUX QUE MICHAEL A DEMANDES', () => {
+  assert.equal(e.libelleMoment('matin'), 'du matin');
+  assert.equal(e.libelleMoment('midi'), 'de la mi-journée');
+  assert.equal(e.libelleMoment('soir'), 'de la soirée');
+});
+
+await ep('AUCUN LIBELLE NE PORTE D HEURE', () => {
+  for (const [m, l] of Object.entries(e.LIBELLE_MOMENT)) {
+    assert.ok(!/\d/.test(l), `« ${l} » (${m}) contient un chiffre`);
+  }
+});
+
+await ep('un moment inconnu rend du vide, jamais le code brut', () => {
+  assert.equal(e.libelleMoment('xyz'), '');
+  assert.equal(e.libelleMoment(''), '');
+  assert.equal(e.libelleMoment(null), '');
+  assert.equal(e.libelleMoment(undefined), '');
+  assert.equal(e.libelleMoment('  SOIR '), 'de la soirée');
+});
+
+await ep('LES HEURES D ANTENNE N ONT PAS BOUGE : elles jugent, elles ne titrent pas', () => {
+  assert.deepEqual(e.MOMENTS.map((m) => [m.nom, m.heure, m.minute]),
+    [['matin', 7, 30], ['midi', 12, 30], ['soir', 19, 30]]);
+});
+
+await ep('LES QUATRE CANAUX DISENT LA MEME CHOSE (source unique)', async () => {
+  const R = await import('../src/render.mjs');
+  const F = await import('../src/facebook.mjs');
+  const N = await import('../tools/notification-flash.mjs');
+  const P = await import('../src/partage.mjs');
+  const fiche = { slug: '2026-12-13-midi', date: '2026-12-13', moment: 'midi' };
+  const attendu = 'de la mi-journée';
+  for (const [nom, texte] of [
+    ['site / Telegram / lettre', R.titreEdition(fiche)],
+    ['Facebook', F.titreFlash(fiche)],
+    ['notification', N.texteNotification(fiche).titre],
+    ['WhatsApp', P.legendeWhatsApp(fiche, { site: 'https://x.test' }).texte],
+  ]) {
+    assert.ok(texte.includes(attendu), `${nom} ne dit pas « ${attendu} » : ${texte}`);
+    assert.ok(!/\d{1,2}\s?h\s?\d{2}/.test(texte.split('\n')[0]),
+      `${nom} porte une heure dans son titre : ${texte.split('\n')[0]}`);
+  }
+});
+
 await fs.rm(bac, { recursive: true, force: true });
 
 console.log('');

@@ -17,6 +17,9 @@
 // qu'il marche encore est une réponse de Meta.
 // -----------------------------------------------------------------------------
 
+// Le libellé d'un moment d'édition a UNE seule source : src/editions.mjs.
+import { libelleMoment } from './editions.mjs';
+
 const API = 'https://graph.facebook.com/v21.0';
 
 // Le modèle par défaut.
@@ -418,7 +421,15 @@ export async function relire({ token, postId }) {
 // la Page aussi.
 // =============================================================================
 
-const MOMENTS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
+// LES LIBELLÉS VIENNENT DE src/editions.mjs DEPUIS LE 13 DÉCEMBRE 2026.
+// Ils ne portent plus d'heure, et « de midi » est devenu « de la mi-journée ».
+//
+// L'ANCIENNE TABLE RESTE, ET ELLE EST INDISPENSABLE. Le titre d'une
+// publication est l'EMPREINTE qui répond à « est-ce déjà sur la Page ? ».
+// Les éditions publiées avant ce jour portent l'ancien libellé : si on ne le
+// reconnaissait plus, un second dépôt les ferait repartir en DOUBLON. On
+// produit le nouveau, on reconnaît les deux.
+const MOMENTS_ANCIENS = { matin: 'du matin', midi: 'de midi', soir: 'du soir' };
 
 /** « 2026-12-05-soir » -> { date: Date, moment: 'soir' }. Rend null si illisible. */
 export function lireSlug(slug) {
@@ -456,7 +467,28 @@ export function dateEnFrancais(date, jour) {
 export function titreFlash(edition) {
   const lu = lireSlug(edition?.slug);
   if (!lu) return 'Flash Info — Tandem TV';
-  return `Flash Info ${MOMENTS[lu.moment]} — ${dateEnFrancais(lu.date, lu.jour)}`;
+  return `Flash Info ${libelleMoment(lu.moment)} — ${dateEnFrancais(lu.date, lu.jour)}`;
+}
+
+/**
+ * Tous les titres sous lesquels cette édition a pu être publiée.
+ *
+ * Le premier est celui qu'on écrit aujourd'hui ; les suivants sont d'anciens
+ * libellés, gardés POUR LA RECONNAISSANCE SEULEMENT. Sans eux, le jour où le
+ * libellé change, toutes les éditions déjà en ligne redeviennent « jamais
+ * publiées » et le second dépôt du Mac en fait des doublons.
+ */
+export function titresPossiblesFlash(edition) {
+  const lu = lireSlug(edition?.slug);
+  if (!lu) return [];
+  const jour = dateEnFrancais(lu.date, lu.jour);
+  const vus = [];
+  for (const libelle of [libelleMoment(lu.moment), MOMENTS_ANCIENS[lu.moment]]) {
+    if (!libelle) continue;
+    const t = `Flash Info ${libelle} — ${jour}`;
+    if (!vus.includes(t)) vus.push(t);
+  }
+  return vus;
 }
 
 /**
@@ -610,11 +642,14 @@ export function flashDejaPublie(publications, edition) {
   // generique dans les publications repondrait n'importe quoi. On ne tranche
   // pas : on rend null.
   if (!lireSlug(edition?.slug)) return null;
-  const titre = titreFlash(edition);
-  if (!titre) return null;
+  // ON CHERCHE LE TITRE D'AUJOURD'HUI **ET** LES ANCIENS (13/12/2026) : une
+  // édition publiée hier sous « Flash Info de midi » ne doit pas repasser
+  // pour jamais publiée parce qu'on dit « de la mi-journée » depuis ce matin.
+  const titres = titresPossiblesFlash(edition);
+  if (!titres.length) return null;
   return publications.some((p) => {
     const texte = String(p?.message || p?.description || '');
-    return texte.includes(titre);
+    return titres.some((t) => texte.includes(t));
   });
 }
 

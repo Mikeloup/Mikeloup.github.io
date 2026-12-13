@@ -166,7 +166,7 @@ const ED = (slug = '2026-12-10-midi', titres = ['SUJET UN', 'SUJET DEUX']) => ({
 
 ep('UNE EDITION DEPOSEE EST NOMMEE PAR SA DATE ET SON MOMENT', () => {
   const h = lettre({ combien: 21, derniere: ED(), lien: LIEN });
-  assert.match(h, /jeudi 10 décembre · édition du midi \(12h30\)/);
+  assert.match(h, /jeudi 10 décembre · Flash de la mi-journée/);
   assert.match(h, /21 éditions cette semaine/);
 });
 
@@ -190,12 +190,12 @@ ep('les sujets de la derniere edition figurent, et pas plus de quatre', () => {
 
 ep('UNE SEULE EDITION EST NOMMEE, MEME AVEC VINGT-UNE (consigne du 11/09)', () => {
   const h = lettre({ combien: 21, derniere: ED(), lien: LIEN });
-  assert.equal((h.match(/édition du midi/g) || []).length, 1);
+  assert.equal((h.match(/Flash de la mi-journée/g) || []).length, 1);
 });
 
 ep('sans sujets, pas de liste vide', () => {
   const h = lettre({ combien: 2, derniere: ED('2026-12-09-soir', []), lien: LIEN });
-  assert.match(h, /édition du soir/);
+  assert.match(h, /Flash de la soirée/);
   assert.ok(!h.includes('<ul'), 'une liste vide ne doit pas etre rendue');
 });
 
@@ -212,9 +212,9 @@ ep('un sujet mal intentionne est echappe', () => {
 
 ep('titreEdition est exportee, rend du TEXTE, et tient sur une fiche incomplete', () => {
   assert.equal(R.titreEdition({ slug: '2026-12-10-soir' }),
-    'jeudi 10 décembre · édition du soir (19h30)');
+    'jeudi 10 décembre · Flash de la soirée');
   assert.equal(R.titreEdition({ date: '2026-12-10', moment: 'matin' }),
-    'jeudi 10 décembre · édition du matin (7h30)');
+    'jeudi 10 décembre · Flash du matin');
   assert.equal(R.titreEdition({}), '');
   assert.equal(R.titreEdition(null), '');
   assert.equal(R.titreEdition({ slug: '2026-12-10-midi' }).includes('&'), false);
