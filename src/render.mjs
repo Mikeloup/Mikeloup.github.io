@@ -302,13 +302,37 @@ function bandeauJT(cat, editions) {
  * sur bandeauJT(). L'accueil ne peut donc pas se retrouver sans son bloc
  * quotidien, meme si la chaine Tandem 360 s'arrete : le JT reprend sa place.
  */
-function bandeauFlash(editions) {
+// L'ACCUEIL NE MONTRE QUE TROIS JOURS DE FLASH (14/12/2026). Michael :
+// « inutile dans la page d accueil de laisser toutes les precedentes
+// editions du flash, suffisent les 3 derniers jours sinon ca fait "liste de
+// courses" ». Trois jours = aujourd'hui et les deux precedents, en heure de
+// Jerusalem. La page /flash-info/ garde tout l'historique.
+export const JOURS_FLASH_ACCUEIL = 3;
+
+/** La date du jour a Jerusalem, « AAAA-MM-JJ ». */
+function jourAJerusalem(maintenant) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(maintenant);
+}
+
+/** Les editions a lister sur l'accueil : celles des 3 derniers jours. */
+export function editionsFlashAccueil(editions, maintenant = new Date(), jours = JOURS_FLASH_ACCUEIL) {
+  const aujourdhui = jourAJerusalem(maintenant);
+  const d = new Date(`${aujourdhui}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (jours - 1));
+  const limite = d.toISOString().slice(0, 10);
+  return (editions || []).filter((e) => e && String(e.date || e.slug || '').slice(0, 10) >= limite);
+}
+
+function bandeauFlash(editions, maintenant = new Date()) {
   if (!editions || !editions.length) return '';
   const triees = [...editions]
     .filter((e) => e && e.slug)
     .sort((a, b) => String(b.slug).localeCompare(String(a.slug)));
   if (!triees.length) return '';
-  const [derniere, ...avant] = triees;
+  const [derniere, ...toutes] = triees;
+  const avant = editionsFlashAccueil(toutes, maintenant);
 
   const src = derniere.videos && derniere.videos['16x9'];
   const sujets = (derniere.titres || []).filter(Boolean);
