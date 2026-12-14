@@ -75,9 +75,10 @@ ep('les quatre sujets y sont, à puces', () => {
   assert.equal(l.sujets_gardes, 4);
   assert.equal((l.texte.match(/^• /gm) || []).length, 4);
 });
-ep('la durée et le nombre de mots sont dits', () => {
+ep('ni la durée ni le nombre de mots ne sont dits (Michael, 14/12)', () => {
   const l = T.legende(fiche(), { site: SITE });
-  assert.ok(l.texte.includes('2 min 31 s · 346 mots'), l.texte);
+  assert.ok(!l.texte.includes('346 mots'), l.texte);
+  assert.ok(!l.texte.includes('2 min 31 s'), l.texte);
 });
 ep('le lien pointe vers l\'ANCRE de l\'édition, pas la page nue', () => {
   const l = T.legende(fiche(), { site: SITE });

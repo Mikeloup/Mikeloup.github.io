@@ -51,15 +51,9 @@ export function piecesDuFlash(fiche, { site = '' } = {}) {
   const sujets = (Array.isArray(fiche && fiche.titres) ? fiche.titres : [])
     .map((t) => String(t || '').trim())
     .filter(Boolean);
-  const n = Number(fiche && fiche.duree_s);
-  let duree = '';
-  if (Number.isFinite(n) && n > 0) {
-    const m = Math.floor(n / 60);
-    const s = Math.round(n % 60);
-    duree = m ? `${m} min ${String(s).padStart(2, '0')} s` : `${s} s`;
-  }
-  const meta = [duree, (fiche && fiche.mots) ? `${fiche.mots} mots` : '']
-    .filter(Boolean).join(' · ');
+  // Ni duree ni nombre de mots : Michael, 14/12/2026, pour Telegram « et
+  // idem sur le site ». Le message WhatsApp part du bouton du site.
+  const meta = '';
   return {
     titre: titreEdition(fiche),
     sujets,

@@ -4328,8 +4328,7 @@ function enteteEdition(ed) {
 }
 
 function carteFlash(ed, { principal = false, site = '' } = {}) {
-  const meta = [dureeFlash(ed.duree_s), ed.mots ? `${ed.mots} mots` : '']
-    .filter(Boolean).join(' · ');
+  // Ni duree ni nombre de mots sur la carte : Michael, 14/12/2026.
   // LE BOUTON EST DANS LA CARTE, PAS EN BAS DE PAGE (11 décembre 2026).
   // La notification mène sur l'ancre d'UNE édition précise. Un bouton posé
   // en pied de page porterait toujours le texte de la DERNIÈRE édition :
@@ -4339,7 +4338,6 @@ function carteFlash(ed, { principal = false, site = '' } = {}) {
   return `
 <article class="flash-carte${principal ? ' flash-principal' : ''}" id="e-${escapeHtml(ed.slug || '')}">
   <h${principal ? '2' : '3'} class="flash-titre">${escapeHtml(enteteEdition(ed))}</h${principal ? '2' : '3'}>
-  <p class="flash-meta">${escapeHtml(meta)}</p>
   ${lecteurFlash(ed, { principal })}
   ${sujetsFlash(ed)}
   ${principal ? texteFlash(ed) : ''}

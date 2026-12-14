@@ -134,11 +134,11 @@ ep('les deux portent le même lien d\'ancre', () => {
   const a = W.piecesDuFlash(f, { site: SITE }).lien;
   assert.ok(T.legende(f, { site: SITE }).texte.includes(a), a);
 });
-ep('les deux comptent la durée de la même façon', () => {
+ep('aucun des deux ne dit la durée ni le nombre de mots (Michael, 14/12)', () => {
   for (const s of [151, 60, 45, 0, null]) {
     const f = fiche({ duree_s: s });
-    assert.equal(W.piecesDuFlash(f, { site: SITE }).meta.startsWith(T.duree(s)),
-      true, `duree_s=${s}`);
+    assert.equal(W.piecesDuFlash(f, { site: SITE }).meta, '', `duree_s=${s}`);
+    assert.ok(!T.legende(f, { site: SITE }).texte.includes('mots'), `duree_s=${s}`);
   }
 });
 

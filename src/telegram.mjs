@@ -106,8 +106,10 @@ export function legende(fiche, { site = '', max = LEGENDE_MAX } = {}) {
   const sujets = (Array.isArray(fiche && fiche.titres) ? fiche.titres : [])
     .map((t) => String(t || '').trim())
     .filter(Boolean);
-  const pied = [duree(fiche && fiche.duree_s),
-    (fiche && fiche.mots) ? `${fiche.mots} mots` : ''].filter(Boolean).join(' · ');
+  // Ni duree ni nombre de mots dans le message : Michael, 14/12/2026,
+  // « inutile de noter la duree et le nombre de mots dans le message pour
+  // le flash ».
+  const pied = '';
   const lien = fiche && fiche.slug ? lienEdition(site, fiche.slug) : '';
 
   const assembler = (liste) => [
