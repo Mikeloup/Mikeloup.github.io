@@ -1950,6 +1950,69 @@ async function main() {
   }))));
   urls.push({ loc: '/recherche/', freq: 'monthly', priority: '0.3' });
 
+  // --- Flux de l'application iPhone (16/12/2026) ----------------------------
+  //
+  // L'app native lit ces fichiers, et rien d'autre : elle n'a pas de serveur
+  // a elle. Ils recopient ce que les pages affichent (memes objets), pour que
+  // l'app et le site ne divergent jamais. L'adresse du flux radio vit ICI,
+  // dans site.config.json (cle « app ») : la changer ne demande pas de
+  // nouvelle version de l'app.
+  const appConf = config.app || {};
+  await writeFile('app/config.json', JSON.stringify({
+    genere: new Date().toISOString(),
+    radio: {
+      nom: appConf.radioNom || 'Tandem Radio',
+      flux: appConf.radioFlux || '',
+      enDirect: appConf.radioEnDirect || '',
+    },
+    liens: {
+      revueDePresse: appConf.revueDePresse || '',
+      contact: config.contactEmail || '',
+      site: config.siteUrl,
+      youtube: config.social?.youtube || '',
+    },
+  }));
+  await writeFile('app/emissions.json', JSON.stringify(
+    categories
+      .filter((c) => c.videos.length)
+      .map((c) => ({
+        slug: c.slug,
+        titre: c.title,
+        groupe: c.group,
+        nombre: c.videos.length,
+        derniere: c.videos[0]?.publishedAt || null,
+        image: c.videos[0]?.thumbnail || '',
+        videos: c.videos.slice(0, 60).map((v) => v.id),
+      }))
+      .sort((a2, b2) => new Date(b2.derniere || 0) - new Date(a2.derniere || 0)),
+  ));
+  await writeFile('app/flash.json', JSON.stringify(
+    [...editionsFlash]
+      .sort((a2, b2) => (b2.slug > a2.slug ? 1 : -1))
+      .slice(0, 30)
+      .map((e) => ({
+        slug: e.slug,
+        edition: e.edition,
+        date: e.date,
+        moment: e.moment,
+        duree: e.duree_s || 0,
+        titres: e.titres || [],
+        texte: e.texte || '',
+        video: e.videos?.['16x9'] || '',
+      })),
+  ));
+  await writeFile('app/medias.json', JSON.stringify(
+    rayPubliables.map((r) => ({
+      id: r.id,
+      media: r.media,
+      titre: r.titre,
+      date: r.date_publication || '',
+      url: r.url,
+      pays: r.pays || '',
+      langue: r.langue || '',
+    })),
+  ));
+
   // 404, flux, sitemap, robots, assets
   await writePage('/404.html', R.notFoundPage(ctx));
   await writeFile('rss.xml', rssFeed(config, allVideos));
