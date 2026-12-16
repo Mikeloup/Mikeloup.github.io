@@ -7,7 +7,14 @@
  },
  "fenetre_jours": 3,
  "publications_relues": 27,
- "candidates": [],
+ "candidates": [
+  {
+   "id": "AAslhGTK0ys",
+   "titre": "Le corps ne ment jamais : Michel Sultan décrypte nos douleurs | STUDIO 420",
+   "jours": 0,
+   "surFacebook": false
+  }
+ ],
  "ecartees": [
   {
    "id": "vU3VVD8rrwA",
@@ -128,11 +135,6 @@
    "id": "H3kXTNMD5eI",
    "titre": "À table avec Karine Lindenbaum #Shorts",
    "raison": "trop courte (66 s)"
-  },
-  {
-   "id": "2YweIT5zo1s",
-   "titre": "Foie haché, gefilte fish, gâteau au fromage : à table avec Karine Lind",
-   "raison": "publiée il y a N jour(s), au-delà de la fenêtre de 3"
   }
  ]
 }
