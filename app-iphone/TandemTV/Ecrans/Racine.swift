@@ -9,9 +9,11 @@ struct Racine: View {
     // « -onglet radio » au lancement ouvre directement un onglet (captures).
     @State private var onglet: Onglet = Onglet(rawValue: UserDefaults.standard.string(forKey: "onglet") ?? "") ?? .accueil
 
+    @State private var cheminAccueil = NavigationPath()
+
     var body: some View {
         TabView(selection: $onglet) {
-            NavigationStack { AccueilEcran(onglet: $onglet) }
+            NavigationStack(path: $cheminAccueil) { AccueilEcran(onglet: $onglet) }
                 .avecMiniLecteur()
                 .tabItem { Label("Accueil", systemImage: "house.fill") }
                 .tag(Onglet.accueil)
@@ -36,6 +38,12 @@ struct Racine: View {
             // « -lecture direct » au lancement : demarre la radio (captures, essais).
             if UserDefaults.standard.string(forKey: "lecture") == "direct" {
                 LecteurAudio.shared.ecouterDirect()
+            }
+            // « -ouvrir video » ou « -ouvrir flash » : ouvre une fiche (captures).
+            switch UserDefaults.standard.string(forKey: "ouvrir") {
+            case "video": if let v = contenu.videos.first { cheminAccueil.append(v) }
+            case "flash": if let f = contenu.dernierFlash { cheminAccueil.append(f) }
+            default: break
             }
         }
     }

@@ -37,7 +37,7 @@ struct AccueilEcran: View {
         .navigationTitle("Tandem TV")
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Image("LogoLancement").resizable().scaledToFit().frame(height: 30)
+                Image("LogoLancement").resizable().scaledToFit().frame(height: 38)
             }
         }
         .navigationBarTitleDisplayMode(.inline)

@@ -10,10 +10,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var liste: CPListTemplate?
     private var abonnements = Set<AnyCancellable>()
 
-    func templateApplicationScene(
+    // Le systeme appelle toujours ces deux methodes sur le fil principal.
+    nonisolated func templateApplicationScene(
         _ templateApplicationScene: CPTemplateApplicationScene,
         didConnect interfaceController: CPInterfaceController
     ) {
+        MainActor.assumeIsolated { connecter(interfaceController) }
+    }
+
+    nonisolated func templateApplicationScene(
+        _ templateApplicationScene: CPTemplateApplicationScene,
+        didDisconnectInterfaceController interfaceController: CPInterfaceController
+    ) {
+        MainActor.assumeIsolated { deconnecter() }
+    }
+
+    private func connecter(_ interfaceController: CPInterfaceController) {
         interface = interfaceController
         let modele = CPListTemplate(title: "Tandem Radio", sections: sections())
         modele.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
@@ -30,10 +42,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         Task { await Contenu.shared.chargerSiBesoin() }
     }
 
-    func templateApplicationScene(
-        _ templateApplicationScene: CPTemplateApplicationScene,
-        didDisconnectInterfaceController interfaceController: CPInterfaceController
-    ) {
+    private func deconnecter() {
         abonnements.removeAll()
         interface = nil
         liste = nil
