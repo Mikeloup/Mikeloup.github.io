@@ -7,14 +7,7 @@
  },
  "fenetre_jours": 3,
  "publications_relues": 26,
- "candidates": [
-  {
-   "id": "3LUILhB_Twk",
-   "titre": "Faut-il choisir entre tradition et liberté ? | Rony Akrich",
-   "jours": 3,
-   "surFacebook": true
-  }
- ],
+ "candidates": [],
  "ecartees": [
   {
    "id": "vU3VVD8rrwA",
@@ -30,6 +23,11 @@
    "id": "jfYiIJi9D1Y",
    "titre": "Défendre Israël m’a fait perdre des amis #Shorts",
    "raison": "trop courte (62 s)"
+  },
+  {
+   "id": "3LUILhB_Twk",
+   "titre": "Faut-il choisir entre tradition et liberté ? | Rony Akrich",
+   "raison": "publiée il y a N jour(s), au-delà de la fenêtre de 3"
   },
   {
    "id": "OiW6YJdK_B8",
