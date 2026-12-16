@@ -1,0 +1,237 @@
+import Foundation
+
+/// Toutes les donnees viennent du site : https://www.tandemtv.net/app/*.json
+/// et /search.json. Ces fichiers sont fabriques par build.mjs a chaque
+/// construction du site : quand le site bouge, l'app bouge.
+enum Site {
+    /// Adresse du site. Pour les essais, on peut la remplacer au lancement :
+    /// « -siteBase http://localhost:8000/ » (lu par UserDefaults).
+    static let base: URL = {
+        if let autre = UserDefaults.standard.string(forKey: "siteBase"),
+           let url = URL(string: autre) { return url }
+        return URL(string: "https://www.tandemtv.net/")!
+    }()
+
+    /// Une adresse du site peut etre absolue (https://…) ou relative (/assets/…).
+    static func url(_ texte: String) -> URL? {
+        guard !texte.isEmpty else { return nil }
+        if texte.hasPrefix("http") { return URL(string: texte) }
+        return URL(string: texte, relativeTo: base)?.absoluteURL
+    }
+
+    static func lireDate(_ texte: String?) -> Date? {
+        guard let texte, !texte.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: texte) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        if let d = f.date(from: texte) { return d }
+        f.formatOptions = [.withFullDate]
+        return f.date(from: texte)
+    }
+}
+
+private extension KeyedDecodingContainer {
+    func texte(_ k: Key) -> String { (try? decodeIfPresent(String.self, forKey: k)) ?? "" }
+    func entier(_ k: Key) -> Int {
+        if let n = try? decodeIfPresent(Int.self, forKey: k) { return n }
+        if let d = try? decodeIfPresent(Double.self, forKey: k) { return Int(d) }
+        return 0
+    }
+    func textes(_ k: Key) -> [String] { (try? decodeIfPresent([String].self, forKey: k)) ?? [] }
+}
+
+// MARK: - Video (format compact de /search.json)
+
+struct Video: Decodable, Identifiable, Hashable {
+    let id: String
+    let titre: String
+    let resume: String
+    let date: Date?
+    let emission: String
+    let emissionSlug: String
+    let duree: Int
+    let image: String
+    let vues: Int
+
+    enum CodingKeys: String, CodingKey { case i, t, d, p, c, s, u, n, v }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .i)
+        titre = c.texte(.t)
+        resume = c.texte(.d)
+        date = Site.lireDate(c.texte(.p))
+        emission = c.texte(.c)
+        emissionSlug = c.texte(.s)
+        duree = c.entier(.u)
+        image = c.texte(.n)
+        vues = c.entier(.v)
+    }
+
+    /// Vignette : celle du site, sinon celle de YouTube.
+    var vignette: URL? {
+        Site.url(image) ?? URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg")
+    }
+    var lienYouTube: URL { URL(string: "https://www.youtube.com/watch?v=\(id)")! }
+    var lienSite: URL { Site.base.appendingPathComponent("video/\(id)/") }
+
+    var dureeLisible: String {
+        guard duree > 0 else { return "" }
+        let h = duree / 3600, m = (duree % 3600) / 60, s = duree % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+}
+
+// MARK: - Emission (/app/emissions.json)
+
+struct Emission: Decodable, Identifiable, Hashable {
+    let slug: String
+    let titre: String
+    let groupe: String
+    let nombre: Int
+    let derniere: Date?
+    let image: String
+    let videos: [String]
+    var id: String { slug }
+
+    enum CodingKeys: String, CodingKey { case slug, titre, groupe, nombre, derniere, image, videos }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = try c.decode(String.self, forKey: .slug)
+        titre = c.texte(.titre)
+        groupe = c.texte(.groupe)
+        nombre = c.entier(.nombre)
+        derniere = Site.lireDate(c.texte(.derniere))
+        image = c.texte(.image)
+        videos = c.textes(.videos)
+    }
+
+    var vignette: URL? { Site.url(image) }
+}
+
+// MARK: - Flash Info (/app/flash.json)
+
+struct EditionFlash: Decodable, Identifiable, Hashable {
+    let slug: String
+    let edition: String
+    let date: Date?
+    let moment: String
+    let duree: Int
+    let titres: [String]
+    let texte: String
+    let video: String
+    var id: String { slug }
+
+    enum CodingKeys: String, CodingKey { case slug, edition, date, moment, duree, titres, texte, video }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = try c.decode(String.self, forKey: .slug)
+        edition = c.texte(.edition)
+        date = Site.lireDate(c.texte(.date))
+        moment = c.texte(.moment)
+        duree = c.entier(.duree)
+        titres = c.textes(.titres)
+        texte = c.texte(.texte)
+        video = c.texte(.video)
+    }
+
+    var media: URL? { Site.url(video) }
+
+    /// « Flash du soir — mercredi 16 décembre »
+    var intitule: String {
+        let jour = date.map { Formats.jour.string(from: $0) } ?? edition
+        let m = moment.isEmpty ? "" : " du \(moment)"
+        return "Flash\(m) · \(jour)"
+    }
+
+    /// Le texte lu, en paragraphes propres.
+    var paragraphes: [String] {
+        texte.replacingOccurrences(of: "\r", with: "")
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+}
+
+// MARK: - Dans les medias (/app/medias.json)
+
+struct ReferenceMedia: Decodable, Identifiable, Hashable {
+    let id: String
+    let media: String
+    let titre: String
+    let date: Date?
+    let url: String
+    let pays: String
+
+    enum CodingKeys: String, CodingKey { case id, media, titre, date, url, pays }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.texte(.id)
+        media = c.texte(.media)
+        titre = c.texte(.titre)
+        date = Site.lireDate(c.texte(.date))
+        url = c.texte(.url)
+        pays = c.texte(.pays)
+    }
+
+    var lien: URL? { URL(string: url) }
+}
+
+// MARK: - Reglages venus du site (/app/config.json)
+
+struct ConfigApp: Decodable {
+    struct Radio: Decodable {
+        var nom: String = "Tandem Radio"
+        var flux: String = ""
+        var enDirect: String = ""
+    }
+    struct Liens: Decodable {
+        var revueDePresse: String = ""
+        var contact: String = ""
+        var site: String = ""
+        var youtube: String = ""
+    }
+    var radio = Radio()
+    var liens = Liens()
+
+    /// Valeurs de secours si le site ne repond pas au tout premier lancement.
+    static let defaut: ConfigApp = {
+        var c = ConfigApp()
+        c.radio.flux = "https://studio21.radiolize.com/radio/8190/radio.mp3"
+        c.liens.site = "https://www.tandemtv.net"
+        c.liens.contact = "contact@tandemtv.org"
+        c.liens.youtube = "https://www.youtube.com/@tandem_tv"
+        return c
+    }()
+
+    init() {}
+}
+
+enum Formats {
+    static let jour: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
+        return f
+    }()
+    static let court: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.dateStyle = .medium
+        return f
+    }()
+    static let relatif: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.unitsStyle = .full
+        return f
+    }()
+    static func ilYA(_ d: Date?) -> String {
+        guard let d else { return "" }
+        return relatif.localizedString(for: d, relativeTo: Date())
+    }
+}

@@ -1,0 +1,132 @@
+import Foundation
+import Combine
+
+/// Charge le contenu du site et le garde en memoire. Chaque fichier recu est
+/// aussi copie sur le telephone : sans reseau (tunnel, avion), l'app montre
+/// le dernier contenu connu au lieu d'un ecran vide.
+@MainActor
+final class Contenu: ObservableObject {
+    static let shared = Contenu()
+
+    @Published private(set) var videos: [Video] = []
+    @Published private(set) var emissions: [Emission] = []
+    @Published private(set) var flashs: [EditionFlash] = []
+    @Published private(set) var medias: [ReferenceMedia] = []
+    @Published private(set) var config: ConfigApp = .defaut
+    @Published private(set) var chargement = false
+    @Published private(set) var horsLigne = false
+    @Published private(set) var dernierChargement: Date?
+
+    private var parId: [String: Video] = [:]
+
+    private init() {}
+
+    func chargerSiBesoin() async {
+        if dernierChargement == nil || Date().timeIntervalSince(dernierChargement!) > 600 {
+            await charger()
+        }
+    }
+
+    func charger() async {
+        guard !chargement else { return }
+        chargement = true
+        defer { chargement = false }
+
+        async let c: Reponse<ConfigApp> = lire("app/config.json")
+        async let v: Reponse<[Video]> = lire("search.json")
+        async let e: Reponse<[Emission]> = lire("app/emissions.json")
+        async let f: Reponse<[EditionFlash]> = lire("app/flash.json")
+        async let m: Reponse<[ReferenceMedia]> = lire("app/medias.json")
+        let (rc, rv, re, rf, rm) = await (c, v, e, f, m)
+
+        if let x = rc.valeur { config = x }
+        if let x = rv.valeur {
+            videos = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+            parId = Dictionary(x.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        if let x = re.valeur, !x.isEmpty {
+            emissions = x
+        } else if !videos.isEmpty {
+            emissions = Self.deduireEmissions(videos)
+        }
+        if let x = rf.valeur { flashs = x }
+        if let x = rm.valeur { medias = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
+
+        horsLigne = [rc.duReseau, rv.duReseau].contains(false)
+        dernierChargement = Date()
+    }
+
+    // MARK: Acces
+
+    func video(_ id: String) -> Video? { parId[id] }
+
+    func videos(de emission: Emission) -> [Video] {
+        let liste = emission.videos.compactMap { parId[$0] }
+        if !liste.isEmpty { return liste }
+        return videos.filter { $0.emissionSlug == emission.slug }
+    }
+
+    func rechercher(_ texte: String) -> [Video] {
+        let mots = texte.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .init(identifier: "fr_FR"))
+            .split(separator: " ").map(String.init)
+        guard !mots.isEmpty else { return [] }
+        return videos.filter { v in
+            let botte = "\(v.titre) \(v.emission) \(v.resume)"
+                .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .init(identifier: "fr_FR"))
+            return mots.allSatisfy { botte.contains($0) }
+        }
+    }
+
+    var dernierFlash: EditionFlash? { flashs.first }
+
+    // MARK: Lecture des fichiers
+
+    private struct Reponse<T> { var valeur: T?; var duReseau: Bool }
+
+    private func lire<T: Decodable>(_ chemin: String) async -> Reponse<T> {
+        let url = Site.base.appendingPathComponent(chemin)
+        let copie = Self.dossierCopies.appendingPathComponent(chemin.replacingOccurrences(of: "/", with: "_"))
+        do {
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            req.setValue("TandemTV-iOS", forHTTPHeaderField: "User-Agent")
+            let (data, rep) = try await URLSession.shared.data(for: req)
+            guard (rep as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let valeur = try JSONDecoder().decode(T.self, from: data)
+            try? data.write(to: copie, options: .atomic)
+            return Reponse(valeur: valeur, duReseau: true)
+        } catch {
+            if let data = try? Data(contentsOf: copie), let valeur = try? JSONDecoder().decode(T.self, from: data) {
+                return Reponse(valeur: valeur, duReseau: false)
+            }
+            return Reponse(valeur: nil, duReseau: false)
+        }
+    }
+
+    private static let dossierCopies: URL = {
+        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("site", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }()
+
+    /// Si /app/emissions.json n'est pas (encore) publie, on regroupe les
+    /// videos de /search.json par emission.
+    private static func deduireEmissions(_ videos: [Video]) -> [Emission] {
+        var ordre: [String] = []
+        var groupes: [String: [Video]] = [:]
+        for v in videos where !v.emissionSlug.isEmpty {
+            if groupes[v.emissionSlug] == nil { ordre.append(v.emissionSlug) }
+            groupes[v.emissionSlug, default: []].append(v)
+        }
+        return ordre.compactMap { slug in
+            guard let liste = groupes[slug], let premiere = liste.first else { return nil }
+            let json: [String: Any] = [
+                "slug": slug, "titre": premiere.emission, "groupe": "shows",
+                "nombre": liste.count, "image": premiere.vignette?.absoluteString ?? "",
+                "videos": liste.prefix(60).map(\.id),
+            ]
+            guard let data = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+            return try? JSONDecoder().decode(Emission.self, from: data)
+        }
+    }
+}

@@ -1,0 +1,101 @@
+name: App iPhone - compiler et capturer
+
+# Compile l'app iPhone sur un Mac de GitHub et prend des captures d'ecran
+# dans le simulateur. Ne publie rien : ni sur le site, ni sur l'App Store.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['app-iphone/**', '.github/workflows/app-iphone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Outils
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+
+      - name: Fabriquer le projet Xcode
+        working-directory: app-iphone
+        run: xcodegen generate
+
+      - name: Compiler pour le simulateur
+        working-directory: app-iphone
+        run: |
+          set -o pipefail
+          xcodebuild -project TandemTV.xcodeproj -scheme TandemTV \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build -configuration Debug \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TandemTV|BUILD" || true
+          test -d build/Build/Products/Debug-iphonesimulator/TandemTV.app
+
+      - name: Donnees du site pour les captures
+        run: |
+          node build.mjs --demo > /dev/null
+          # Les vraies videos du site en ligne ; Flash et medias viennent du depot.
+          curl -fsSL https://www.tandemtv.net/search.json -o dist/search.json || true
+          rm -f dist/app/emissions.json
+          (cd dist && python3 -m http.server 8000 > /dev/null 2>&1 &)
+          sleep 2
+          curl -fsS http://localhost:8000/app/config.json
+
+      - name: Captures dans le simulateur
+        working-directory: app-iphone
+        run: |
+          set -x
+          TYPE=$(xcrun simctl list devicetypes | grep -oE 'iPhone 1[5-7] Pro \(' | head -1 | sed 's/ ($//')
+          RUNTIME=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
+          UDID=$(xcrun simctl create captures "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/TandemTV.app
+          mkdir -p captures
+          for O in accueil emissions flash plus; do
+            xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet $O
+            sleep 14
+            xcrun simctl io "$UDID" screenshot "captures/$O.png"
+            xcrun simctl terminate "$UDID" net.tandemtv.app || true
+          done
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet radio -lecture direct
+          sleep 15
+          xcrun simctl io "$UDID" screenshot captures/radio.png
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl terminate "$UDID" net.tandemtv.app || true
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil
+          sleep 12
+          xcrun simctl io "$UDID" screenshot captures/accueil-sombre.png
+          cp build.log captures/compilation.log
+
+      - name: Journal de compilation
+        if: failure()
+        working-directory: app-iphone
+        run: grep -E "error:" -A3 build.log | head -80 || true
+
+      - name: Rendre les captures au depot
+        if: always()
+        run: |
+          mkdir -p app-iphone/captures
+          [ -f app-iphone/build.log ] && cp app-iphone/build.log app-iphone/captures/compilation.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app-iphone/captures
+          git commit -m "App iPhone : captures et journal (${{ job.status }})" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"

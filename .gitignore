@@ -12,3 +12,8 @@ node_modules/
 
 # Traces du systeme de fichiers d'Apple.
 .DS_Store
+
+# App iPhone : le projet Xcode est fabrique par xcodegen, la compilation aussi.
+app-iphone/TandemTV.xcodeproj/
+app-iphone/build/
+app-iphone/build.log
