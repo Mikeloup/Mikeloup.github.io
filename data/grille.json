@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-17T01:16:48.555106",
+  "exported_at": "2026-12-17T01:31:54.474089",
   "window_days": 7,
   "rows": [
     {
@@ -2283,11 +2283,19 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "08:52",
+      "heure_debut": "08:51",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STEPHANE_GOLDIN",
       "title": "Arrow 4 : le bouclier d’Israël face à l’Iran | Stéphane Goldin"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "08:56",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "tiberiad"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2302,8 +2310,8 @@
       "heure_debut": "09:08",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "RADIO_SHALOM_SZWARC",
-      "title": "REMY BESSON ET EMMANUEL LEVINE"
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Le génocide des Tsiganes : pourquoi en parle-t-on si peu ? | Melchior Munoz"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2314,19 +2322,11 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "09:43",
+      "heure_debut": "09:28",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "un ujuh121025"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "09:50",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "zichron yaakov"
+      "title": ""
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2341,6 +2341,22 @@
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "09:52",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "STEPHANE_GOLDIN",
+      "title": "Arrow 4 : le bouclier d’Israël face à l’Iran | Stéphane Goldin"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "09:56",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "zichron yaakov"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2366,26 +2382,18 @@
     },
     {
       "date_diffusion": "2026-12-23",
+      "heure_debut": "10:40",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "un ujuh121025"
+    },
+    {
+      "date_diffusion": "2026-12-23",
       "bloc_apres": "TEL_AVIV_NEW_YORK",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "10:43",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": ""
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "10:53",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Beit Alpha"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2400,15 +2408,16 @@
       "heure_debut": "11:28",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "RADIO_SHALOM_SZWARC",
-      "title": "DU COTE DE CHEZ SZWARC AVEC LISE BENKEMOUN"
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Des étudiants réclament son licenciement : Yana Grinshpun"
     },
     {
       "date_diffusion": "2026-12-23",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
+      "heure_debut": "11:51",
+      "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
+      "channel_id": "CARTES_POSTALES",
+      "title": "Beit Alpha"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2419,11 +2428,18 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "11:59",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "12:01",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Le génocide des Tsiganes : pourquoi en parle-t-on si peu ? | Melchior Munoz"
+      "title": "Dix ans moine, puis le retour à ses racines juives | Didier Meïr Long"
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2441,19 +2457,11 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "12:21",
+      "heure_debut": "12:26",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
       "title": "PLUS DE BRIT, PLUS DE JUIFS ! | Frank Tapiro"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "12:54",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": ""
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2497,27 +2505,12 @@
       "heure_debut": "14:22",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "STEPHANE_GOLDIN",
-      "title": "Arrow 4 : le bouclier d’Israël face à l’Iran | Stéphane Goldin"
+      "channel_id": "RADIO_SHALOM_SZWARC",
+      "title": "JEAN-MARC DREYFUS"
     },
     {
       "date_diffusion": "2026-12-23",
-      "bloc_apres": "TOUR_D_ISRAEL",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "14:26",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "title": "Mélenchon : « Il n’est plus Gandhi, il est Arafat » | Paul Amar"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "14:54",
+      "heure_debut": "14:51",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -2525,7 +2518,14 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "15:00",
+      "bloc_apres": "TOUR_D_ISRAEL",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "15:01",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "OROT_VEKELIM",
@@ -2558,11 +2558,35 @@
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STUDIO_420",
-      "title": "Le corps ne ment jamais  : Michel Sultan décrypte nos douleurs | STUDIO 420"
+      "title": "L’écoute de l’âme pour dénouer les fausses croyances - Méthode D-STRECE - Laurence Bernheim"
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "17:11",
+      "heure_debut": "17:08",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "RADIO_SHALOM_SZWARC",
+      "title": "DU COTE DE CHEZ SZWARC AVEC LISE BENKEMOUN"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "17:43",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": ""
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "17:49",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
+      "title": "Mélenchon : « Il n’est plus Gandhi, il est Arafat » | Paul Amar"
+    },
+    {
+      "date_diffusion": "2026-12-23",
+      "heure_debut": "18:18",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "RADIO_SHALOM_SZWARC",
@@ -2570,7 +2594,7 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "17:45",
+      "heure_debut": "18:54",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -2578,35 +2602,11 @@
     },
     {
       "date_diffusion": "2026-12-23",
-      "heure_debut": "17:52",
+      "heure_debut": "19:01",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
       "title": "Safed"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "18:46",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "un jour une hsitoire 290625"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "18:56",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Belvoir (1)"
-    },
-    {
-      "date_diffusion": "2026-12-23",
-      "heure_debut": "19:47",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": ""
     },
     {
       "date_diffusion": "2026-12-23",
@@ -2621,8 +2621,8 @@
       "heure_debut": "22:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "RADIO_SHALOM_SZWARC",
-      "title": "DU COTE DE CHEZ SZWARC AVEC LISE BENKEMOUN"
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Le génocide des Tsiganes : pourquoi en parle-t-on si peu ? | Melchior Munoz"
     }
   ]
 }
