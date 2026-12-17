@@ -103,12 +103,20 @@ jobs:
           UDID=$(xcrun simctl list devices | grep -m1 captures | grep -oE '[0-9A-F-]{36}')
           xcrun simctl ui "$UDID" appearance dark || true
           xcrun simctl terminate "$UDID" net.tandemtv.app || true
+          # Le premier lancement par XCTest echoue parfois sur un simulateur
+          # lent (« background assertion ») : on compile d'abord la visite,
+          # puis on la lance avec une seconde chance.
+          xcodebuild build-for-testing -project TandemTV.xcodeproj -scheme TandemTV \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet || true
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ || true
+          sleep 8
+          xcrun simctl terminate "$UDID" net.tandemtv.app || true
           xcrun simctl io "$UDID" recordVideo --codec h264 --force captures/visite.mp4 &
           REC=$!
           sleep 2
           set -o pipefail
-          TEST_RUNNER_SITE_BASE=http://localhost:8000/ xcodebuild test -project TandemTV.xcodeproj -scheme TandemTV \
-            -destination "id=$UDID" -derivedDataPath build \
+          TEST_RUNNER_SITE_BASE=http://localhost:8000/ xcodebuild test-without-building -project TandemTV.xcodeproj -scheme TandemTV \
+            -destination "id=$UDID" -derivedDataPath build -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tail -40 || true
           kill -INT $REC; wait $REC || true
           ls -la captures/visite.mp4

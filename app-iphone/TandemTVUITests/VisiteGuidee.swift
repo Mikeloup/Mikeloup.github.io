@@ -10,6 +10,7 @@ final class VisiteGuidee: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-siteBase", ProcessInfo.processInfo.environment["SITE_BASE"] ?? "http://localhost:8000/"]
         app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         pause(9)
 
         // Accueil : TV en direct, grille, radio, nouveautes, Flash, emissions.
