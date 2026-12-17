@@ -64,69 +64,75 @@ struct ALaUne: View {
     @EnvironmentObject private var lecteur: LecteurAudio
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            ImageAvecSecours(
-                principale: URL(string: "https://i.ytimg.com/vi/\(video.id)/maxresdefault.jpg"),
-                secours: video.vignette
-            )
-            .frame(height: 560)
+        // La taille est fixee par un cadre vide : l'image (plus large que
+        // l'ecran) est posee PAR-DESSUS et ne peut donc pas l'elargir.
+        Color.clear
             .frame(maxWidth: .infinity)
+            .frame(height: 560)
+            .overlay {
+                ImageAvecSecours(
+                    principale: URL(string: "https://i.ytimg.com/vi/\(video.id)/maxresdefault.jpg"),
+                    secours: video.vignette
+                )
+            }
             .clipped()
             .overlay {
                 LinearGradient(
                     stops: [
                         .init(color: .black.opacity(0.55), location: 0),
                         .init(color: .clear, location: 0.25),
-                        .init(color: .clear, location: 0.45),
-                        .init(color: Color("Nuit").opacity(0.85), location: 0.75),
+                        .init(color: .clear, location: 0.40),
+                        .init(color: Color("Nuit").opacity(0.85), location: 0.72),
                         .init(color: Color("Nuit"), location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
             }
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("À LA UNE · \(video.emission.uppercased())")
-                    .font(.caption.weight(.heavy)).tracking(1.2)
-                    .foregroundStyle(Color("Rouge"))
-                    .lineLimit(1)
-                Text(video.titre)
-                    .font(.system(size: 30, weight: .black))
-                    .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.8)
-                    .shadow(radius: 8)
-                HStack(spacing: 12) {
-                    NavigationLink(value: video) {
-                        Label("Regarder", systemImage: "play.fill")
-                            .font(.headline)
-                            .foregroundStyle(.black)
-                            .padding(.horizontal, 22).padding(.vertical, 12)
-                            .background(.white, in: Capsule())
-                    }
-                    Button {
-                        lecteur.ecouterDirect()
-                    } label: {
-                        Label("Radio en direct", systemImage: "dot.radiowaves.left.and.right")
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 18).padding(.vertical, 12)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    }
-                }
-                .buttonStyle(.plain)
+            .overlay(alignment: .bottomLeading) { textes }
+            .overlay(alignment: .topLeading) {
+                Image("LogoLancement").resizable().scaledToFit()
+                    .frame(height: 44)
+                    .shadow(color: .black.opacity(0.5), radius: 6)
+                    .padding(.leading, 16)
+                    .padding(.top, 58)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+    }
+
+    private var textes: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("À LA UNE · \(video.emission.uppercased())")
+                .font(.caption.weight(.heavy)).tracking(1.2)
+                .foregroundStyle(Color("Rouge"))
+                .lineLimit(1)
+            Text(video.titre)
+                .font(.system(size: 30, weight: .black))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .shadow(radius: 8)
+            HStack(spacing: 12) {
+                NavigationLink(value: video) {
+                    Label("Regarder", systemImage: "play.fill")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 22).padding(.vertical, 12)
+                        .background(.white, in: Capsule())
+                }
+                Button {
+                    lecteur.ecouterDirect()
+                } label: {
+                    Label("Radio en direct", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+            }
+            .buttonStyle(.plain)
         }
-        .overlay(alignment: .topLeading) {
-            Image("LogoLancement").resizable().scaledToFit()
-                .frame(height: 44)
-                .shadow(color: .black.opacity(0.5), radius: 6)
-                .padding(.leading, 16)
-                .safeAreaPadding(.top)
-                .padding(.top, 54)
-        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
     }
 }
 
@@ -171,7 +177,8 @@ struct BulleFlashs: View {
                                                             center: .center),
                                             lineWidth: i == 0 ? 3.5 : 2)
                                         .opacity(i == 0 ? 1 : 0.55)
-                                    Circle().fill(Color("Marine").opacity(0.9)).padding(6)
+                                    Circle().fill(LinearGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.5), Color(red: 0.09, green: 0, blue: 0.3)],
+                                                                 startPoint: .top, endPoint: .bottom)).padding(6)
                                     Image(systemName: IconeMoment.de(f.moment))
                                         .font(.system(size: 26, weight: .semibold))
                                         .foregroundStyle(.white)
