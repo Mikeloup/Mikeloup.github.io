@@ -181,6 +181,34 @@ struct ReferenceMedia: Decodable, Identifiable, Hashable {
     var lien: URL? { URL(string: url) }
 }
 
+// MARK: - Grille des programmes (/app/grille.json), heures d'Israel
+
+struct JourGrille: Decodable {
+    struct Programme: Decodable, Hashable {
+        var heure: String = ""
+        var emission: String = ""
+        var titre: String = ""
+        var video: String = ""
+    }
+    var date: String = ""
+    var programmes: [Programme] = []
+
+    /// Les programmes situes dans le temps (fuseau d'Israel).
+    static func horaires(_ jours: [JourGrille]) -> [(debut: Date, p: Programme)] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+        let f = DateFormatter()
+        f.calendar = cal
+        f.timeZone = cal.timeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return jours.flatMap { j in
+            j.programmes.compactMap { p in f.date(from: "\(j.date) \(p.heure)").map { ($0, p) } }
+        }
+        .sorted { $0.debut < $1.debut }
+    }
+}
+
 // MARK: - Reglages venus du site (/app/config.json)
 
 struct ConfigApp: Decodable {
@@ -233,6 +261,12 @@ struct ConfigApp: Decodable {
 
 enum Formats {
     static let jour: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
+        return f
+    }()
+    static let jourLong: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
         f.setLocalizedDateFormatFromTemplate("EEEE d MMMM")

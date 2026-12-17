@@ -18,13 +18,13 @@ struct Racine: View {
                 .avecMiniLecteur()
                 .tabItem { Label("Accueil", systemImage: "house.fill") }
                 .tag(Onglet.accueil)
+            NavigationStack { DirectEcran() }
+                .tabItem { Label("Direct", systemImage: "dot.radiowaves.left.and.right") }
+                .tag(Onglet.radio)
             NavigationStack { VideosEcran() }
                 .avecMiniLecteur()
                 .tabItem { Label("Vidéos", systemImage: "play.rectangle.on.rectangle.fill") }
                 .tag(Onglet.emissions)
-            NavigationStack { DirectEcran() }
-                .tabItem { Label("Direct", systemImage: "dot.radiowaves.left.and.right") }
-                .tag(Onglet.radio)
             FlashVertical(editions: contenu.flashs)
                 .tabItem { Label("Flash Info", systemImage: "bolt.fill") }
                 .tag(Onglet.flash)

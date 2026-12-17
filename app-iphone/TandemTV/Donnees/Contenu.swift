@@ -13,6 +13,7 @@ final class Contenu: ObservableObject {
     @Published private(set) var flashs: [EditionFlash] = []
     @Published private(set) var medias: [ReferenceMedia] = []
     @Published private(set) var config: ConfigApp = .defaut
+    @Published private(set) var grille: [JourGrille] = []
     @Published private(set) var chargement = false
     @Published private(set) var horsLigne = false
     @Published private(set) var dernierChargement: Date?
@@ -37,7 +38,9 @@ final class Contenu: ObservableObject {
         async let e: Reponse<[Emission]> = lire("app/emissions.json")
         async let f: Reponse<[EditionFlash]> = lire("app/flash.json")
         async let m: Reponse<[ReferenceMedia]> = lire("app/medias.json")
-        let (rc, rv, re, rf, rm) = await (c, v, e, f, m)
+        async let g: Reponse<[JourGrille]> = lire("app/grille.json")
+        let (rc, rv, re, rf, rm, rg) = await (c, v, e, f, m, g)
+        if let x = rg.valeur { grille = x }
 
         if let x = rc.valeur { config = x }
         if let x = rv.valeur {
@@ -78,6 +81,15 @@ final class Contenu: ObservableObject {
     }
 
     var dernierFlash: EditionFlash? { flashs.first }
+
+    /// Ce qui passe a l'antenne maintenant, et juste apres.
+    func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?) {
+        let liste = JourGrille.horaires(grille)
+        let i = liste.lastIndex { $0.debut <= maintenant }
+        let enCours = i.map { liste[$0].p }
+        let suivant = liste.first { $0.debut > maintenant }
+        return (enCours, suivant.map { ($0.debut, $0.p) })
+    }
 
     // MARK: Lecture des fichiers
 

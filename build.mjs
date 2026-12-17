@@ -2005,6 +2005,21 @@ async function main() {
         video: e.videos?.['16x9'] || '',
       })),
   ));
+  // La grille, pour « En ce moment / Ensuite » de l'accueil de l'app. Les
+  // heures sont celles d'Israel, comme sur la page /grille/.
+  await writeFile('app/grille.json', JSON.stringify(
+    (grille?.jours || []).slice(0, 2).map((j) => ({
+      date: j.date,
+      programmes: j.programmes
+        .filter((x) => x.type === 'programme' && (x.heureExacte || x.heure))
+        .map((x) => ({
+          heure: x.heureExacte || x.heure,
+          emission: x.emission || '',
+          titre: x.titre || '',
+          video: x.videoId || '',
+        })),
+    })),
+  ));
   await writeFile('app/medias.json', JSON.stringify(
     rayPubliables.map((r) => ({
       id: r.id,

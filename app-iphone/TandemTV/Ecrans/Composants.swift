@@ -70,11 +70,19 @@ struct LigneVideo: View {
 
 struct Rangee<C: View>: View {
     let titre: String
+    var action: (() -> Void)? = nil
     @ViewBuilder let contenu: () -> C
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(titre).font(.title3.bold()).padding(.horizontal)
+            HStack(alignment: .firstTextBaseline) {
+                Text(titre).font(.title3.bold()).foregroundStyle(.white)
+                Spacer()
+                if let action {
+                    Button("Tout voir", action: action).font(.subheadline.weight(.semibold))
+                }
+            }
+            .padding(.horizontal)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) { contenu() }
                     .padding(.horizontal)

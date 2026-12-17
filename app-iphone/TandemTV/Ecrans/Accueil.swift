@@ -1,4 +1,6 @@
 import SwiftUI
+import AVFoundation
+import Combine
 
 struct AccueilEcran: View {
     @Binding var onglet: Onglet
@@ -8,42 +10,50 @@ struct AccueilEcran: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                if let une = contenu.videos.first {
-                    ALaUne(video: une, onglet: $onglet)
-                } else {
-                    Color.clear.frame(height: 120)
+            VStack(alignment: .leading, spacing: 30) {
+                // 1. La television en direct : c'est d'abord une chaine.
+                TeleALaUne(onglet: $onglet)
+
+                // 2. La radio.
+                CarteRadio()
+                    .padding(.horizontal)
+
+                // 3. Les videos (la VOD).
+                if contenu.videos.isEmpty {
                     EtatVide(texte: "Impossible de joindre tandemtv.net.")
+                } else {
+                    Rangee(titre: "Nouveautés", action: { onglet = .emissions }) {
+                        ForEach(contenu.videos.prefix(12)) { v in
+                            NavigationLink(value: v) { CarteVideo(video: v) }.buttonStyle(.plain)
+                        }
+                    }
                 }
+
+                // 4. Le Flash Info.
                 if !contenu.flashs.isEmpty {
                     BulleFlashs(editions: Array(contenu.flashs.prefix(9))) { i in
                         flashOuvert = FlashOuvert(index: i)
                     }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("En direct").font(.title3.bold()).foregroundStyle(.white)
-                    CarteTV(onglet: $onglet)
-                    CarteRadio()
-                }
-                .padding(.horizontal)
-                if contenu.videos.count > 1 {
-                    Rangee(titre: "Nouveautés") {
-                        ForEach(contenu.videos.dropFirst().prefix(12)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v) }.buttonStyle(.plain)
-                        }
-                    }
-                }
-                ForEach(contenu.emissions.prefix(5)) { e in
+
+                // 5. Les emissions, puis le reste.
+                ForEach(contenu.emissions.prefix(4)) { e in
                     Rangee(titre: e.titre) {
                         ForEach(contenu.videos(de: e).prefix(10)) { v in
                             NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
                         }
                     }
                 }
+                if !contenu.medias.isEmpty {
+                    Rangee(titre: "Ils parlent de Tandem TV") {
+                        ForEach(contenu.medias.prefix(8)) { r in
+                            CarteMedia(reference: r)
+                        }
+                    }
+                }
             }
             .padding(.bottom, 24)
         }
-        .ignoresSafeArea(edges: .top)
         .background(Color("Nuit"))
         .refreshable { await contenu.charger() }
         .toolbar(.hidden, for: .navigationBar)
@@ -51,6 +61,155 @@ struct AccueilEcran: View {
         .navigationDestination(for: EditionFlash.self) { FlashDetailEcran(flash: $0) }
         .fullScreenCover(item: $flashOuvert) { o in
             FlashVertical(editions: contenu.flashs, depart: o.index, fermer: { flashOuvert = nil })
+        }
+    }
+}
+
+// MARK: - La TV en direct, en tete de l'accueil
+
+/// L'image du direct joue sans le son, comme une vitrine allumee. Un geste
+/// et on passe a l'onglet Direct, avec le son.
+struct TeleALaUne: View {
+    @Binding var onglet: Onglet
+    @EnvironmentObject private var contenu: Contenu
+    @State private var player: AVPlayer?
+    @State private var horloge = Date()
+
+    var body: some View {
+        let antenne = contenu.antenne(horloge)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
+                Spacer()
+                Text(Formats.jourLong.string(from: horloge).capitalized)
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+
+            Button { ouvrirLeDirect() } label: {
+                ZStack {
+                    LinearGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.5), .black],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    if let player {
+                        CoucheVideo(player: player, remplir: true)
+                    } else {
+                        Image("LogoLancement").resizable().scaledToFit().frame(width: 180).opacity(0.5)
+                    }
+                    LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay(alignment: .topLeading) {
+                    HStack(spacing: 5) {
+                        Circle().fill(.white).frame(width: 7, height: 7)
+                        Text("EN DIRECT").font(.caption.weight(.heavy))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Color("Rouge"), in: Capsule())
+                    .padding(12)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    HStack(alignment: .bottom) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Tandem TV").font(.system(size: 26, weight: .black))
+                            if let p = antenne.enCours {
+                                Text(p.emission).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            }
+                        }
+                        Spacer()
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.headline)
+                            .padding(10).background(.ultraThinMaterial, in: Circle())
+                    }
+                    .foregroundStyle(.white)
+                    .padding(14)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .shadow(color: Color(red: 0.4, green: 0.3, blue: 1).opacity(0.35), radius: 26, y: 10)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal)
+
+            if antenne.enCours != nil || antenne.ensuite != nil {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let p = antenne.enCours {
+                        LigneAntenne(etiquette: "EN CE MOMENT", heure: p.heure, p: p, vive: true)
+                    }
+                    if let ensuite = antenne.ensuite {
+                        LigneAntenne(etiquette: "ENSUITE", heure: ensuite.1.heure, p: ensuite.1, vive: false)
+                    }
+                }
+                .padding(14)
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal)
+            }
+        }
+        .padding(.top, 8)
+        .task(id: contenu.config.fluxTV?.absoluteString) {
+            guard let url = contenu.config.fluxTV else { return }
+            let p = AVPlayer(url: url)
+            p.isMuted = true
+            p.preventsDisplaySleepDuringVideoPlayback = false
+            player = p
+            p.play()
+        }
+        .onAppear { player?.play() }
+        .onDisappear { player?.pause() }
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+    }
+
+    private func ouvrirLeDirect() {
+        UserDefaults.standard.set("tv", forKey: "direct")
+        onglet = .radio
+    }
+}
+
+struct LigneAntenne: View {
+    let etiquette: String
+    let heure: String
+    let p: JourGrille.Programme
+    let vive: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(heure).font(.subheadline.monospacedDigit().bold())
+                .foregroundStyle(vive ? Color("Rouge") : .secondary)
+                .frame(width: 48, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(etiquette).font(.caption2.weight(.heavy)).tracking(0.8)
+                    .foregroundStyle(vive ? Color("Rouge") : .secondary)
+                Text(p.emission).font(.subheadline.bold()).foregroundStyle(.white).lineLimit(1)
+                if !p.titre.isEmpty && p.titre != p.emission {
+                    Text(p.titre).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+struct CarteMedia: View {
+    let reference: ReferenceMedia
+    @State private var ouvert = false
+
+    var body: some View {
+        Button { ouvert = true } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(reference.media.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
+                    .lineLimit(1)
+                Text(reference.titre).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    .lineLimit(4).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if let d = reference.date {
+                    Text(Formats.court.string(from: d)).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .padding(14)
+            .frame(width: 230, height: 150, alignment: .topLeading)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $ouvert) {
+            if let u = reference.lien { PageWeb(url: u).ignoresSafeArea() }
         }
     }
 }
