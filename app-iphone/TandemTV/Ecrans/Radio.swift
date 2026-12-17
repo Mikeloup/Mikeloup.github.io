@@ -14,7 +14,7 @@ struct RadioEcran: View {
                 .resizable().scaledToFit()
                 .frame(maxWidth: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 28))
-                .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+                .shadow(color: Color(red: 0.4, green: 0.5, blue: 1).opacity(0.45), radius: 40, y: 10)
                 .scaleEffect(directActif && lecteur.enLecture ? 1 : 0.92)
                 .animation(.spring(duration: 0.4), value: lecteur.enLecture)
 
@@ -34,12 +34,14 @@ struct RadioEcran: View {
                 if directActif { lecteur.basculer() } else { lecteur.ecouterDirect() }
             } label: {
                 ZStack {
-                    Circle().fill(Color("Marine")).frame(width: 84, height: 84)
+                    Circle().fill(.white).frame(width: 84, height: 84)
+                        .shadow(color: .white.opacity(0.25), radius: 18)
                     if directActif && lecteur.enAttente {
-                        ProgressView().tint(.white).scaleEffect(1.4)
+                        ProgressView().tint(.black).scaleEffect(1.4)
                     } else {
                         Image(systemName: directActif && lecteur.enLecture ? "pause.fill" : "play.fill")
-                            .font(.system(size: 34, weight: .bold)).foregroundStyle(.white)
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundStyle(Color(red: 0.09, green: 0, blue: 0.35))
                     }
                 }
             }
@@ -60,6 +62,12 @@ struct RadioEcran: View {
                 .padding(.bottom, 8)
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            RadialGradient(colors: [Color(red: 0.2, green: 0.12, blue: 0.55), Color("Nuit")],
+                           center: .top, startRadius: 20, endRadius: 520)
+                .ignoresSafeArea()
+        )
     }
 }
 
