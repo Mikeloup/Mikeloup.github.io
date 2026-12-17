@@ -44,6 +44,16 @@ jobs:
             -derivedDataPath build -configuration Debug \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TandemTV|BUILD" || true
           test -d build/Build/Products/Debug-iphonesimulator/TandemTV.app
+          # Fichier pour Appetize (essai dans le navigateur) : l'app simulateur zippee.
+          (cd build/Build/Products/Debug-iphonesimulator && ditto -c -k --sequesterRsrc --keepParent TandemTV.app ../../../../TandemTV-simulateur.zip)
+          ls -la TandemTV-simulateur.zip
+
+      - name: App pour Appetize en piece jointe
+        uses: actions/upload-artifact@v4
+        with:
+          name: TandemTV-simulateur
+          path: app-iphone/TandemTV-simulateur.zip
+          retention-days: 30
 
       - name: Donnees du site pour les captures
         run: |
