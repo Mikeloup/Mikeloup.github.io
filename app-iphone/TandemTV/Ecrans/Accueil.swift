@@ -20,8 +20,12 @@ struct AccueilEcran: View {
                         flashOuvert = FlashOuvert(index: i)
                     }
                 }
-                CarteRadio()
-                    .padding(.horizontal)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("En direct").font(.title3.bold()).foregroundStyle(.white)
+                    CarteTV(onglet: $onglet)
+                    CarteRadio()
+                }
+                .padding(.horizontal)
                 if contenu.videos.count > 1 {
                     Rangee(titre: "Nouveautés") {
                         ForEach(contenu.videos.dropFirst().prefix(12)) { v in
@@ -66,27 +70,37 @@ struct ALaUne: View {
     var body: some View {
         // La taille est fixee par un cadre vide : l'image (plus large que
         // l'ecran) est posee PAR-DESSUS et ne peut donc pas l'elargir.
+        // Le fond : la vignette agrandie et floutee remplit l'ecran vertical.
+        // Devant : la vignette ENTIERE, en 16/9, comme elle a ete dessinee.
         Color.clear
             .frame(maxWidth: .infinity)
-            .frame(height: 560)
+            .frame(height: 600)
             .overlay {
-                ImageAvecSecours(
-                    principale: URL(string: "https://i.ytimg.com/vi/\(video.id)/maxresdefault.jpg"),
-                    secours: video.vignette
-                )
+                ImageAvecSecours(principale: imageHD, secours: video.vignette)
+                    .blur(radius: 36)
+                    .opacity(0.6)
             }
             .clipped()
+            .overlay(alignment: .top) {
+                ImageAvecSecours(principale: imageHD, secours: video.vignette)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: .black.opacity(0.6), radius: 24, y: 12)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 118)
+            }
             .overlay {
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(0.55), location: 0),
-                        .init(color: .clear, location: 0.25),
-                        .init(color: .clear, location: 0.40),
-                        .init(color: Color("Nuit").opacity(0.85), location: 0.72),
+                        .init(color: .black.opacity(0.35), location: 0),
+                        .init(color: .clear, location: 0.2),
+                        .init(color: .clear, location: 0.5),
+                        .init(color: Color("Nuit").opacity(0.9), location: 0.72),
                         .init(color: Color("Nuit"), location: 1),
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
+                .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomLeading) { textes }
             .overlay(alignment: .topLeading) {
@@ -98,6 +112,8 @@ struct ALaUne: View {
             }
     }
 
+    private var imageHD: URL? { URL(string: "https://i.ytimg.com/vi/\(video.id)/maxresdefault.jpg") }
+
     private var textes: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("À LA UNE · \(video.emission.uppercased())")
@@ -105,27 +121,35 @@ struct ALaUne: View {
                 .foregroundStyle(Color("Rouge"))
                 .lineLimit(1)
             Text(video.titre)
-                .font(.system(size: 30, weight: .black))
+                .font(.system(size: 26, weight: .black))
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .shadow(radius: 8)
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 NavigationLink(value: video) {
                     Label("Regarder", systemImage: "play.fill")
                         .font(.headline)
                         .foregroundStyle(.black)
-                        .padding(.horizontal, 22).padding(.vertical, 12)
+                        .padding(.horizontal, 20).padding(.vertical, 12)
                         .background(.white, in: Capsule())
+                }
+                Button {
+                    UserDefaults.standard.set("tv", forKey: "direct")
+                    onglet = .radio
+                } label: {
+                    Label("TV", systemImage: "tv")
+                        .font(.headline).foregroundStyle(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(.ultraThinMaterial, in: Capsule())
                 }
                 Button {
                     lecteur.ecouterDirect()
                 } label: {
-                    Label("Radio en direct", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18).padding(.vertical, 12)
+                    Label("Radio", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.headline).foregroundStyle(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
                         .background(.ultraThinMaterial, in: Capsule())
                 }
             }
@@ -207,6 +231,43 @@ enum IconeMoment {
         case "soir": return "moon.stars.fill"
         default: return "bolt.fill"
         }
+    }
+}
+
+// MARK: - La television
+
+struct CarteTV: View {
+    @Binding var onglet: Onglet
+
+    var body: some View {
+        Button {
+            UserDefaults.standard.set("tv", forKey: "direct")
+            onglet = .radio
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "tv.fill")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 64, height: 64)
+                    .background(Color("Rouge").gradient, in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    EnDirectPastille()
+                    Text("Tandem TV").font(.headline)
+                    Text("La chaîne en direct, 24 h sur 24")
+                        .font(.caption).opacity(0.8).lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "play.circle.fill").font(.system(size: 42))
+            }
+            .foregroundStyle(.white)
+            .padding(14)
+            .background(
+                LinearGradient(colors: [Color(red: 0.45, green: 0.04, blue: 0.14), Color(red: 0.2, green: 0.02, blue: 0.2)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 20)
+            )
+        }
+        .buttonStyle(.plain)
     }
 }
 

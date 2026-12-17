@@ -4,12 +4,16 @@ import AVKit
 /// L'onglet du milieu : la television et la radio en direct.
 struct DirectEcran: View {
     enum Mode: String { case tv, radio }
-    @State private var mode: Mode = UserDefaults.standard.string(forKey: "direct") == "tv" ? .tv : .radio
+    // La TV d'abord. Le choix est partage : l'accueil peut ouvrir l'une ou l'autre.
+    @AppStorage("direct") private var modeBrut = Mode.tv.rawValue
+    private var mode: Binding<Mode> {
+        Binding(get: { Mode(rawValue: modeBrut) ?? .tv }, set: { modeBrut = $0.rawValue })
+    }
     @EnvironmentObject private var contenu: Contenu
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Direct", selection: $mode) {
+            Picker("Direct", selection: mode) {
                 Label("TV", systemImage: "tv").tag(Mode.tv)
                 Label("Radio", systemImage: "dot.radiowaves.left.and.right").tag(Mode.radio)
             }
@@ -17,7 +21,7 @@ struct DirectEcran: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
 
-            switch mode {
+            switch mode.wrappedValue {
             case .tv: TVDirectEcran()
             case .radio: RadioEcran()
             }
