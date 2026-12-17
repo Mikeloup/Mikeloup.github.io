@@ -14,6 +14,14 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     DEVELOPMENT_LANGUAGE: fr
+schemes:
+  TandemTV:
+    build:
+      targets:
+        TandemTV: all
+        TandemTVUITests: [test]
+    test:
+      targets: [TandemTVUITests]
 targets:
   TandemTV:
     type: application
@@ -94,3 +102,16 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  TandemTVUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [TandemTVUITests]
+    dependencies:
+      - target: TandemTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.tandemtv.app.visite
+        TEST_TARGET_NAME: TandemTV
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
