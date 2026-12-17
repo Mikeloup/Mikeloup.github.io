@@ -189,6 +189,10 @@ struct ConfigApp: Decodable {
         var flux: String = ""
         var enDirect: String = ""
     }
+    struct TV: Decodable {
+        var nom: String = "Tandem TV"
+        var flux: String = ""
+    }
     struct Liens: Decodable {
         var revueDePresse: String = ""
         var contact: String = ""
@@ -196,7 +200,23 @@ struct ConfigApp: Decodable {
         var youtube: String = ""
     }
     var radio = Radio()
+    var tv = TV()
     var liens = Liens()
+
+    enum CodingKeys: String, CodingKey { case radio, tv, liens }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        radio = (try? c.decodeIfPresent(Radio.self, forKey: .radio)) ?? Radio()
+        tv = (try? c.decodeIfPresent(TV.self, forKey: .tv)) ?? TV()
+        liens = (try? c.decodeIfPresent(Liens.self, forKey: .liens)) ?? Liens()
+    }
+
+    /// Adresse du direct TV ; « -tvFlux URL » au lancement la remplace (essais).
+    var fluxTV: URL? {
+        let texte = UserDefaults.standard.string(forKey: "tvFlux") ?? tv.flux
+        return texte.isEmpty ? nil : URL(string: texte)
+    }
 
     /// Valeurs de secours si le site ne repond pas au tout premier lancement.
     static let defaut: ConfigApp = {

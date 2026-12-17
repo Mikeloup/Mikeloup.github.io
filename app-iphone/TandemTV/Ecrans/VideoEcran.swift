@@ -6,29 +6,52 @@ struct VideoEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @EnvironmentObject private var lecteur: LecteurAudio
 
+    @State private var resumeOuvert = false
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
                 LecteurYouTube(id: video.id)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .background(.black)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(video.emission.uppercased()).font(.caption.bold()).foregroundStyle(Color("Marine"))
-                    Text(video.titre).font(.title3.bold())
-                    HStack(spacing: 12) {
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(video.emission.uppercased())
+                        .font(.caption.weight(.heavy)).tracking(1)
+                        .foregroundStyle(Color("Rouge"))
+                    Text(video.titre)
+                        .font(.system(size: 24, weight: .black))
+                        .foregroundStyle(.white)
+                    HStack(spacing: 10) {
                         if let d = video.date { Text(Formats.court.string(from: d)) }
-                        if video.vues > 0 { Text("\(video.vues) vues") }
+                        if !video.dureeLisible.isEmpty { Text("·"); Text(video.dureeLisible) }
+                        if video.vues > 0 { Text("·"); Text("\(video.vues) vues") }
                     }
                     .font(.footnote).foregroundStyle(.secondary)
+
+                    HStack(spacing: 26) {
+                        ShareLink(item: video.lienSite) { Action(icone: "square.and.arrow.up", texte: "Partager") }
+                        Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
+                        Button { LecteurAudio.shared.ecouterDirect() } label: {
+                            Action(icone: "dot.radiowaves.left.and.right", texte: "Radio")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
+
                     if !video.resume.isEmpty {
-                        Text(video.resume).font(.body)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(video.resume)
+                                .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                                .lineLimit(resumeOuvert ? nil : 3)
+                            Text(resumeOuvert ? "Réduire" : "Afficher plus")
+                                .font(.subheadline.bold()).foregroundStyle(.white)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+                        .onTapGesture { withAnimation(.snappy) { resumeOuvert.toggle() } }
                     }
-                    HStack {
-                        ShareLink(item: video.lienSite) { Label("Partager", systemImage: "square.and.arrow.up") }
-                        Spacer()
-                        Link(destination: video.lienYouTube) { Label("YouTube", systemImage: "play.rectangle") }
-                    }
-                    .padding(.top, 4)
                 }
                 .padding(.horizontal)
 
@@ -36,17 +59,32 @@ struct VideoEcran: View {
                 if !autres.isEmpty {
                     Rangee(titre: "Dans la même émission") {
                         ForEach(Array(autres)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                            NavigationLink(value: v) { CarteVideo(video: v, largeur: 220) }.buttonStyle(.plain)
                         }
                     }
-                    .padding(.top, 8)
                 }
             }
             .padding(.bottom)
         }
+        .background(Color("Nuit"))
         .navigationBarTitleDisplayMode(.inline)
         // Une video et la radio en meme temps, c'est deux voix : on coupe la radio.
         .onAppear { if lecteur.enLecture { lecteur.pause() } }
+    }
+}
+
+struct Action: View {
+    let icone: String
+    let texte: String
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: icone).font(.title3)
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.1), in: Circle())
+            Text(texte).font(.caption2)
+        }
+        .foregroundStyle(.white)
     }
 }
 

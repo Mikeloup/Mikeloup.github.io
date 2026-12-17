@@ -17,6 +17,7 @@ struct EmissionsEcran: View {
                 .padding()
             }
         }
+        .background(Color("Nuit"))
         .refreshable { await contenu.charger() }
         .navigationTitle("Émissions")
         .navigationDestination(for: Emission.self) { EmissionEcran(emission: $0) }
@@ -28,14 +29,27 @@ struct CarteEmission: View {
     @EnvironmentObject private var contenu: Contenu
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Vignette(url: emission.vignette ?? contenu.videos(de: emission).first?.vignette)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-            Text(emission.titre).font(.subheadline.weight(.semibold)).lineLimit(2)
-                .multilineTextAlignment(.leading)
-            Text("\(emission.nombre) vidéo\(emission.nombre > 1 ? "s" : "")")
-                .font(.caption).foregroundStyle(.secondary)
-        }
+        Color.clear
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .overlay {
+                Vignette(url: contenu.videos(de: emission).first?.vignette ?? emission.vignette)
+                    .scaledToFill()
+            }
+            .clipped()
+            .overlay {
+                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(emission.titre).font(.headline).foregroundStyle(.white).lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                    Text("\(emission.nombre) vidéo\(emission.nombre > 1 ? "s" : "")")
+                        .font(.caption.bold()).foregroundStyle(.white.opacity(0.7))
+                }
+                .padding(12)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08)))
     }
 }
 
@@ -44,11 +58,32 @@ struct EmissionEcran: View {
     @EnvironmentObject private var contenu: Contenu
 
     var body: some View {
-        List(contenu.videos(de: emission)) { v in
-            NavigationLink(value: v) { LigneVideo(video: v) }
+        let videos = contenu.videos(de: emission)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 22) {
+                Color.clear
+                    .frame(height: 300)
+                    .overlay { ImageAvecSecours(
+                        principale: videos.first.map { URL(string: "https://i.ytimg.com/vi/\($0.id)/maxresdefault.jpg")! },
+                        secours: videos.first?.vignette) }
+                    .clipped()
+                    .overlay { LinearGradient(colors: [.clear, Color("Nuit")], startPoint: .center, endPoint: .bottom) }
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("ÉMISSION").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
+                            Text(emission.titre).font(.system(size: 28, weight: .black)).foregroundStyle(.white)
+                            Text("\(videos.count) vidéos").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal)
+                    }
+                ForEach(videos) { v in
+                    NavigationLink(value: v) { GrandeCarteVideo(video: v) }.buttonStyle(.plain)
+                }
+            }
+            .padding(.bottom)
         }
-        .listStyle(.plain)
-        .navigationTitle(emission.titre)
+        .ignoresSafeArea(edges: .top)
+        .background(Color("Nuit"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

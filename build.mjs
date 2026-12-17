@@ -1965,6 +1965,10 @@ async function main() {
       flux: appConf.radioFlux || '',
       enDirect: appConf.radioEnDirect || '',
     },
+    tv: {
+      nom: appConf.tvNom || 'Tandem TV',
+      flux: appConf.tvFlux || '',
+    },
     liens: {
       revueDePresse: appConf.revueDePresse || '',
       contact: config.contactEmail || '',

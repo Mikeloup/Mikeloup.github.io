@@ -22,8 +22,8 @@ struct Racine: View {
                 .avecMiniLecteur()
                 .tabItem { Label("Vidéos", systemImage: "play.rectangle.on.rectangle.fill") }
                 .tag(Onglet.emissions)
-            NavigationStack { RadioEcran() }
-                .tabItem { Label("Radio", systemImage: "dot.radiowaves.left.and.right") }
+            NavigationStack { DirectEcran() }
+                .tabItem { Label("Direct", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(Onglet.radio)
             FlashVertical(editions: contenu.flashs)
                 .tabItem { Label("Flash Info", systemImage: "bolt.fill") }

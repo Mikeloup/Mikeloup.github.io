@@ -57,7 +57,7 @@ struct LigneVideo: View {
                 .frame(width: 140)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 4) {
-                Text(video.titre).font(.subheadline.weight(.semibold)).lineLimit(3)
+                Text(video.titre).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(3)
                 Text(video.emission).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Text(Formats.ilYA(video.date)).font(.caption2).foregroundStyle(.tertiary)
             }

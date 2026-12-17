@@ -494,11 +494,12 @@
     "Histoire et archéologie": "Ce que les fouilles et les historiens établissent — et où ils divergent.",
     "Langue, symboles et monnaie": "Ce que racontent les mots et les objets du quotidien israélien."
   },
-  "_comment_app": "Application iPhone : elle lit /app/config.json. radioFlux = adresse du flux audio en direct (mp3 ou aac). La changer ici suffit, sans nouvelle version de l'app. radioEnDirect = adresse JSON du titre en cours (facultatif).",
+  "_comment_app": "Application iPhone : elle lit /app/config.json. radioFlux = flux audio en direct (mp3 ou aac). tvFlux = flux video en direct (de preference .m3u8). Les changer ici suffit, sans nouvelle version de l'app. radioEnDirect = adresse JSON du titre en cours (facultatif).",
   "app": {
     "radioNom": "Tandem Radio",
     "radioFlux": "https://studio21.radiolize.com/radio/8190/radio.mp3",
     "radioEnDirect": "https://studio21.radiolize.com/api/nowplaying/113",
-    "revueDePresse": ""
+    "revueDePresse": "",
+    "tvFlux": ""
   }
 }

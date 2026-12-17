@@ -56,6 +56,7 @@ jobs:
           curl -fsS http://localhost:8000/app/config.json
 
       - name: Captures dans le simulateur
+        timeout-minutes: 15
         working-directory: app-iphone
         run: |
           set -x
@@ -82,6 +83,12 @@ jobs:
             sleep 14
             xcrun simctl io "$UDID" screenshot "captures/fiche-$X.png"
           done
+          xcrun simctl terminate "$UDID" net.tandemtv.app || true
+          # TV : flux d'essai public d'Apple (le vrai flux n'est pas encore fourni).
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet radio -direct tv \
+            -tvFlux https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
+          sleep 16
+          xcrun simctl io "$UDID" screenshot captures/direct-tv.png
           xcrun simctl ui "$UDID" appearance dark
           xcrun simctl terminate "$UDID" net.tandemtv.app || true
           xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil

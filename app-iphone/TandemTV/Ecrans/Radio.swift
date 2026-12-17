@@ -9,10 +9,10 @@ struct RadioEcran: View {
 
     var body: some View {
         VStack(spacing: 28) {
-            Spacer(minLength: 10)
+            Spacer(minLength: 4)
             Image("RadioPochette")
                 .resizable().scaledToFit()
-                .frame(maxWidth: 280)
+                .frame(maxWidth: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 28))
                 .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
                 .scaleEffect(directActif && lecteur.enLecture ? 1 : 0.92)
@@ -60,8 +60,6 @@ struct RadioEcran: View {
                 .padding(.bottom, 8)
         }
         .padding()
-        .navigationTitle("Radio")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
