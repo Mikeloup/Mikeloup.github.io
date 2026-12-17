@@ -69,6 +69,7 @@ struct LigneFlash: View {
 
 struct FlashDetailEcran: View {
     let flash: EditionFlash
+    var sansLecture = false
     @EnvironmentObject private var lecteur: LecteurAudio
 
     private var actif: Bool { lecteur.source == .flash(flash) }
@@ -82,7 +83,7 @@ struct FlashDetailEcran: View {
                     Text("\(flash.duree / 60) min \(flash.duree % 60) s · présenté par Lia Netter")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                if flash.media != nil {
+                if flash.media != nil && !sansLecture {
                     Button {
                         if actif { lecteur.basculer() } else { lecteur.ecouter(flash) }
                     } label: {

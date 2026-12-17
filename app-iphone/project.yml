@@ -19,6 +19,9 @@ targets:
     platform: iOS
     sources:
       - path: TandemTV
+      - path: Partage
+    dependencies:
+      - target: TandemWidget
     settings:
       base:
         PRODUCT_NAME: TandemTV
@@ -40,6 +43,9 @@ targets:
         UILaunchScreen:
           UIColorName: Fond
           UIImageName: LogoLancement
+        CFBundleURLTypes:
+          - CFBundleURLName: net.tandemtv.app
+            CFBundleURLSchemes: [tandemtv]
         UIBackgroundModes: [audio]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -54,3 +60,29 @@ targets:
               - UISceneClassName: CPTemplateApplicationScene
                 UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
+
+  TandemWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TandemWidget
+      - path: Partage
+      - path: TandemTV/Donnees/Modeles.swift
+      - path: TandemTV/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_NAME: TandemWidget
+        PRODUCT_BUNDLE_IDENTIFIER: net.tandemtv.app.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: TandemWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Tandem TV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

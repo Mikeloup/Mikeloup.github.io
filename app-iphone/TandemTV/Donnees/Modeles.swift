@@ -218,6 +218,12 @@ enum Formats {
         f.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
         return f
     }()
+    static let jourCourt: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.setLocalizedDateFormatFromTemplate("EEE d")
+        return f
+    }()
     static let court: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")

@@ -10,6 +10,8 @@ struct TandemTVApp: App {
             Racine()
                 .environmentObject(Contenu.shared)
                 .environmentObject(LecteurAudio.shared)
+                // L'identite de l'app : la nuit, aux couleurs de Tandem.
+                .preferredColorScheme(.dark)
         }
     }
 }

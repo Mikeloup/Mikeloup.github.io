@@ -10,6 +10,7 @@ struct Racine: View {
     @State private var onglet: Onglet = Onglet(rawValue: UserDefaults.standard.string(forKey: "onglet") ?? "") ?? .accueil
 
     @State private var cheminAccueil = NavigationPath()
+    @State private var apercuWidgets = false
 
     var body: some View {
         TabView(selection: $onglet) {
@@ -17,15 +18,14 @@ struct Racine: View {
                 .avecMiniLecteur()
                 .tabItem { Label("Accueil", systemImage: "house.fill") }
                 .tag(Onglet.accueil)
-            NavigationStack { EmissionsEcran() }
+            NavigationStack { VideosEcran() }
                 .avecMiniLecteur()
-                .tabItem { Label("Émissions", systemImage: "play.rectangle.on.rectangle.fill") }
+                .tabItem { Label("Vidéos", systemImage: "play.rectangle.on.rectangle.fill") }
                 .tag(Onglet.emissions)
             NavigationStack { RadioEcran() }
                 .tabItem { Label("Radio", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(Onglet.radio)
-            NavigationStack { FlashEcran() }
-                .avecMiniLecteur()
+            FlashVertical(editions: contenu.flashs)
                 .tabItem { Label("Flash Info", systemImage: "bolt.fill") }
                 .tag(Onglet.flash)
             NavigationStack { PlusEcran() }
@@ -33,6 +33,15 @@ struct Racine: View {
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
                 .tag(Onglet.plus)
         }
+        .tint(Color("AccentColor"))
+        // tandemtv://radio (widget de l'ecran verrouille)
+        .onOpenURL { url in
+            if url.host == "radio" {
+                onglet = .radio
+                if LecteurAudio.shared.source == nil { LecteurAudio.shared.ecouterDirect() }
+            }
+        }
+        .fullScreenCover(isPresented: $apercuWidgets) { ApercuWidgets() }
         .task {
             await contenu.chargerSiBesoin()
             // « -lecture direct » au lancement : demarre la radio (captures, essais).
@@ -43,6 +52,7 @@ struct Racine: View {
             switch UserDefaults.standard.string(forKey: "ouvrir") {
             case "video": if let v = contenu.videos.first { cheminAccueil.append(v) }
             case "flash": if let f = contenu.dernierFlash { cheminAccueil.append(f) }
+            case "widget": apercuWidgets = true
             default: break
             }
         }
