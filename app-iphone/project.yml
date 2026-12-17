@@ -37,7 +37,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: net.tandemtv.app
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: TandemTV/TandemTV.entitlements
+        # Sans CarPlay tant qu'Apple n'a pas accorde le droit : l'app s'installe
+        # alors sur un vrai iPhone. Remettre TandemTV/TandemTV.entitlements ensuite.
+        CODE_SIGN_ENTITLEMENTS: TandemTV/TandemTV-sans-CarPlay.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO

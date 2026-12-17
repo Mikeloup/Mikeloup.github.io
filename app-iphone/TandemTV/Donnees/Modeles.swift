@@ -250,6 +250,8 @@ struct ConfigApp: Decodable {
     static let defaut: ConfigApp = {
         var c = ConfigApp()
         c.radio.flux = "https://studio21.radiolize.com/radio/8190/radio.mp3"
+        c.radio.enDirect = "https://studio21.radiolize.com/api/nowplaying/113"
+        c.tv.flux = "http://replay1-il.annatel.tv/tandem/video.m3u8"
         c.liens.site = "https://www.tandemtv.net"
         c.liens.contact = "contact@tandemtv.org"
         c.liens.youtube = "https://www.youtube.com/@tandem_tv"
