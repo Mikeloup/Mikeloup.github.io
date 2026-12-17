@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import MediaPlayer
+import CoreImage
 import UIKit
 
 /// Le seul lecteur audio de l'app : le direct de Tandem Radio, ou un Flash
@@ -235,33 +236,83 @@ final class LecteurAudio: ObservableObject {
 
     /// Telecharge le visuel de l'emission annoncee ; garde le logo si aucun.
     private func chercherVisuel(pour titre: String) {
-        let url = Contenu.shared.visuelRadio(pour: titre)
+        let trouve = Contenu.shared.visuelRadio(pour: titre)
+        let url = trouve?.url
         guard url != adresseVisuel else { return }
         adresseVisuel = url
-        guard let url else {
+        guard let trouve else {
             visuelEmission = nil
             majInfos()
             return
         }
         Task { [weak self] in
-            let image: UIImage?
-            if let (data, _) = try? await URLSession.shared.data(from: url) {
-                image = UIImage(data: data).map(Self.carre)
-            } else { image = nil }
+            var image: UIImage?
+            if let (data, _) = try? await URLSession.shared.data(from: trouve.url),
+               let brute = UIImage(data: data) {
+                image = trouve.carre ? brute : Self.pochette(brute, nom: trouve.nom)
+            }
             await MainActor.run {
-                guard let self, self.adresseVisuel == url else { return }
+                guard let self, self.adresseVisuel == trouve.url else { return }
                 self.visuelEmission = image
                 self.majInfos()
             }
         }
     }
 
-    /// Recadre au centre en carre : pochette d'ecran verrouille et CarPlay.
-    nonisolated private static func carre(_ image: UIImage) -> UIImage {
-        let c = min(image.size.width, image.size.height)
-        let r = CGRect(x: (image.size.width - c) / 2, y: (image.size.height - c) / 2, width: c, height: c)
-        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: {
-            let f = UIGraphicsImageRendererFormat(); f.scale = image.scale; return f
-        }()).image { _ in image.draw(at: CGPoint(x: -r.minX, y: -r.minY)) }
+    /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image
+    /// entiere sur un fond flou tire d'elle-meme, le nom de l'emission dessous.
+    nonisolated private static func pochette(_ image: UIImage, nom: String) -> UIImage {
+        let c: CGFloat = 1000
+        let w = image.size.width, h = image.size.height
+        guard w > 0, h > 0 else { return image }
+        // Fond : l'image agrandie pour remplir, floutee et assombrie.
+        var fond: UIImage?
+        if let ci = CIImage(image: image) {
+            let k = max(c / w, c / h)
+            let agrandie = ci.transformed(by: CGAffineTransform(scaleX: k, y: k))
+            let floue = agrandie.clampedToExtent()
+                .applyingGaussianBlur(sigma: 40)
+                .cropped(to: agrandie.extent)
+            let ctx = CIContext()
+            if let cg = ctx.createCGImage(floue, from: floue.extent) { fond = UIImage(cgImage: cg) }
+        }
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { r in
+            let g = r.cgContext
+            UIColor(red: 0.04, green: 0.03, blue: 0.12, alpha: 1).setFill()
+            g.fill(CGRect(x: 0, y: 0, width: c, height: c))
+            if let fond {
+                let k = max(c / fond.size.width, c / fond.size.height)
+                let fw = fond.size.width * k, fh = fond.size.height * k
+                fond.draw(in: CGRect(x: (c - fw) / 2, y: (c - fh) / 2, width: fw, height: fh))
+                UIColor.black.withAlphaComponent(0.45).setFill()
+                g.fill(CGRect(x: 0, y: 0, width: c, height: c))
+            }
+            // Image entiere, coins arrondis, ombre.
+            let iw = c, ih = min(c * 0.72, h * c / w)
+            let cadre = CGRect(x: (c - iw) / 2, y: (c - ih) / 2 - 60, width: iw, height: ih)
+            let chemin = UIBezierPath(roundedRect: cadre, cornerRadius: 28)
+            g.saveGState()
+            g.setShadow(offset: CGSize(width: 0, height: 20), blur: 40, color: UIColor.black.withAlphaComponent(0.55).cgColor)
+            UIColor.black.setFill(); chemin.fill()
+            g.restoreGState()
+            g.saveGState(); chemin.addClip()
+            let k = max(iw / w, ih / h)
+            image.draw(in: CGRect(x: cadre.midX - w * k / 2, y: cadre.midY - h * k / 2, width: w * k, height: h * k))
+            g.restoreGState()
+            // Nom de l'emission.
+            let centre = NSMutableParagraphStyle(); centre.alignment = .center
+            let titre = NSAttributedString(string: nom.uppercased(), attributes: [
+                .font: UIFont.systemFont(ofSize: 72, weight: .heavy),
+                .foregroundColor: UIColor.white, .paragraphStyle: centre,
+            ])
+            let sous = NSAttributedString(string: "sur Tandem Radio", attributes: [
+                .font: UIFont.systemFont(ofSize: 40, weight: .medium),
+                .foregroundColor: UIColor(red: 0.82, green: 0.84, blue: 1, alpha: 1), .paragraphStyle: centre,
+            ])
+            let y = cadre.maxY + 40
+            titre.draw(with: CGRect(x: 40, y: y, width: c - 80, height: 90), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
+            sous.draw(with: CGRect(x: 40, y: y + 95, width: c - 80, height: 55), options: .usesLineFragmentOrigin, context: nil)
+        }
     }
 }

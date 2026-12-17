@@ -145,11 +145,11 @@ final class Contenu: ObservableObject {
     /// Visuel de l'emission qui passe a la radio, d'apres le titre annonce
     /// (« Studio 420 — Le corps ne ment jamais ») : d'abord le visuel choisi
     /// a la main (config), sinon l'image de l'emission sur le site.
-    func visuelRadio(pour titre: String) -> URL? {
+    func visuelRadio(pour titre: String) -> (url: URL, nom: String, carre: Bool)? {
         let t = Self.simplifier(titre)
         guard !t.isEmpty else { return nil }
         for (nom, adresse) in config.radio.pochettes where t.contains(Self.simplifier(nom)) {
-            if let u = Site.url(adresse) { return u }
+            if let u = Site.url(adresse) { return (u, nom, true) }
         }
         let candidates = emissions
             .filter { e in
@@ -160,8 +160,10 @@ final class Contenu: ObservableObject {
                 return n.components(separatedBy: " - ").contains { m in m.count >= 6 && t.contains(m) }
             }
             .sorted { $0.titre.count > $1.titre.count }
-        guard let e = candidates.first, !e.image.isEmpty else { return nil }
-        return Site.url(e.image)
+        guard let e = candidates.first, let u = Site.url(e.image) else { return nil }
+        // Nom court : « Les Passions d'un Hebreu - Rony Akrich » -> premiere partie.
+        let nom = e.titre.components(separatedBy: " - ").first ?? e.titre
+        return (u, nom, false)
     }
 
     private static func simplifier(_ s: String) -> String {
