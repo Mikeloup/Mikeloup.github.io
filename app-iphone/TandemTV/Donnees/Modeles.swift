@@ -216,6 +216,19 @@ struct ConfigApp: Decodable {
         var nom: String = "Tandem Radio"
         var flux: String = ""
         var enDirect: String = ""
+        /// Visuel carre par emission (nom de l'emission -> adresse d'image),
+        /// choisi a la main dans site.config.json (app.radioPochettes).
+        var pochettes: [String: String] = [:]
+
+        enum CodingKeys: String, CodingKey { case nom, flux, enDirect, pochettes }
+        init() {}
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            nom = (try? c.decodeIfPresent(String.self, forKey: .nom)) ?? "Tandem Radio"
+            flux = (try? c.decodeIfPresent(String.self, forKey: .flux)) ?? ""
+            enDirect = (try? c.decodeIfPresent(String.self, forKey: .enDirect)) ?? ""
+            pochettes = (try? c.decodeIfPresent([String: String].self, forKey: .pochettes)) ?? [:]
+        }
     }
     struct TV: Decodable {
         var nom: String = "Tandem TV"

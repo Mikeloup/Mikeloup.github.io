@@ -35,6 +35,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // Le contenu arrive ou change : on redessine la liste.
         Contenu.shared.$flashs
             .combineLatest(LecteurAudio.shared.$source, LecteurAudio.shared.$enLecture)
+            .combineLatest(LecteurAudio.shared.$visuelEmission)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.rafraichir() }
             .store(in: &abonnements)
@@ -59,7 +60,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let direct = CPListItem(
             text: Contenu.shared.config.radio.nom,
             detailText: lecteur.source == .direct && !lecteur.titreEnCours.isEmpty ? lecteur.titreEnCours : "En direct",
-            image: pochette
+            image: (lecteur.source == .direct ? lecteur.visuelEmission : nil) ?? pochette
         )
         direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
         direct.handler = { [weak self] _, fini in

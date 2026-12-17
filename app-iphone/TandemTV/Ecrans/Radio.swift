@@ -10,8 +10,14 @@ struct RadioEcran: View {
     var body: some View {
         VStack(spacing: 28) {
             Spacer(minLength: 4)
-            Image("RadioPochette")
-                .resizable().scaledToFit()
+            Group {
+                if directActif, let v = lecteur.visuelEmission {
+                    Image(uiImage: v).resizable().scaledToFill()
+                        .frame(width: 250, height: 250)
+                } else {
+                    Image("RadioPochette").resizable().scaledToFit()
+                }
+            }
                 .frame(maxWidth: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 28))
                 .shadow(color: Color(red: 0.4, green: 0.5, blue: 1).opacity(0.45), radius: 40, y: 10)

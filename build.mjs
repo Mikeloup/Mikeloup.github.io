@@ -1964,6 +1964,7 @@ async function main() {
       nom: appConf.radioNom || 'Tandem Radio',
       flux: appConf.radioFlux || '',
       enDirect: appConf.radioEnDirect || '',
+      pochettes: appConf.radioPochettes || {},
     },
     tv: {
       nom: appConf.tvNom || 'Tandem TV',

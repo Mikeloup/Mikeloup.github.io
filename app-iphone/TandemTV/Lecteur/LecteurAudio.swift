@@ -18,6 +18,9 @@ final class LecteurAudio: ObservableObject {
     @Published private(set) var enLecture = false
     @Published private(set) var enAttente = false
     @Published private(set) var titreEnCours = ""
+    /// Visuel de l'emission en cours (direct) ; nil = logo de la radio.
+    @Published private(set) var visuelEmission: UIImage?
+    private var adresseVisuel: URL?
     @Published private(set) var erreur: String?
 
     private let player = AVPlayer()
@@ -165,8 +168,9 @@ final class LecteurAudio: ObservableObject {
             if d.isFinite { info[MPMediaItemPropertyPlaybackDuration] = d }
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.currentTime().seconds
         }
-        if let pochette {
-            info[MPMediaItemPropertyArtwork] = Self.illustration(pochette)
+        let image = (source == .direct ? visuelEmission : nil) ?? pochette
+        if let image {
+            info[MPMediaItemPropertyArtwork] = Self.illustration(image)
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
@@ -220,11 +224,44 @@ final class LecteurAudio: ObservableObject {
                         if self.titreEnCours != texte {
                             self.titreEnCours = texte
                             self.majInfos()
+                            self.chercherVisuel(pour: texte)
                         }
                     }
                 }
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
+    }
+
+    /// Telecharge le visuel de l'emission annoncee ; garde le logo si aucun.
+    private func chercherVisuel(pour titre: String) {
+        let url = Contenu.shared.visuelRadio(pour: titre)
+        guard url != adresseVisuel else { return }
+        adresseVisuel = url
+        guard let url else {
+            visuelEmission = nil
+            majInfos()
+            return
+        }
+        Task { [weak self] in
+            let image: UIImage?
+            if let (data, _) = try? await URLSession.shared.data(from: url) {
+                image = UIImage(data: data).map(Self.carre)
+            } else { image = nil }
+            await MainActor.run {
+                guard let self, self.adresseVisuel == url else { return }
+                self.visuelEmission = image
+                self.majInfos()
+            }
+        }
+    }
+
+    /// Recadre au centre en carre : pochette d'ecran verrouille et CarPlay.
+    nonisolated private static func carre(_ image: UIImage) -> UIImage {
+        let c = min(image.size.width, image.size.height)
+        let r = CGRect(x: (image.size.width - c) / 2, y: (image.size.height - c) / 2, width: c, height: c)
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: {
+            let f = UIGraphicsImageRendererFormat(); f.scale = image.scale; return f
+        }()).image { _ in image.draw(at: CGPoint(x: -r.minX, y: -r.minY)) }
     }
 }

@@ -141,4 +141,33 @@ final class Contenu: ObservableObject {
             return try? JSONDecoder().decode(Emission.self, from: data)
         }
     }
+
+    /// Visuel de l'emission qui passe a la radio, d'apres le titre annonce
+    /// (« Studio 420 — Le corps ne ment jamais ») : d'abord le visuel choisi
+    /// a la main (config), sinon l'image de l'emission sur le site.
+    func visuelRadio(pour titre: String) -> URL? {
+        let t = Self.simplifier(titre)
+        guard !t.isEmpty else { return nil }
+        for (nom, adresse) in config.radio.pochettes where t.contains(Self.simplifier(nom)) {
+            if let u = Site.url(adresse) { return u }
+        }
+        let candidates = emissions
+            .filter { e in
+                let n = Self.simplifier(e.titre)
+                guard n.count >= 4 else { return false }
+                if t.contains(n) { return true }
+                // « Les Passions d'un Hebreu - Rony Akrich » : un des morceaux suffit.
+                return n.components(separatedBy: " - ").contains { m in m.count >= 6 && t.contains(m) }
+            }
+            .sorted { $0.titre.count > $1.titre.count }
+        guard let e = candidates.first, !e.image.isEmpty else { return nil }
+        return Site.url(e.image)
+    }
+
+    private static func simplifier(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
+            .replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "—", with: "-")
+            .trimmingCharacters(in: .whitespaces)
+    }
 }
