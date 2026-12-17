@@ -32,19 +32,26 @@ struct TVDirectEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @EnvironmentObject private var lecteur: LecteurAudio
     @State private var player: AVPlayer?
+    @State private var indisponible = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 ZStack {
                     Color.black
-                    if let player {
+                    if let player, !indisponible {
                         LecteurVideoSysteme(player: player)
+                    } else if contenu.config.fluxTV == nil && contenu.chargement {
+                        ProgressView()
                     } else {
                         VStack(spacing: 10) {
-                            Image(systemName: "tv").font(.system(size: 44))
-                            Text("Le direct TV arrive bientôt dans l'app.")
+                            Image(systemName: "tv.slash").font(.system(size: 44))
+                            Text(indisponible ? "Le direct TV ne répond pas pour le moment." : "Le direct TV arrive bientôt dans l'app.")
                                 .font(.subheadline)
+                            if indisponible {
+                                Button("Réessayer") { indisponible = false; player = nil; Task { await lancer() } }
+                                    .buttonStyle(.bordered)
+                            }
                         }
                         .foregroundStyle(.secondary)
                     }
@@ -72,15 +79,25 @@ struct TVDirectEcran: View {
             }
         }
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
-        .onAppear {
-            guard let url = contenu.config.fluxTV else { return }
-            if lecteur.enLecture { lecteur.pause() }
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            try? AVAudioSession.sharedInstance().setActive(true)
-            if player == nil { player = AVPlayer(url: url) }
-            player?.play()
-        }
+        // Le reglage arrive du site apres l'ouverture : on (re)lance quand il change.
+        .task(id: contenu.config.fluxTV?.absoluteString) { await lancer() }
         .onDisappear { player?.pause() }
+    }
+
+    private func lancer() async {
+        guard let url = contenu.config.fluxTV else { return }
+        if lecteur.enLecture { lecteur.pause() }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if player == nil { player = AVPlayer(url: url) }
+        player?.play()
+        // Un flux qui ne repond pas se dit, au lieu d'un ecran noir muet.
+        for _ in 0..<20 {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if Task.isCancelled { return }
+            if player?.currentItem?.status == .failed { indisponible = true; return }
+            if player?.currentItem?.status == .readyToPlay { return }
+        }
     }
 }
 
