@@ -120,6 +120,23 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tail -40 || true
           kill -INT $REC; wait $REC || true
           ls -la captures/visite.mp4
+          # GitHub refuse les fichiers de plus de 100 Mo : on reduit la video
+          # avec l'outil d'Apple (avconvert), sans rien installer.
+          mv captures/visite.mp4 visite-brute.mp4
+          avconvert --source visite-brute.mp4 --preset Preset960x540 --output captures/visite.mp4 --replace \
+            || avconvert --source visite-brute.mp4 --preset PresetLowQuality --output captures/visite.mp4 --replace || true
+          ls -la captures/visite.mp4 || true
+          TAILLE=$(stat -f%z captures/visite.mp4 2>/dev/null || echo 0)
+          if [ "$TAILLE" -gt 95000000 ]; then rm -f captures/visite.mp4; echo "video encore trop lourde : seulement en piece jointe"; fi
+
+      - name: Video en piece jointe du passage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visite
+          path: app-iphone/visite-brute.mp4
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Journal de compilation
         if: failure()
