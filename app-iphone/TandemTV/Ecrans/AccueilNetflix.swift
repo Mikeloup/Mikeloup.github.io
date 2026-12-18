@@ -312,10 +312,10 @@ struct BandeauRadio: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
-                        Circle().fill(Color.tandemCiel).frame(width: 7, height: 7)
+                        Circle().fill(Color("Rouge")).frame(width: 7, height: 7)
                         Text("RADIO EN DIRECT").font(.caption2.weight(.heavy)).tracking(0.6)
                     }
-                    .foregroundStyle(Color.tandemCiel)
+                    .foregroundStyle(.white.opacity(0.9))
                     Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
