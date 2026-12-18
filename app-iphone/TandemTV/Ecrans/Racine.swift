@@ -6,6 +6,7 @@ enum Onglet: String {
 
 struct Racine: View {
     @EnvironmentObject private var contenu: Contenu
+    @Environment(\.scenePhase) private var phase
     // « -onglet radio » au lancement ouvre directement un onglet (captures).
     @State private var onglet: Onglet = Onglet(rawValue: UserDefaults.standard.string(forKey: "onglet") ?? "") ?? .accueil
 
@@ -36,6 +37,11 @@ struct Racine: View {
         .tint(Color("AccentColor"))
         // tandemtv://radio (widget de l'ecran verrouille)
         // tandemtv://flash/<edition> et tandemtv://video/<id> (notifications)
+        // Retour dans l'app : on va chercher les nouvelles videos et Flash
+        // (Michael, 18/12 : une video de Goldin n'apparaissait pas).
+        .onChange(of: phase) { _, p in
+            if p == .active { Task { await contenu.chargerSiBesoin() } }
+        }
         .onOpenURL { url in
             let cle = url.pathComponents.dropFirst().first ?? ""
             switch url.host {

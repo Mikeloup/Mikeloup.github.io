@@ -23,7 +23,7 @@ final class Contenu: ObservableObject {
     private init() {}
 
     func chargerSiBesoin() async {
-        if dernierChargement == nil || Date().timeIntervalSince(dernierChargement!) > 600 {
+        if dernierChargement == nil || Date().timeIntervalSince(dernierChargement!) > 120 {
             await charger()
         }
     }
@@ -133,7 +133,11 @@ final class Contenu: ObservableObject {
     private struct Reponse<T> { var valeur: T?; var duReseau: Bool }
 
     private func lire<T: Decodable>(_ chemin: String) async -> Reponse<T> {
-        let url = Site.base.appendingPathComponent(chemin)
+        // ?v= : contourne le cache de GitHub Pages (10 min), pour voir tout de
+        // suite une video ou un Flash qui vient de sortir.
+        var composants = URLComponents(url: Site.base.appendingPathComponent(chemin), resolvingAgainstBaseURL: false)!
+        composants.queryItems = [URLQueryItem(name: "v", value: String(Int(Date().timeIntervalSince1970 / 60)))]
+        let url = composants.url!
         let copie = Self.dossierCopies.appendingPathComponent(chemin.replacingOccurrences(of: "/", with: "_"))
         do {
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
