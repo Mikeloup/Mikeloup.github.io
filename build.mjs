@@ -2021,6 +2021,21 @@ async function main() {
         })),
     })),
   ));
+  // Le sondage de l'accueil de l'app : data/sondage.json, question proposee
+  // par Claude et validee par Michael (18/12). Les votes vont au Worker
+  // « tandem-sondage » (adresse : site.config.json, app.sondageAdresse).
+  {
+    const sondage = await readJson(path.join(ROOT, 'data', 'sondage.json'), null);
+    const actif = sondage && sondage.id && sondage.question && Array.isArray(sondage.choix)
+      && sondage.choix.length >= 2 && (!sondage.fin || sondage.fin >= new Date().toISOString().slice(0, 10));
+    await writeFile('app/sondage.json', JSON.stringify(actif ? {
+      id: sondage.id,
+      question: sondage.question,
+      choix: sondage.choix,
+      fin: sondage.fin || '',
+      adresse: appConf.sondageAdresse || '',
+    } : {}));
+  }
   await writeFile('app/medias.json', JSON.stringify(
     rayPubliables.map((r) => ({
       id: r.id,

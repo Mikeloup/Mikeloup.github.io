@@ -502,6 +502,8 @@
     "revueDePresse": "",
     "tvFlux": "http://replay1-il.annatel.tv/tandem/video.m3u8",
     "_comment_pochettes": "Visuel carré par émission pour la radio (écran verrouillé, CarPlay) : \"Nom de l'émission\": \"/assets/radio/fichier.jpg\". Sans visuel, l'app prend l'image de l'émission sur le site.",
-    "radioPochettes": {}
+    "radioPochettes": {},
+    "_comment_sondage": "Adresse du Worker Cloudflare qui compte les votes du sondage de l'app (code : app-iphone/sondage-worker/worker.js). Vide = sondage masqué.",
+    "sondageAdresse": ""
   }
 }

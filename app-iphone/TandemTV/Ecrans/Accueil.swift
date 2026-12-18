@@ -108,6 +108,9 @@ struct AccueilEcran: View {
                         }
                     }
                 }
+                SondageCarte()
+                    .padding(.horizontal)
+
                 MotDuJourCarte()
                     .padding(.horizontal)
 
