@@ -275,6 +275,7 @@ struct ConfigApp: Decodable {
         // Pochettes radio faites main, tant que le site n'a pas /app/config.json.
         c.radio.pochettes = [
             "Un jour une histoire": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/un-jour-une-histoire.jpg",
+            "Breslev Boost": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/breslev-boost.jpg",
         ]
         return c
     }()
