@@ -124,7 +124,9 @@ struct EditionFlash: Decodable, Identifiable, Hashable {
     let video: String
     var id: String { slug }
 
-    enum CodingKeys: String, CodingKey { case slug, edition, date, moment, duree, titres, texte, video }
+    // duree_s et videos : le format brut de data/flash/*.json (secours avant
+    // que le site publie /app/flash.json).
+    enum CodingKeys: String, CodingKey { case slug, edition, date, moment, duree, titres, texte, video, duree_s, videos }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -132,10 +134,12 @@ struct EditionFlash: Decodable, Identifiable, Hashable {
         edition = c.texte(.edition)
         date = Site.lireDate(c.texte(.date))
         moment = c.texte(.moment)
-        duree = c.entier(.duree)
+        let d = c.entier(.duree)
+        duree = d > 0 ? d : c.entier(.duree_s)
         titres = c.textes(.titres)
         texte = c.texte(.texte)
-        video = c.texte(.video)
+        let v = c.texte(.video)
+        video = !v.isEmpty ? v : ((try? c.decodeIfPresent([String: String].self, forKey: .videos))?["16x9"] ?? "")
     }
 
     var media: URL? { Site.url(video) }

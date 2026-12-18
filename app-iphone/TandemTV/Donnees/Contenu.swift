@@ -52,7 +52,13 @@ final class Contenu: ObservableObject {
         } else if !videos.isEmpty {
             emissions = Self.deduireEmissions(videos)
         }
-        if let x = rf.valeur { flashs = x }
+        if let x = rf.valeur, !x.isEmpty {
+            flashs = x
+        } else {
+            // Tant que le site n'a pas /app/flash.json : les editions brutes du depot.
+            let x = await Self.flashsDuDepot()
+            if !x.isEmpty { flashs = x }
+        }
         if let x = rm.valeur { medias = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
 
         horsLigne = [rc.duReseau, rv.duReseau].contains(false)
@@ -89,6 +95,37 @@ final class Contenu: ObservableObject {
         let enCours = i.map { liste[$0].p }
         let suivant = liste.first { $0.debut > maintenant }
         return (enCours, suivant.map { ($0.debut, $0.p) })
+    }
+
+    /// Les Flash des 5 derniers jours, lus directement dans le depot du site
+    /// (data/flash/AAAA-MM-JJ-moment.json). Secours seulement.
+    private static func flashsDuDepot() async -> [EditionFlash] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+        let f = DateFormatter()
+        f.calendar = cal
+        f.timeZone = cal.timeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        var slugs: [String] = []
+        for j in 0..<5 {
+            guard let d = cal.date(byAdding: .day, value: -j, to: Date()) else { continue }
+            for m in ["matin", "midi", "soir"] { slugs.append("\(f.string(from: d))-\(m)") }
+        }
+        let trouves = await withTaskGroup(of: EditionFlash?.self) { groupe in
+            for s in slugs {
+                groupe.addTask {
+                    guard let url = URL(string: "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/main/data/flash/\(s).json"),
+                          let (data, rep) = try? await URLSession.shared.data(from: url),
+                          (rep as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+                    return try? JSONDecoder().decode(EditionFlash.self, from: data)
+                }
+            }
+            var liste: [EditionFlash] = []
+            for await e in groupe { if let e { liste.append(e) } }
+            return liste
+        }
+        return trouves.sorted { $0.slug > $1.slug }
     }
 
     // MARK: Lecture des fichiers

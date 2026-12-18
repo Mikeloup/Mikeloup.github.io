@@ -31,8 +31,7 @@ struct AccueilEcran: View {
                 Bienvenue()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("EN DIRECT MAINTENANT")
-                        .font(.footnote.weight(.bold)).tracking(0.6).foregroundStyle(.secondary)
+                    TitreEnDirect()
                     HStack(alignment: .top, spacing: 12) {
                         TuileTV(onglet: $onglet)
                         TuileRadio()
@@ -170,7 +169,7 @@ struct Bienvenue: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(salut), bienvenue sur Tandem TV")
                     .font(.title2.weight(.heavy)).foregroundStyle(.white)
-                Text("L'actualité d'Israël et du monde juif, en direct et en vidéo.")
+                Text("Interviews, débats et analyses, à la télé, à la radio et en vidéo.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if let c = chabbat {
                     // Discret, et la ville se change d'un geste.
@@ -852,6 +851,29 @@ struct CarteRadio: View {
             )
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Le titre de la section du direct : « EN DIRECT » en rouge, bien visible,
+/// avec un point qui bat (Michael, 18/12).
+struct TitreEnDirect: View {
+    @State private var bat = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 7) {
+                Circle().fill(.white).frame(width: 9, height: 9)
+                    .opacity(bat ? 0.35 : 1)
+                Text("EN DIRECT").font(.headline.weight(.heavy)).tracking(0.8)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Color("Rouge").gradient, in: Capsule())
+            Text("maintenant").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bat = true }
+        }
     }
 }
 
