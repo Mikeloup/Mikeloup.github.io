@@ -1,0 +1,470 @@
+import SwiftUI
+import AVFoundation
+import Combine
+
+// L'accueil facon Netflix, aux couleurs et a la typographie de Tandem TV
+// (Michael, 18/12) : les titres dans la police du site (Iowan Old Style),
+// le bleu nuit, le rouge et le bleu Tandem.
+
+enum Police {
+    /// La police des titres du site tandemtv.net.
+    static func titre(_ taille: CGFloat, relativeTo style: Font.TextStyle = .title3) -> Font {
+        .custom("IowanOldStyle-Bold", size: taille, relativeTo: style)
+    }
+}
+
+extension Color {
+    static let tandemCiel = Color(red: 0x68 / 255, green: 0xA0 / 255, blue: 0xF8 / 255)
+    static let tandemBleu = Color(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255)
+}
+
+// MARK: - Rangee titree, police Tandem
+
+struct RangeeTandem<C: View>: View {
+    let titre: String
+    var action: (() -> Void)? = nil
+    @ViewBuilder let contenu: () -> C
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(titre).font(Police.titre(21)).foregroundStyle(.white)
+                Spacer()
+                if let action {
+                    Button("Tout voir", action: action)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.tandemCiel)
+                }
+            }
+            .padding(.horizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 10) { contenu() }
+                    .padding(.horizontal)
+            }
+        }
+    }
+}
+
+// MARK: - La TV en direct, en grand
+
+struct HeroDirect: View {
+    @Binding var onglet: Onglet
+    @EnvironmentObject private var contenu: Contenu
+    @EnvironmentObject private var lecteur: LecteurAudio
+    @State private var player: AVPlayer?
+    @State private var sonActif = false
+    @State private var horloge = Date()
+    @State private var bat = false
+
+    private static let hebraique: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .hebrew)
+        f.locale = Locale(identifier: "fr_FR")
+        f.dateFormat = "d MMMM y"
+        return f
+    }()
+
+    var body: some View {
+        let p = contenu.antenne(horloge).enCours
+        let titre = p?.emission ?? contenu.config.tv.nom
+        let sous = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
+
+        ZStack(alignment: .bottom) {
+            Color.black
+            if let player {
+                CoucheVideo(player: player, remplir: true)
+            } else {
+                Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
+                    .frame(maxHeight: .infinity)
+            }
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.6), location: 0),
+                    .init(color: .clear, location: 0.22),
+                    .init(color: .clear, location: 0.45),
+                    .init(color: Color("Nuit").opacity(0.85), location: 0.75),
+                    .init(color: Color("Nuit"), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Circle().fill(.white).frame(width: 8, height: 8).opacity(bat ? 0.3 : 1)
+                    Text("EN DIRECT").font(.caption.weight(.heavy)).tracking(0.8)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 9).padding(.vertical, 4)
+                .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 4))
+
+                Text(titre)
+                    .font(Police.titre(34, relativeTo: .largeTitle))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .shadow(color: .black.opacity(0.5), radius: 8)
+                Text([sous, "Tandem TV"].compactMap { $0 }.joined(separator: "  •  "))
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+
+                HStack(spacing: 10) {
+                    Button(action: ouvrirLeDirect) {
+                        Label("Regarder", systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity).padding(.vertical, 11)
+                            .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 8))
+                    }
+                    Button {
+                        coupe()
+                        lecteur.ecouterDirect()
+                    } label: {
+                        Label("Radio", systemImage: "headphones")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity).padding(.vertical, 11)
+                            .background(Color.tandemBleu, in: RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .padding(.top, 6)
+            }
+            .padding(.horizontal, 28)
+            .padding(.bottom, 14)
+        }
+        .frame(height: 560)
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: ouvrirLeDirect)
+        .overlay(alignment: .top) { entete }
+        .overlay(alignment: .trailing) {
+            Button {
+                sonActif.toggle()
+                player?.isMuted = !sonActif
+                if sonActif, lecteur.enLecture { lecteur.pause() }
+            } label: {
+                Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(.black.opacity(0.35), in: Circle())
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 16)
+            .offset(y: 40)
+        }
+        .task(id: contenu.config.fluxTV?.absoluteString) {
+            guard let url = contenu.config.fluxTV else { return }
+            let pl = AVPlayer(url: url)
+            pl.isMuted = true
+            pl.preventsDisplaySleepDuringVideoPlayback = false
+            player = pl
+            pl.play()
+        }
+        .onAppear {
+            player?.play()
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bat = true }
+        }
+        .onDisappear { player?.pause(); coupe() }
+        .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+    }
+
+    private var entete: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                Image("LogoLancement").resizable().scaledToFit().frame(height: 46)
+                    .shadow(color: .black.opacity(0.6), radius: 4)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(Formats.jourCourt.string(from: horloge).capitalized + " " + mois)
+                        .font(.caption.weight(.semibold))
+                    Text(Self.hebraique.string(from: horloge)).font(.caption2)
+                }
+                .foregroundStyle(.white.opacity(0.9))
+                .shadow(color: .black.opacity(0.6), radius: 4)
+            }
+            HStack(spacing: 8) {
+                Pastille("TV") { ouvrirLeDirect() }
+                Pastille("Radio") { coupe(); lecteur.ecouterDirect() }
+                Pastille("Vidéos") { onglet = .emissions }
+                Pastille("Flash Info") { onglet = .flash }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 58)
+    }
+
+    private var mois: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.dateFormat = "MMM"
+        return f.string(from: horloge)
+    }
+
+    private func coupe() {
+        sonActif = false
+        player?.isMuted = true
+    }
+
+    private func ouvrirLeDirect() {
+        coupe()
+        UserDefaults.standard.set("tv", forKey: "direct")
+        onglet = .radio
+    }
+}
+
+private struct Pastille: View {
+    let texte: String
+    let action: () -> Void
+    init(_ texte: String, action: @escaping () -> Void) { self.texte = texte; self.action = action }
+
+    var body: some View {
+        Button(action: action) {
+            Text(texte).font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.black.opacity(0.25), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.tandemCiel.opacity(0.75), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Chabbat, discret, sous la phrase
+
+struct LigneChabbat: View {
+    @State private var chabbat: Chabbat?
+    @ObservedObject private var memoire = Memoire.shared
+
+    var body: some View {
+        Group {
+            if let c = chabbat {
+                Menu {
+                    Picker("Ville", selection: $memoire.ville) {
+                        ForEach(Ville.allCases) { v in Text(v.nom).tag(v) }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "flame")
+                        Text(ligne(c))
+                        Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .task(id: memoire.ville) { chabbat = await Chabbat.charger(memoire.ville) }
+    }
+
+    private func ligne(_ c: Chabbat) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.timeZone = TimeZone(identifier: memoire.ville.fuseau)
+        f.dateFormat = "EEEE HH:mm"
+        let paracha = c.paracha.isEmpty ? "Chabbat" : c.paracha
+        return "\(paracha) · bougies \(f.string(from: c.bougies)) à \(memoire.ville.nom)"
+    }
+}
+
+// MARK: - La radio en bandeau
+
+struct BandeauRadio: View {
+    @EnvironmentObject private var lecteur: LecteurAudio
+    @EnvironmentObject private var contenu: Contenu
+    @State private var maintenant = Date()
+    private var actif: Bool { lecteur.source == .direct }
+
+    private var prochainFlash: Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? .current
+        let debut = cal.dateInterval(of: .hour, for: maintenant)?.start ?? maintenant
+        return cal.date(byAdding: .hour, value: 1, to: debut) ?? maintenant
+    }
+
+    var body: some View {
+        let morceaux = lecteur.titreEnCours.components(separatedBy: " — ")
+        let titre = morceaux.count > 1 ? morceaux[0]
+            : (lecteur.titreEnCours.isEmpty ? contenu.config.radio.nom : lecteur.titreEnCours)
+        Button {
+            if actif { lecteur.basculer() } else { lecteur.ecouterDirect() }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Color("Marine")
+                    if let url = lecteur.vignetteEpisode {
+                        AsyncImage(url: url) { phase in
+                            if let image = phase.image { image.resizable().scaledToFill() }
+                            else { Image("RadioPochette").resizable().scaledToFit() }
+                        }
+                    } else {
+                        Image("RadioPochette").resizable().scaledToFit()
+                    }
+                }
+                .frame(width: 84, height: 84)
+                .clipped()
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        Circle().fill(Color.tandemCiel).frame(width: 7, height: 7)
+                        Text("RADIO EN DIRECT").font(.caption2.weight(.heavy)).tracking(0.6)
+                    }
+                    .foregroundStyle(Color.tandemCiel)
+                    Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
+                        .font(.caption).foregroundStyle(.white.opacity(0.7))
+                }
+                Spacer(minLength: 4)
+                Image(systemName: actif && lecteur.enLecture ? "pause.fill" : "play.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Color("Marine"))
+                    .frame(width: 40, height: 40)
+                    .background(.white, in: Circle())
+                    .padding(.trailing, 12)
+            }
+            .background(
+                LinearGradient(colors: [Color("Marine"), Color.tandemBleu], startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+    }
+}
+
+// MARK: - Les cartes des rangees
+
+struct CarteReprendre: View {
+    let video: Video
+    let position: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Vignette(url: video.vignette)
+                .overlay(alignment: .bottom) {
+                    if video.duree > 0 {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.3))
+                                Rectangle().fill(Color("Rouge"))
+                                    .frame(width: g.size.width * min(1, position / Double(video.duree)))
+                            }
+                        }
+                        .frame(height: 3)
+                    }
+                }
+                .overlay {
+                    Image(systemName: "play.fill").font(.title2).foregroundStyle(.white)
+                        .padding(14).background(.black.opacity(0.45), in: Circle())
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(video.titre).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(width: 200, alignment: .leading)
+    }
+}
+
+struct CarteFlashNetflix: View {
+    let flash: EditionFlash
+    let nouveau: Bool
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(colors: [Color("Rouge"), Color("Marine")], startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(flash.moment.capitalized.isEmpty ? "Flash" : flash.moment.capitalized)
+                    .font(Police.titre(20)).foregroundStyle(.white)
+                Text(detail).font(.caption).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
+            }
+            .padding(12)
+        }
+        .overlay(alignment: .topLeading) {
+            Image(systemName: IconeMoment.de(flash.moment))
+                .font(.system(size: 24, weight: .semibold))
+                .symbolRenderingMode(.multicolor)
+                .foregroundStyle(.white)
+                .padding(12)
+        }
+        .overlay(alignment: .topTrailing) {
+            if nouveau {
+                Text("NOUVEAU").font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.6), lineWidth: 0.5))
+                    .padding(10)
+            }
+        }
+        .frame(width: 130, height: 180)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(nouveau ? Color.white.opacity(0.7) : .clear, lineWidth: 1.5)
+        )
+    }
+
+    private var detail: String {
+        let jour = flash.date.map { Formats.jourCourt.string(from: $0).capitalized } ?? ""
+        let min = flash.duree > 0 ? " · \(max(1, Int((Double(flash.duree) / 60).rounded()))) min" : ""
+        return jour + min
+    }
+}
+
+struct CarteTop10: View {
+    let rang: Int
+    let video: Video
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: -10) {
+                Text("\(rang)")
+                    .font(.system(size: rang >= 10 ? 70 : 92, weight: .black))
+                    .foregroundStyle(
+                        LinearGradient(colors: [Color.tandemCiel, Color.tandemBleu], startPoint: .top, endPoint: .bottom)
+                    )
+                    .shadow(color: .black.opacity(0.6), radius: 2, x: 2)
+                    .frame(width: rang >= 10 ? 84 : 58, alignment: .trailing)
+                    .offset(y: 12)
+                Vignette(url: video.vignette)
+                    .frame(width: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            Text(video.titre).font(.caption.weight(.semibold)).foregroundStyle(.white)
+                .lineLimit(2).multilineTextAlignment(.leading)
+                .frame(width: 150, alignment: .leading)
+                .padding(.leading, rang >= 10 ? 74 : 48)
+        }
+    }
+}
+
+struct CarteEmissionCarree: View {
+    let emission: Emission
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            AsyncImage(url: Site.url(emission.image)) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        LinearGradient(colors: [Color("Marine"), Color.tandemBleu], startPoint: .top, endPoint: .bottom)
+                        Text(emission.titre).font(Police.titre(15)).foregroundStyle(.white)
+                            .multilineTextAlignment(.center).padding(8)
+                    }
+                }
+            }
+            .frame(width: 112, height: 112)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(emission.titre).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                .frame(width: 112, alignment: .leading)
+        }
+    }
+}

@@ -23,110 +23,130 @@ struct AccueilEcran: View {
         return Array(contenu.videos.filter { memoire.suivies.contains($0.emissionSlug) }.prefix(10))
     }
 
+    /// Top 10 : les videos les plus vues parmi celles du mois (vues YouTube).
+    private var top10: [Video] {
+        let limite = Date().addingTimeInterval(-30 * 86_400)
+        var liste = contenu.videos.filter { ($0.date ?? .distantPast) > limite && $0.vues > 0 }
+        if liste.count < 5 { liste = contenu.videos.filter { $0.vues > 0 } }
+        return Array(liste.sorted { $0.vues > $1.vues }.prefix(10))
+    }
+
     var body: some View {
+        // Accueil facon Netflix aux couleurs de Tandem (Michael, 18/12) :
+        // la TV en grand, la phrase, la radio, puis des rangees d'images.
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                // Accueil = sommaire (Michael, 18/12) : bienvenue, puis la TV et
-                // la radio en tuiles, puis les videos, puis le Flash.
-                Bienvenue()
+            VStack(alignment: .leading, spacing: 0) {
+                HeroDirect(onglet: $onglet)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    TitreEnDirect()
-                    HStack(alignment: .top, spacing: 12) {
-                        TuileTV(onglet: $onglet)
-                        TuileRadio()
-                    }
-                }
-                .padding(.horizontal)
+                Text("Israël et le monde juif : interviews, infos et analyses, à la télé, à la radio et en vidéo.")
+                    .font(Police.titre(17, relativeTo: .body).italic())
+                    .foregroundStyle(Color(red: 0.81, green: 0.85, blue: 1))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 6)
+                LigneChabbat()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 6)
 
-                // Le Flash Info en bulles, juste sous le direct (Michael, 18/12).
-                if !contenu.flashs.isEmpty {
-                    BulleFlashs(editions: Array(contenu.flashs.prefix(9))) { i in
-                        flashOuvert = FlashOuvert(index: i)
-                    }
-                }
-
-                InvitationNotifications()
+                BandeauRadio()
                     .padding(.horizontal)
+                    .padding(.top, 16)
 
-                // Discret : la video commencee, puis les emissions suivies.
-                if let v = aReprendre {
-                    Reprendre(video: v, position: memoire.positions[v.id] ?? 0)
+                VStack(alignment: .leading, spacing: 28) {
+                    InvitationNotifications()
                         .padding(.horizontal)
-                }
-                if !nouveautesSuivies.isEmpty {
-                    Rangee(titre: "Vos émissions") {
-                        ForEach(nouveautesSuivies) { v in
+
+                    if let v = aReprendre {
+                        RangeeTandem(titre: "Reprendre la lecture") {
                             NavigationLink(value: v) {
-                                CarteVideo(video: v, largeur: 200)
-                                    .overlay(alignment: .topLeading) {
-                                        if let d = v.date, d > Date().addingTimeInterval(-7 * 86_400) {
-                                            Text("NOUVEAU").font(.caption2.weight(.heavy))
-                                                .padding(.horizontal, 7).padding(.vertical, 3)
-                                                .background(Color("Rouge"), in: Capsule())
-                                                .foregroundStyle(.white)
-                                                .padding(6)
-                                        }
-                                    }
+                                CarteReprendre(video: v, position: memoire.positions[v.id] ?? 0)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                }
 
-                // 3. Les videos (la VOD) : la derniere en grand.
-                if let une = contenu.videos.first {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("À la une").font(.title2.bold())
-                            Spacer()
-                            Button("Toutes les vidéos") { onglet = .emissions }
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        NavigationLink(value: une) { GrandeCarteVideo(video: une) }.buttonStyle(.plain)
-                    }
-                    .padding(.horizontal)
-                }
-
-                // 3. Les videos (la VOD).
-                if contenu.videos.isEmpty {
-                    EtatVide(texte: "Impossible de joindre tandemtv.net.")
-                } else {
-                    Rangee(titre: "Nouveautés", action: { onglet = .emissions }) {
-                        ForEach(contenu.videos.dropFirst().prefix(12)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v) }.buttonStyle(.plain)
+                    if !contenu.flashs.isEmpty {
+                        RangeeTandem(titre: "Flash Info", action: { onglet = .flash }) {
+                            ForEach(Array(contenu.flashs.prefix(9).enumerated()), id: \.element.id) { i, f in
+                                Button { flashOuvert = FlashOuvert(index: i) } label: {
+                                    CarteFlashNetflix(flash: f, nouveau: i == 0)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
-                }
 
-                // 5. Les emissions, puis le reste.
-                ForEach(contenu.emissions.prefix(4)) { e in
-                    Rangee(titre: e.titre) {
-                        ForEach(contenu.videos(de: e).prefix(10)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                    if !nouveautesSuivies.isEmpty {
+                        RangeeTandem(titre: "Vos émissions") {
+                            ForEach(nouveautesSuivies) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if top10.count >= 3 {
+                        RangeeTandem(titre: "Top 10 du moment") {
+                            ForEach(Array(top10.enumerated()), id: \.element.id) { i, v in
+                                NavigationLink(value: v) { CarteTop10(rang: i + 1, video: v) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if contenu.videos.isEmpty {
+                        EtatVide(texte: "Impossible de joindre tandemtv.net.")
+                    } else {
+                        RangeeTandem(titre: "Nouveautés", action: { onglet = .emissions }) {
+                            ForEach(contenu.videos.prefix(14)) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if !contenu.emissions.isEmpty {
+                        RangeeTandem(titre: "Nos émissions", action: { onglet = .emissions }) {
+                            ForEach(contenu.emissions.prefix(20)) { e in
+                                NavigationLink(value: e) { CarteEmissionCarree(emission: e) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    ForEach(contenu.emissions.prefix(3)) { e in
+                        RangeeTandem(titre: e.titre) {
+                            ForEach(contenu.videos(de: e).prefix(10)) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    SondageCarte()
+                        .padding(.horizontal)
+
+                    MotDuJourCarte()
+                        .padding(.horizontal)
+
+                    if !contenu.medias.isEmpty {
+                        RangeeTandem(titre: "Ils parlent de Tandem TV") {
+                            ForEach(contenu.medias.prefix(8)) { r in
+                                CarteMedia(reference: r)
+                            }
                         }
                     }
                 }
-                SondageCarte()
-                    .padding(.horizontal)
-
-                MotDuJourCarte()
-                    .padding(.horizontal)
-
-                if !contenu.medias.isEmpty {
-                    Rangee(titre: "Ils parlent de Tandem TV") {
-                        ForEach(contenu.medias.prefix(8)) { r in
-                            CarteMedia(reference: r)
-                        }
-                    }
-                }
+                .padding(.top, 26)
             }
             .padding(.bottom, 24)
         }
-        .background(Color("Nuit"))
+        .ignoresSafeArea(edges: .top)
+        .background(
+            LinearGradient(colors: [Color("Nuit"), Color(red: 0.08, green: 0.04, blue: 0.24), Color("Nuit")],
+                           startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+        )
         .refreshable { await contenu.charger() }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
+        .navigationDestination(for: Emission.self) { EmissionEcran(emission: $0) }
         .navigationDestination(for: EditionFlash.self) { FlashDetailEcran(flash: $0) }
         .fullScreenCover(item: $flashOuvert) { o in
             FlashVertical(editions: contenu.flashs, depart: o.index, fermer: { flashOuvert = nil })
