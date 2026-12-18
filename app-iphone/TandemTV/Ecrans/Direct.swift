@@ -13,13 +13,18 @@ struct DirectEcran: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Direct", selection: mode) {
-                Label("TV", systemImage: "tv").tag(Mode.tv)
-                Label("Radio", systemImage: "dot.radiowaves.left.and.right").tag(Mode.radio)
+            // Deux gros boutons « en direct » bien visibles (demande de Michael,
+            // 18/12) : l'actif en rouge direct, l'autre en gris.
+            HStack(spacing: 10) {
+                BoutonDirect(titre: "TV en direct", icone: "tv", actif: mode.wrappedValue == .tv) {
+                    mode.wrappedValue = .tv
+                }
+                BoutonDirect(titre: "Radio en direct", icone: "dot.radiowaves.left.and.right", actif: mode.wrappedValue == .radio) {
+                    mode.wrappedValue = .radio
+                }
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
 
             switch mode.wrappedValue {
             case .tv: TVDirectEcran()
@@ -29,6 +34,45 @@ struct DirectEcran: View {
         .background(Color("Nuit"))
         .navigationTitle("Direct")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct BoutonDirect: View {
+    let titre: String
+    let icone: String
+    let actif: Bool
+    let action: () -> Void
+    @State private var pulse = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                ZStack {
+                    if actif {
+                        Circle().fill(.white.opacity(0.5)).frame(width: 14, height: 14)
+                            .scaleEffect(pulse ? 1.6 : 0.8).opacity(pulse ? 0 : 1)
+                    }
+                    Circle().fill(actif ? .white : Color("Rouge")).frame(width: 8, height: 8)
+                }
+                .frame(width: 16)
+                Image(systemName: icone).font(.subheadline.weight(.semibold))
+                Text(titre).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .foregroundStyle(actif ? .white : .white.opacity(0.65))
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(actif ? AnyShapeStyle(Color("Rouge").gradient) : AnyShapeStyle(Color.white.opacity(0.08)))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(actif ? 0 : 0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.2), value: actif)
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
+        }
+        .accessibilityAddTraits(actif ? .isSelected : [])
     }
 }
 
