@@ -83,8 +83,9 @@ struct SondageCarte: View {
     }
 
     private func charger() async {
-        guard let s = await Self.duSite() ?? Self.duDepot(),
-              !s.adresse.isEmpty, s.choix.count >= 2 else { return }
+        var trouve = await Self.duSite()
+        if trouve == nil { trouve = await Self.duDepot() }
+        guard let s = trouve, !s.adresse.isEmpty, s.choix.count >= 2 else { return }
         sondage = s
         if monVote(s.id) != nil { resultats = await lireResultats(s) }
     }
