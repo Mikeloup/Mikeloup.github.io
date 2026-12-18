@@ -505,7 +505,8 @@
     "radioPochettes": {
       "Un jour une histoire": "/assets/radio/un-jour-une-histoire.jpg",
       "Breslev Boost": "/assets/radio/breslev-boost.jpg",
-      "Le rendez-vous de Solal Fakiel": "/assets/radio/solal-fakiel.jpg"
+      "Le rendez-vous de Solal Fakiel": "/assets/radio/solal-fakiel.jpg",
+      "Flash Info": "/assets/radio/flash-info.jpg"
     },
     "_comment_sondage": "Adresse du Worker Cloudflare qui compte les votes du sondage de l'app (code : app-iphone/sondage-worker/worker.js). Vide = sondage masqué.",
     "sondageAdresse": "https://tandem-sondage.mikeloup1976.workers.dev/"
