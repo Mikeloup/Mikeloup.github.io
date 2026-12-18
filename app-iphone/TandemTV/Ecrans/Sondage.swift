@@ -83,12 +83,38 @@ struct SondageCarte: View {
     }
 
     private func charger() async {
-        guard let url = Site.url("app/sondage.json"),
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let s = try? JSONDecoder().decode(Sondage.self, from: data),
+        guard let s = await Self.duSite() ?? Self.duDepot(),
               !s.adresse.isEmpty, s.choix.count >= 2 else { return }
         sondage = s
         if monVote(s.id) != nil { resultats = await lireResultats(s) }
+    }
+
+    private static func duSite() async -> Sondage? {
+        guard let url = Site.url("app/sondage.json"),
+              let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        return try? JSONDecoder().decode(Sondage.self, from: data)
+    }
+
+    /// Secours tant que le site n'a pas /app/sondage.json (avant la fusion) :
+    /// la question brute du depot, et l'adresse connue du compteur.
+    private static let compteur = "https://tandem-sondage.mikeloup1976.workers.dev/"
+    private struct Brut: Decodable { let id: String; let question: String; let choix: [String]; let fin: String? }
+
+    private static func duDepot() async -> Sondage? {
+        let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/"
+        for branche in ["main", "claude/project-thread-f2hc8y"] {
+            guard let url = URL(string: base + branche + "/data/sondage.json"),
+                  let (data, rep) = try? await URLSession.shared.data(from: url),
+                  (rep as? HTTPURLResponse)?.statusCode == 200,
+                  let b = try? JSONDecoder().decode(Brut.self, from: data) else { continue }
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.timeZone = TimeZone(identifier: "Asia/Jerusalem")
+            f.dateFormat = "yyyy-MM-dd"
+            if let fin = b.fin, !fin.isEmpty, fin < f.string(from: Date()) { return nil }
+            return Sondage(id: b.id, question: b.question, choix: b.choix, adresse: compteur)
+        }
+        return nil
     }
 
     private func lireResultats(_ s: Sondage) async -> Resultats? {
