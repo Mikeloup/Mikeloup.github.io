@@ -220,9 +220,12 @@ final class Contenu: ObservableObject {
             sujet = sujet.replacingOccurrences(of: morceau, with: " ")
         }
         let mots = Set(Self.mots(sujet))
-        guard mots.count >= 2 else { return nil }
+        guard !mots.isEmpty else { return nil }
+        // Un seul mot (« Acco », « Maresha » dans Tour d'Israel) : on ne
+        // cherche alors que dans les episodes de la meme emission.
+        let seul = mots.count == 1
         var meilleur: (Video, Double)?
-        for v in videos {
+        for v in videos where !seul || v.emissionSlug == emissionSlug {
             let titre = Set(Self.mots(Self.simplifier(v.titre)))
             let commun = Double(mots.intersection(titre).count) / Double(mots.count)
             let bonus = v.emissionSlug == emissionSlug ? 0.1 : 0
@@ -242,6 +245,8 @@ final class Contenu: ObservableObject {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
             .replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "—", with: "-")
+            // « Le fabuleux destin de… » (radio) = « Le fabuleux destin de ... » (site).
+            .replacingOccurrences(of: "…", with: "...")
             .trimmingCharacters(in: .whitespaces)
     }
 }
