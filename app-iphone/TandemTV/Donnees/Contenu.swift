@@ -229,7 +229,10 @@ final class Contenu: ObservableObject {
             let titre = Set(Self.mots(Self.simplifier(v.titre)))
             let commun = Double(mots.intersection(titre).count) / Double(mots.count)
             let bonus = v.emissionSlug == emissionSlug ? 0.1 : 0
-            let score = commun + bonus
+            // A egalite, le titre le plus proche (le moins de mots en trop) :
+            // « Les croisades » ne doit pas prendre « Jerusalem au temps des croisades ».
+            let enTrop = Double(max(0, titre.count - mots.count)) * 0.001
+            let score = commun + bonus - enTrop
             if score > (meilleur?.1 ?? 0) { meilleur = (v, score) }
         }
         guard let (v, score) = meilleur, score >= 0.6 else { return nil }
