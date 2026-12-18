@@ -22,6 +22,8 @@ final class LecteurAudio: ObservableObject {
     /// Visuel de l'emission en cours (direct) ; nil = logo de la radio.
     @Published private(set) var visuelEmission: UIImage?
     private var adresseVisuel: URL?
+    /// Vignette 16:9 de l'episode qui passe a l'antenne (tuile de l'accueil).
+    @Published private(set) var vignetteEpisode: URL?
     @Published private(set) var erreur: String?
 
     private let player = AVPlayer()
@@ -36,6 +38,12 @@ final class LecteurAudio: ObservableObject {
             Task { @MainActor in self?.majEtat() }
         })
         configurerTelecommande()
+        // L'antenne est suivie en permanence : l'accueil montre ce qui passe
+        // a la radio meme quand on ne l'ecoute pas.
+        Task { @MainActor [weak self] in
+            await Contenu.shared.chargerSiBesoin()
+            self?.suivreLeTitre()
+        }
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -70,7 +78,7 @@ final class LecteurAudio: ObservableObject {
             return
         }
         demarrer(url: url, source: .direct)
-        suivreLeTitre()
+        if suiviTitre == nil { suivreLeTitre() }
     }
 
     func ecouter(_ flash: EditionFlash) {
@@ -78,8 +86,6 @@ final class LecteurAudio: ObservableObject {
             erreur = "Ce Flash n'a pas encore de son."
             return
         }
-        suiviTitre?.cancel()
-        titreEnCours = ""
         demarrer(url: url, source: .flash(flash))
     }
 
@@ -105,7 +111,6 @@ final class LecteurAudio: ObservableObject {
     func arreter() {
         player.pause()
         player.replaceCurrentItem(with: nil)
-        suiviTitre?.cancel()
         source = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -221,12 +226,13 @@ final class LecteurAudio: ObservableObject {
                     let artiste = (song["artist"] as? String ?? "").trimmingCharacters(in: .whitespaces)
                     let texte = [artiste, titre].filter { !$0.isEmpty }.joined(separator: " — ")
                     await MainActor.run {
-                        guard let self, self.source == .direct else { return }
+                        guard let self else { return }
                         if self.titreEnCours != texte {
                             self.titreEnCours = texte
                             self.majInfos()
-                            self.chercherVisuel(pour: texte)
                         }
+                        // A chaque releve : le catalogue a pu arriver entre-temps.
+                        self.chercherVisuel(pour: texte)
                     }
                 }
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -240,6 +246,7 @@ final class LecteurAudio: ObservableObject {
         let url = trouve?.url
         guard url != adresseVisuel else { return }
         adresseVisuel = url
+        vignetteEpisode = trouve.flatMap { $0.carre ? nil : $0.url }
         guard let trouve else {
             visuelEmission = nil
             majInfos()

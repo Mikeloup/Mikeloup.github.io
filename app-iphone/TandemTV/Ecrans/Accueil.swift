@@ -11,19 +11,40 @@ struct AccueilEcran: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
-                // 1. La television en direct : c'est d'abord une chaine.
-                TeleALaUne(onglet: $onglet)
+                // Accueil = sommaire (Michael, 18/12) : bienvenue, puis la TV et
+                // la radio en tuiles, puis les videos, puis le Flash.
+                Bienvenue()
 
-                // 2. La radio.
-                CarteRadio()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("EN DIRECT MAINTENANT")
+                        .font(.footnote.weight(.bold)).tracking(0.6).foregroundStyle(.secondary)
+                    HStack(alignment: .top, spacing: 12) {
+                        TuileTV(onglet: $onglet)
+                        TuileRadio()
+                    }
+                }
+                .padding(.horizontal)
+
+                // 3. Les videos (la VOD) : la derniere en grand.
+                if let une = contenu.videos.first {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("À la une").font(.title2.bold())
+                            Spacer()
+                            Button("Toutes les vidéos") { onglet = .emissions }
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        NavigationLink(value: une) { GrandeCarteVideo(video: une) }.buttonStyle(.plain)
+                    }
                     .padding(.horizontal)
+                }
 
                 // 3. Les videos (la VOD).
                 if contenu.videos.isEmpty {
                     EtatVide(texte: "Impossible de joindre tandemtv.net.")
                 } else {
                     Rangee(titre: "Nouveautés", action: { onglet = .emissions }) {
-                        ForEach(contenu.videos.prefix(12)) { v in
+                        ForEach(contenu.videos.dropFirst().prefix(12)) { v in
                             NavigationLink(value: v) { CarteVideo(video: v) }.buttonStyle(.plain)
                         }
                     }
@@ -65,7 +86,197 @@ struct AccueilEcran: View {
     }
 }
 
-// MARK: - La TV en direct, en tete de l'accueil
+// MARK: - Bienvenue et tuiles du direct
+
+struct Bienvenue: View {
+    @State private var maintenant = Date()
+
+    private var salut: String {
+        let h = Calendar.current.component(.hour, from: maintenant)
+        return (5..<18).contains(h) ? "Bonjour" : "Bonsoir"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
+                Spacer()
+                Text(Formats.jourLong.string(from: maintenant).capitalized)
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(salut), bienvenue sur Tandem TV")
+                    .font(.title2.weight(.heavy)).foregroundStyle(.white)
+                Text("L'actualité d'Israël et du monde juif, en direct et en vidéo.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+    }
+}
+
+/// Le cadre commun des deux tuiles : image 16:9 en haut, textes dessous.
+private struct CadreTuile<Image_: View>: View {
+    let couleurs: [Color]
+    let etiquette: String
+    let titre: String
+    let sousTitre: String
+    let enLecture: Bool
+    let lire: () -> Void
+    @ViewBuilder let image: () -> Image_
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            image()
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 5) {
+                Circle().fill(.white).frame(width: 7, height: 7)
+                Text(etiquette).font(.caption2.weight(.heavy)).tracking(0.4)
+            }
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(titre).font(.headline).lineLimit(1)
+                    Text(sousTitre).font(.caption).opacity(0.85).lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Button(action: lire) {
+                    Image(systemName: enLecture ? "pause.fill" : "play.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(couleurs[0])
+                        .frame(width: 34, height: 34)
+                        .background(.white, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(8)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: couleurs, startPoint: .top, endPoint: .bottom),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+    }
+}
+
+/// La TV joue sans le son dans la tuile ; l'icone de volume met le son.
+struct TuileTV: View {
+    @Binding var onglet: Onglet
+    @EnvironmentObject private var contenu: Contenu
+    @EnvironmentObject private var lecteur: LecteurAudio
+    @State private var player: AVPlayer?
+    @State private var sonActif = false
+    @State private var horloge = Date()
+
+    var body: some View {
+        let p = contenu.antenne(horloge).enCours
+        CadreTuile(
+            couleurs: [Color(red: 0.62, green: 0.07, blue: 0.17), Color(red: 0.18, green: 0.03, blue: 0.09)],
+            etiquette: "TV EN DIRECT",
+            titre: p?.emission ?? contenu.config.tv.nom,
+            sousTitre: (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "La chaîne en continu",
+            enLecture: false,
+            lire: ouvrirLeDirect
+        ) {
+            ZStack {
+                Color.black
+                if let player {
+                    CoucheVideo(player: player, remplir: true)
+                } else {
+                    Image("LogoLancement").resizable().scaledToFit().padding(20).opacity(0.5)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(perform: ouvrirLeDirect)
+            .overlay(alignment: .bottomTrailing) {
+                Button {
+                    sonActif.toggle()
+                    player?.isMuted = !sonActif
+                    // Le son de la TV coupe la radio, et inversement.
+                    if sonActif, lecteur.enLecture { lecteur.pause() }
+                } label: {
+                    Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(.black.opacity(0.55), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(6)
+            }
+        }
+        .task(id: contenu.config.fluxTV?.absoluteString) {
+            guard let url = contenu.config.fluxTV else { return }
+            let pl = AVPlayer(url: url)
+            pl.isMuted = true
+            pl.preventsDisplaySleepDuringVideoPlayback = false
+            player = pl
+            pl.play()
+        }
+        .onAppear { player?.play() }
+        .onDisappear { player?.pause(); coupe() }
+        .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+    }
+
+    private func coupe() {
+        sonActif = false
+        player?.isMuted = true
+    }
+
+    private func ouvrirLeDirect() {
+        coupe()
+        UserDefaults.standard.set("tv", forKey: "direct")
+        onglet = .radio
+    }
+}
+
+/// La radio : la vignette de l'episode qui passe, et lecture sur place.
+struct TuileRadio: View {
+    @EnvironmentObject private var lecteur: LecteurAudio
+    @EnvironmentObject private var contenu: Contenu
+    private var actif: Bool { lecteur.source == .direct }
+
+    var body: some View {
+        let morceaux = lecteur.titreEnCours.components(separatedBy: " — ")
+        let titre = morceaux.count > 1 ? morceaux[0] : contenu.config.radio.nom
+        let sous = morceaux.count > 1 ? morceaux.dropFirst().joined(separator: " — ")
+            : (lecteur.titreEnCours.isEmpty ? "L'info et les émissions, 24 h sur 24" : lecteur.titreEnCours)
+        CadreTuile(
+            couleurs: [Color(red: 0.17, green: 0.15, blue: 0.62), Color(red: 0.06, green: 0.04, blue: 0.22)],
+            etiquette: "RADIO EN DIRECT",
+            titre: titre,
+            sousTitre: sous,
+            enLecture: actif && lecteur.enLecture,
+            lire: { if actif { lecteur.basculer() } else { lecteur.ecouterDirect() } }
+        ) {
+            ZStack {
+                Color(red: 0.06, green: 0.04, blue: 0.22)
+                if let url = lecteur.vignetteEpisode {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            Image("RadioPochette").resizable().scaledToFit().padding(8)
+                        }
+                    }
+                } else {
+                    Image("RadioPochette").resizable().scaledToFit().padding(8)
+                }
+            }
+            .clipped()
+            .contentShape(Rectangle())
+            .onTapGesture { if actif { lecteur.basculer() } else { lecteur.ecouterDirect() } }
+        }
+    }
+}
+
+// MARK: - La TV en direct, en tete de l'accueil (ancienne version)
 
 /// L'image du direct joue sans le son, comme une vitrine allumee. Un geste
 /// et on passe a l'onglet Direct, avec le son.

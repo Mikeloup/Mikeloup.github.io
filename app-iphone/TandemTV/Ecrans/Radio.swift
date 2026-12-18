@@ -30,10 +30,12 @@ struct RadioEcran: View {
                     Text("EN DIRECT").font(.caption.bold()).foregroundStyle(Color("Rouge"))
                 }
                 Text(contenu.config.radio.nom).font(.title.bold())
-                Text(directActif && !lecteur.titreEnCours.isEmpty ? lecteur.titreEnCours : "L'actualité d'Israël et du monde juif")
+                Text(!lecteur.titreEnCours.isEmpty ? lecteur.titreEnCours : "L'actualité d'Israël et du monde juif")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).lineLimit(2)
                     .padding(.horizontal)
+                ASuivre()
+                    .padding(.top, 8)
             }
 
             Button {
@@ -86,4 +88,32 @@ struct RoutePicker: UIViewRepresentable {
         return v
     }
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+
+
+/// « À suivre » sous le direct radio. Le Flash Info part a chaque heure
+/// pile (programmateur du Mac mini) : c'est le prochain rendez-vous sur.
+private struct ASuivre: View {
+    @State private var maintenant = Date()
+
+    private var prochainFlash: Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Jerusalem") ?? .current
+        let debut = cal.dateInterval(of: .hour, for: maintenant)?.start ?? maintenant
+        return cal.date(byAdding: .hour, value: 1, to: debut) ?? maintenant
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("À SUIVRE").font(.caption2.weight(.heavy)).tracking(0.6)
+                .foregroundStyle(Color("Rouge"))
+            Text(Formats.heure.string(from: prochainFlash))
+                .font(.subheadline.monospacedDigit().bold())
+            Label("Flash Info", systemImage: "bolt.fill").font(.subheadline.weight(.semibold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(.white.opacity(0.08), in: Capsule())
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+    }
 }

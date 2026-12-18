@@ -275,6 +275,14 @@ struct ConfigApp: Decodable {
 }
 
 enum Formats {
+    /// « 10:00 », a l'heure d'Israel.
+    static let heure: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.timeZone = TimeZone(identifier: "Asia/Jerusalem")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
     static let jour: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
