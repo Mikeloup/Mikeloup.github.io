@@ -169,7 +169,7 @@ struct Bienvenue: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(salut), bienvenue sur Tandem TV")
                     .font(.title2.weight(.heavy)).foregroundStyle(.white)
-                Text("Interviews, débats et analyses, à la télé, à la radio et en vidéo.")
+                Text("Israël et le monde juif : interviews, infos et analyses, à la télé, à la radio et en vidéo.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if let c = chabbat {
                     // Discret, et la ville se change d'un geste.
