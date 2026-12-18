@@ -58,6 +58,10 @@ struct SondageCarte: View {
                 }
                 .padding(14)
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+            } else {
+                // Une vue vide (EmptyView) ne declenche jamais .task : sans
+                // ce cadre invisible, la question n'etait jamais chargee.
+                Color.clear.frame(height: 1)
             }
         }
         .task { await charger() }
