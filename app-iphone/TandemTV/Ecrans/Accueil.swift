@@ -108,6 +108,9 @@ struct AccueilEcran: View {
                         }
                     }
                 }
+                MotDuJourCarte()
+                    .padding(.horizontal)
+
                 if !contenu.medias.isEmpty {
                     Rangee(titre: "Ils parlent de Tandem TV") {
                         ForEach(contenu.medias.prefix(8)) { r in
@@ -229,6 +232,27 @@ struct InvitationNotifications: View {
             .padding(12)
             .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
         }
+    }
+}
+
+/// Le mot hebreu du jour : une petite carte, rien de plus.
+struct MotDuJourCarte: View {
+    var body: some View {
+        let m = MotHebreu.du()
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("LE MOT DU JOUR").font(.caption2.weight(.heavy)).tracking(0.6).foregroundStyle(.secondary)
+                Text(m.lecture).font(.headline).foregroundStyle(.white)
+                Text(m.sens).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Text(m.hebreu)
+                .font(.system(size: 30, weight: .bold))
+                .foregroundStyle(.white)
+                .environment(\.layoutDirection, .rightToLeft)
+        }
+        .padding(14)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
