@@ -160,10 +160,41 @@ final class Contenu: ObservableObject {
                 return n.components(separatedBy: " - ").contains { m in m.count >= 6 && t.contains(m) }
             }
             .sorted { $0.titre.count > $1.titre.count }
-        guard let e = candidates.first, let u = Site.url(e.image) else { return nil }
+        guard let e = candidates.first else { return nil }
         // Nom court : « Les Passions d'un Hebreu - Rony Akrich » -> premiere partie.
         let nom = e.titre.components(separatedBy: " - ").first ?? e.titre
+        // La vignette de l'EPISODE diffuse, pas celle du dernier episode de
+        // l'emission (bug signale par Michael le 18/12 : Michel Sultan affiche
+        // pendant « L'ecoute de l'ame »). Sans episode reconnu : logo radio.
+        guard let v = episode(annonce: t, emissionSlug: e.slug, emissionTitre: e.titre),
+              let u = v.vignette else { return nil }
         return (u, nom, false)
+    }
+
+    /// L'episode dont le titre ressemble le plus a l'annonce de l'antenne.
+    private func episode(annonce t: String, emissionSlug: String, emissionTitre: String) -> Video? {
+        // On retire le nom de l'emission pour ne garder que le sujet.
+        var sujet = t
+        for morceau in [Self.simplifier(emissionTitre)] + Self.simplifier(emissionTitre).components(separatedBy: " - ") {
+            sujet = sujet.replacingOccurrences(of: morceau, with: " ")
+        }
+        let mots = Set(Self.mots(sujet))
+        guard mots.count >= 2 else { return nil }
+        var meilleur: (Video, Double)?
+        for v in videos {
+            let titre = Set(Self.mots(Self.simplifier(v.titre)))
+            let commun = Double(mots.intersection(titre).count) / Double(mots.count)
+            let bonus = v.emissionSlug == emissionSlug ? 0.1 : 0
+            let score = commun + bonus
+            if score > (meilleur?.1 ?? 0) { meilleur = (v, score) }
+        }
+        guard let (v, score) = meilleur, score >= 0.6 else { return nil }
+        return v
+    }
+
+    private static func mots(_ s: String) -> [String] {
+        s.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { $0.count >= 4 }
     }
 
     private static func simplifier(_ s: String) -> String {
