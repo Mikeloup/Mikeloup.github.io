@@ -505,7 +505,7 @@ struct CarteTop10: View {
                         }
                         .foregroundStyle(.white)
                         .frame(width: 26, height: 30)
-                        .background(Color("Rouge"), in: UnevenRoundedRectangle(topTrailingRadius: 8, bottomLeadingRadius: 4))
+                        .background(Color("Rouge"), in: UnevenRoundedRectangle(bottomLeadingRadius: 4, topTrailingRadius: 8))
                     }
             }
             Text(video.titre).font(.caption.weight(.semibold)).foregroundStyle(.white)
