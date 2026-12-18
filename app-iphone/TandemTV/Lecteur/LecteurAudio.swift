@@ -26,6 +26,15 @@ final class LecteurAudio: ObservableObject {
     private var adresseVisuel: URL?
     /// Vignette 16:9 de l'episode qui passe a l'antenne (tuile de l'accueil).
     @Published private(set) var vignetteEpisode: URL?
+    /// Visuel de ce qui passe a la TV (CarPlay, ecran verrouille) : vignette
+    /// de l'emission d'apres la grille, sinon la pochette « TV en direct ».
+    @Published private(set) var visuelTV: UIImage?
+    private var programmeVisuelTV: String?
+    /// Pochette « Flash Info » faite main (validee par Michael le 18/12).
+    @Published private(set) var visuelFlash: UIImage?
+    private var adresseVisuelFlash: URL?
+    /// Pochettes de secours, dessinees une fois.
+    static let pochetteTV: UIImage = LecteurAudio.dessinerPochetteTV()
     @Published private(set) var erreur: String?
 
     private let player = AVPlayer()
@@ -194,7 +203,12 @@ final class LecteurAudio: ObservableObject {
             if d.isFinite { info[MPMediaItemPropertyPlaybackDuration] = d }
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.currentTime().seconds
         }
-        let image = (source == .direct ? visuelEmission : nil) ?? pochette
+        let image: UIImage?
+        switch source {
+        case .tvSon: image = visuelTV ?? Self.pochetteTV
+        case .flash: image = visuelFlash ?? pochette
+        default: image = visuelEmission ?? pochette
+        }
         if let image {
             info[MPMediaItemPropertyArtwork] = Self.illustration(image)
         }
@@ -253,10 +267,87 @@ final class LecteurAudio: ObservableObject {
                         }
                         // A chaque releve : le catalogue a pu arriver entre-temps.
                         self.chercherVisuel(pour: texte)
+                        self.chercherVisuelTV()
+                        self.chercherVisuelFlash()
                     }
                 }
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
+        }
+    }
+
+    /// Le visuel de l'emission TV en cours (grille), ou la pochette TV.
+    func chercherVisuelTV() {
+        let programme = programmeTV
+        guard programme != programmeVisuelTV else { return }
+        programmeVisuelTV = programme
+        guard let trouve = Contenu.shared.visuelRadio(pour: programme) else {
+            visuelTV = Self.pochetteTV
+            if source == .tvSon { majInfos() }
+            return
+        }
+        Task { [weak self] in
+            var image: UIImage?
+            if let (data, _) = try? await URLSession.shared.data(from: trouve.url),
+               let brute = UIImage(data: data) {
+                image = trouve.carre ? brute : Self.pochette(brute, nom: trouve.nom, sous: "sur Tandem TV")
+            }
+            await MainActor.run {
+                guard let self, self.programmeVisuelTV == programme else { return }
+                self.visuelTV = image ?? Self.pochetteTV
+                if self.source == .tvSon { self.majInfos() }
+            }
+        }
+    }
+
+    /// La pochette « Flash Info » de la config, chargee une fois.
+    func chercherVisuelFlash() {
+        let adresse = Contenu.shared.config.radio.pochettes.first { Contenu.simplifier($0.key) == Contenu.simplifier("Flash Info") }?.value
+        guard let adresse, let url = Site.url(adresse), url != adresseVisuelFlash else { return }
+        adresseVisuelFlash = url
+        Task { [weak self] in
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                  let image = UIImage(data: data) else {
+                await MainActor.run { self?.adresseVisuelFlash = nil }
+                return
+            }
+            await MainActor.run {
+                guard let self else { return }
+                self.visuelFlash = image
+                if case .flash = self.source { self.majInfos() }
+            }
+        }
+    }
+
+    /// Pochette carree « Tandem TV en direct » : logo sur bleu nuit, pastille rouge.
+    nonisolated private static func dessinerPochetteTV() -> UIImage {
+        let c: CGFloat = 1000
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { r in
+            let g = r.cgContext
+            let haut = UIColor(red: 0.09, green: 0.0, blue: 0.35, alpha: 1).cgColor   // Marine
+            let bas = UIColor(red: 0.04, green: 0.03, blue: 0.12, alpha: 1).cgColor   // Nuit
+            if let degrade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [haut, bas] as CFArray, locations: [0, 1]) {
+                g.drawLinearGradient(degrade, start: .zero, end: CGPoint(x: 0, y: c), options: [])
+            }
+            if let logo = UIImage(named: "LogoLancement") {
+                let largeur: CGFloat = 640
+                let hauteur = min(380, largeur * logo.size.height / max(logo.size.width, 1))
+                let l = hauteur * logo.size.width / max(logo.size.height, 1)
+                logo.draw(in: CGRect(x: (c - l) / 2, y: 250, width: l, height: hauteur))
+            }
+            let centre = NSMutableParagraphStyle(); centre.alignment = .center
+            let pastille = CGRect(x: (c - 420) / 2, y: 700, width: 420, height: 100)
+            UIColor(red: 0.878, green: 0.118, blue: 0.216, alpha: 1).setFill()   // Rouge #E01E37
+            UIBezierPath(roundedRect: pastille, cornerRadius: 50).fill()
+            NSAttributedString(string: "●  EN DIRECT", attributes: [
+                .font: UIFont.systemFont(ofSize: 54, weight: .heavy),
+                .foregroundColor: UIColor.white, .paragraphStyle: centre,
+            ]).draw(with: pastille.insetBy(dx: 0, dy: 18), options: .usesLineFragmentOrigin, context: nil)
+            NSAttributedString(string: "TANDEM TV", attributes: [
+                .font: UIFont.systemFont(ofSize: 40, weight: .bold), .kern: 8,
+                .foregroundColor: UIColor(red: 0.41, green: 0.63, blue: 0.97, alpha: 1), .paragraphStyle: centre,
+            ]).draw(with: CGRect(x: 0, y: 850, width: c, height: 60), options: .usesLineFragmentOrigin, context: nil)
         }
     }
 
@@ -290,7 +381,7 @@ final class LecteurAudio: ObservableObject {
 
     /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image
     /// entiere sur un fond flou tire d'elle-meme, le nom de l'emission dessous.
-    nonisolated private static func pochette(_ image: UIImage, nom: String) -> UIImage {
+    nonisolated private static func pochette(_ image: UIImage, nom: String, sous texteSous: String = "sur Tandem Radio") -> UIImage {
         let c: CGFloat = 1000
         let w = image.size.width, h = image.size.height
         guard w > 0, h > 0 else { return image }
@@ -335,7 +426,7 @@ final class LecteurAudio: ObservableObject {
                 .font: UIFont.systemFont(ofSize: 72, weight: .heavy),
                 .foregroundColor: UIColor.white, .paragraphStyle: centre,
             ])
-            let sous = NSAttributedString(string: "sur Tandem Radio", attributes: [
+            let sous = NSAttributedString(string: texteSous, attributes: [
                 .font: UIFont.systemFont(ofSize: 40, weight: .medium),
                 .foregroundColor: UIColor(red: 0.82, green: 0.84, blue: 1, alpha: 1), .paragraphStyle: centre,
             ])

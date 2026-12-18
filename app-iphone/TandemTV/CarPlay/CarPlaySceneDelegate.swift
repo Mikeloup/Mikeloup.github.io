@@ -35,12 +35,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // Le contenu arrive ou change : on redessine la liste.
         Contenu.shared.$flashs
             .combineLatest(LecteurAudio.shared.$source, LecteurAudio.shared.$enLecture)
-            .combineLatest(LecteurAudio.shared.$visuelEmission)
+            .combineLatest(LecteurAudio.shared.$visuelEmission, LecteurAudio.shared.$titreEnCours)
+            .combineLatest(LecteurAudio.shared.$visuelTV, LecteurAudio.shared.$visuelFlash)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.rafraichir() }
             .store(in: &abonnements)
 
-        Task { await Contenu.shared.chargerSiBesoin() }
+        Task {
+            await Contenu.shared.chargerSiBesoin()
+            LecteurAudio.shared.chercherVisuelTV()
+            LecteurAudio.shared.chercherVisuelFlash()
+        }
     }
 
     private func deconnecter() {
@@ -59,8 +64,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         let direct = CPListItem(
             text: Contenu.shared.config.radio.nom,
-            detailText: lecteur.source == .direct && !lecteur.titreEnCours.isEmpty ? lecteur.titreEnCours : "En direct",
-            image: (lecteur.source == .direct ? lecteur.visuelEmission : nil) ?? pochette
+            // Comme sur l'iPhone : ce qui passe a l'antenne, meme sans l'ecouter.
+            detailText: lecteur.titreEnCours.isEmpty ? "En direct" : lecteur.titreEnCours,
+            image: lecteur.visuelEmission ?? pochette
         )
         direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
         direct.handler = { [weak self] _, fini in
@@ -76,7 +82,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             let item = CPListItem(
                 text: "Tandem TV en direct",
                 detailText: programme.isEmpty ? "Le son de la chaîne" : programme,
-                image: UIImage(systemName: "tv.fill")
+                image: lecteur.visuelTV ?? LecteurAudio.pochetteTV
             )
             item.isPlaying = lecteur.source == .tvSon && lecteur.enLecture
             item.handler = { [weak self] _, fini in
@@ -91,7 +97,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             let item = CPListItem(
                 text: f.intitule,
                 detailText: f.titres.prefix(2).joined(separator: " · "),
-                image: UIImage(systemName: icone(f.moment))
+                image: lecteur.visuelFlash ?? UIImage(systemName: icone(f.moment))
             )
             item.isPlaying = lecteur.source == .flash(f) && lecteur.enLecture
             item.handler = { [weak self] _, fini in

@@ -244,7 +244,7 @@ final class Contenu: ObservableObject {
             .filter { $0.count >= 4 }
     }
 
-    private static func simplifier(_ s: String) -> String {
+    static func simplifier(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
             .replacingOccurrences(of: "’", with: "'")
             .replacingOccurrences(of: "—", with: "-")
