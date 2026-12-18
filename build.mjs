@@ -2045,6 +2045,13 @@ async function main() {
       url: r.url,
       pays: r.pays || '',
       langue: r.langue || '',
+      // Pour la fiche dans l'app (Michael, 18/12 : une page de l'app, pas un
+      // lien) : le resume deja public sur /dans-les-medias/, les personnes,
+      // et la video Tandem citee.
+      resume: r.resume || '',
+      personnes: Array.isArray(r.personnes) ? r.personnes : [],
+      emission: r.emission || '',
+      video: ((r.url_youtube || '').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] || '',
     })),
   ));
 

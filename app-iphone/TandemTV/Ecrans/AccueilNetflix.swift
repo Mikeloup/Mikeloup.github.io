@@ -69,25 +69,27 @@ struct HeroDirect: View {
         let titre = p?.emission ?? contenu.config.tv.nom
         let sous = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
 
-        // La TV en 16:9 entiere, sans rien couper (Michael, 18/12) : l'en-tete
-        // au-dessus, le titre et les boutons dessous.
-        VStack(spacing: 0) {
-            entete
-                .padding(.bottom, 14)
-
-            ZStack {
-                Color.black
-                if let player {
-                    CoucheVideo(player: player, remplir: false)
-                } else {
-                    Image("LogoLancement").resizable().scaledToFit().frame(width: 160).opacity(0.4)
-                }
+        ZStack(alignment: .bottom) {
+            Color.black
+            if let player {
+                CoucheVideo(player: player, remplir: true)
+            } else {
+                Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
+                    .frame(maxHeight: .infinity)
             }
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: ouvrirLeDirect)
-            .overlay(alignment: .topLeading) {
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.6), location: 0),
+                    .init(color: .clear, location: 0.22),
+                    .init(color: .clear, location: 0.45),
+                    .init(color: Color("Nuit").opacity(0.85), location: 0.75),
+                    .init(color: Color("Nuit"), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+
+            VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Circle().fill(.white).frame(width: 8, height: 8).opacity(bat ? 0.3 : 1)
                     Text("EN DIRECT").font(.caption.weight(.heavy)).tracking(0.8)
@@ -95,32 +97,17 @@ struct HeroDirect: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 4)
                 .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 4))
-                .padding(10)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                Button(action: basculerSon) {
-                    Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(.black.opacity(0.5), in: Circle())
-                        .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(10)
-            }
 
-            VStack(spacing: 8) {
                 Text(titre)
-                    .font(Police.titre(30, relativeTo: .largeTitle))
+                    .font(Police.titre(34, relativeTo: .largeTitle))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
+                    .shadow(color: .black.opacity(0.5), radius: 8)
                 Text([sous, "TANDEM TV"].compactMap { $0 }.joined(separator: "  •  "))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
 
@@ -145,12 +132,30 @@ struct HeroDirect: View {
                 .foregroundStyle(.white)
                 .padding(.top, 6)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 14)
         }
-        .background(
-            LinearGradient(colors: [Color("Marine"), Color("Nuit")], startPoint: .top, endPoint: .bottom)
-        )
+        .frame(height: 560)
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: ouvrirLeDirect)
+        .overlay(alignment: .top) { entete }
+        .overlay(alignment: .trailing) {
+            Button(action: basculerSon) {
+                Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(.black.opacity(0.35), in: Circle())
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, 16)
+            .offset(y: 40)
+        }
         .task(id: contenu.config.fluxTV?.absoluteString) {
             guard let url = contenu.config.fluxTV else { return }
             let pl = AVPlayer(url: url)
@@ -405,16 +410,17 @@ struct CarteFlashNetflix: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "bolt.fill").font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(Color("Rouge"))
                 Text("FLASH INFO").font(.caption.weight(.heavy)).tracking(1)
+                    .foregroundStyle(.white)
                 Spacer(minLength: 0)
                 if nouveau {
                     Text("NOUVEAU").font(.system(size: 9, weight: .heavy))
                         .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 3))
-                        .foregroundStyle(Color("Rouge"))
+                        .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
+                        .foregroundStyle(.white)
                 }
             }
-            .foregroundStyle(.white)
             Text(edition).font(Police.titre(18)).foregroundStyle(.white)
             Text(detail).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
             Spacer(minLength: 2)
@@ -426,18 +432,55 @@ struct CarteFlashNetflix: View {
         .padding(12)
         .frame(width: 230, height: 160, alignment: .topLeading)
         .background(
-            LinearGradient(colors: [Color("Rouge"), Color(red: 0.42, green: 0.04, blue: 0.13)],
+            // Bleu Tandem, le rouge en simple touche (Michael : pas de fond rouge).
+            LinearGradient(colors: [Color.tandemBleu, Color("Marine")],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
+        .overlay(alignment: .leading) {
+            Rectangle().fill(Color("Rouge")).frame(width: 4)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10))
+        }
         .overlay(alignment: .bottomTrailing) {
             Image(systemName: "play.circle.fill").font(.system(size: 26))
                 .foregroundStyle(.white.opacity(0.9)).padding(10)
         }
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(nouveau ? Color.white.opacity(0.7) : .clear, lineWidth: 1.5)
+                .strokeBorder(nouveau ? Color.tandemCiel.opacity(0.8) : Color.white.opacity(0.08), lineWidth: nouveau ? 1.5 : 1)
         )
+    }
+}
+
+/// Le titre de la rangee Top 10 : le logo Tandem TV en grand, puis « TOP 10 »
+/// (Michael, 18/12 : le logo doit se voir, pas se cacher sous les chiffres).
+struct TitreTop10: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
+            Text("TOP 10").font(.system(size: 26, weight: .black)).tracking(1)
+                .foregroundStyle(.white)
+            Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
+        }
+        .padding(.horizontal)
+    }
+}
+
+/// Un chiffre « en creux » facon Netflix : contour bleu ciel, interieur nuit.
+private struct ChiffreCreux: View {
+    let texte: String
+    let taille: CGFloat
+
+    var body: some View {
+        let t = Text(texte).font(.system(size: taille, weight: .black))
+        ZStack {
+            ForEach(0..<8, id: \.self) { i in
+                let a = Double(i) * .pi / 4
+                t.foregroundStyle(Color.tandemCiel)
+                    .offset(x: cos(a) * 2.5, y: sin(a) * 2.5)
+            }
+            t.foregroundStyle(Color("Nuit"))
+        }
     }
 }
 
@@ -447,28 +490,28 @@ struct CarteTop10: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .bottom, spacing: -10) {
-                Text("\(rang)")
-                    .font(.system(size: rang >= 10 ? 70 : 92, weight: .black))
-                    .background(alignment: .center) {
-                        // Le logo Tandem en filigrane derriere le chiffre.
-                        Image("LogoLancement").resizable().scaledToFit()
-                            .frame(width: 70).opacity(0.28).offset(y: -6)
-                    }
-                    .foregroundStyle(
-                        LinearGradient(colors: [Color.tandemCiel, Color.tandemBleu], startPoint: .top, endPoint: .bottom)
-                    )
-                    .shadow(color: .black.opacity(0.6), radius: 2, x: 2)
-                    .frame(width: rang >= 10 ? 84 : 58, alignment: .trailing)
-                    .offset(y: 12)
+            HStack(alignment: .bottom, spacing: -12) {
+                ChiffreCreux(texte: "\(rang)", taille: rang >= 10 ? 72 : 96)
+                    .frame(width: rang >= 10 ? 88 : 60, alignment: .trailing)
+                    .offset(y: 14)
                 Vignette(url: video.vignette)
-                    .frame(width: 150)
+                    .frame(width: 160)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(alignment: .topTrailing) {
+                        // Le macaron « TOP 10 », comme chez Netflix, aux couleurs Tandem.
+                        VStack(spacing: -2) {
+                            Text("TOP").font(.system(size: 8, weight: .heavy))
+                            Text("10").font(.system(size: 13, weight: .black))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 30)
+                        .background(Color("Rouge"), in: UnevenRoundedRectangle(topTrailingRadius: 8, bottomLeadingRadius: 4))
+                    }
             }
             Text(video.titre).font(.caption.weight(.semibold)).foregroundStyle(.white)
                 .lineLimit(2).multilineTextAlignment(.leading)
-                .frame(width: 150, alignment: .leading)
-                .padding(.leading, rang >= 10 ? 74 : 48)
+                .frame(width: 160, alignment: .leading)
+                .padding(.leading, rang >= 10 ? 76 : 48)
         }
     }
 }

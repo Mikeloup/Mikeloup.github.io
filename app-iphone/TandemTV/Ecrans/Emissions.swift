@@ -24,32 +24,23 @@ struct EmissionsEcran: View {
     }
 }
 
+/// La vignette entiere, en 16:9, sans rien couper (Michael, 18/12), et le
+/// nom de l'emission dessous.
 struct CarteEmission: View {
     let emission: Emission
     @EnvironmentObject private var contenu: Contenu
 
     var body: some View {
-        Color.clear
-            .aspectRatio(3 / 4, contentMode: .fit)
-            .overlay {
-                Vignette(url: contenu.videos(de: emission).first?.vignette ?? emission.vignette)
-                    .scaledToFill()
-            }
-            .clipped()
-            .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(emission.titre).font(.headline).foregroundStyle(.white).lineLimit(3)
-                        .multilineTextAlignment(.leading)
-                    Text("\(emission.nombre) vidéo\(emission.nombre > 1 ? "s" : "")")
-                        .font(.caption.bold()).foregroundStyle(.white.opacity(0.7))
-                }
-                .padding(12)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08)))
+        VStack(alignment: .leading, spacing: 6) {
+            Vignette(url: contenu.videos(de: emission).first?.vignette ?? emission.vignette)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.08)))
+            Text(emission.titre).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Text("\(emission.nombre) vidéo\(emission.nombre > 1 ? "s" : "")")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 

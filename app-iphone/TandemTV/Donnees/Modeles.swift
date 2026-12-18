@@ -169,8 +169,12 @@ struct ReferenceMedia: Decodable, Identifiable, Hashable {
     let date: Date?
     let url: String
     let pays: String
+    let resume: String
+    let personnes: [String]
+    let emission: String
+    let video: String
 
-    enum CodingKeys: String, CodingKey { case id, media, titre, date, url, pays }
+    enum CodingKeys: String, CodingKey { case id, media, titre, date, url, pays, resume, personnes, emission, video }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -180,6 +184,17 @@ struct ReferenceMedia: Decodable, Identifiable, Hashable {
         date = Site.lireDate(c.texte(.date))
         url = c.texte(.url)
         pays = c.texte(.pays)
+        resume = c.texte(.resume)
+        personnes = c.textes(.personnes)
+        emission = c.texte(.emission)
+        video = c.texte(.video)
+    }
+
+    /// Le drapeau du pays (code ISO a deux lettres).
+    var drapeau: String {
+        guard pays.count == 2 else { return "" }
+        return pays.uppercased().unicodeScalars.compactMap { UnicodeScalar(127397 + $0.value) }
+            .map(String.init).joined()
     }
 
     var lien: URL? { URL(string: url) }

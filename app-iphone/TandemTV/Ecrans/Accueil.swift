@@ -86,9 +86,16 @@ struct AccueilEcran: View {
                     }
 
                     if top10.count >= 3 {
-                        RangeeTandem(titre: "Top 10 du moment") {
-                            ForEach(Array(top10.enumerated()), id: \.element.id) { i, v in
-                                NavigationLink(value: v) { CarteTop10(rang: i + 1, video: v) }.buttonStyle(.plain)
+                        VStack(alignment: .leading, spacing: 10) {
+                            TitreTop10()
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                LazyHStack(alignment: .top, spacing: 14) {
+                                    ForEach(Array(top10.enumerated()), id: \.element.id) { i, v in
+                                        NavigationLink(value: v) { CarteTop10(rang: i + 1, video: v) }.buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.horizontal)
+                                .padding(.top, 14)
                             }
                         }
                     }
@@ -589,13 +596,12 @@ struct LigneAntenne: View {
 
 struct CarteMedia: View {
     let reference: ReferenceMedia
-    @State private var ouvert = false
 
     var body: some View {
-        Button { ouvert = true } label: {
+        NavigationLink { MediaFicheEcran(reference: reference) } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Text(reference.media.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
-                    .lineLimit(1)
+                Text("\(reference.drapeau) \(reference.media.uppercased())").font(.caption.weight(.heavy))
+                    .foregroundStyle(Color("Rouge")).lineLimit(1)
                 Text(reference.titre).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                     .lineLimit(4).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -608,9 +614,6 @@ struct CarteMedia: View {
             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .sheet(isPresented: $ouvert) {
-            if let u = reference.lien { PageWeb(url: u).ignoresSafeArea() }
-        }
     }
 }
 

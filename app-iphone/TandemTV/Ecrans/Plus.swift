@@ -19,8 +19,8 @@ struct PlusEcran: View {
                     NavigationLink { EmissionsEcran() } label: {
                         Tuile(titre: "Émissions", detail: "\(contenu.emissions.count) rendez-vous", icone: "square.grid.2x2.fill", teinte: .purple)
                     }
-                    Button { page = LienWeb(url: Site.base.appendingPathComponent("grille/")) } label: {
-                        Tuile(titre: "Programmes", detail: "La grille TV", icone: "calendar", teinte: .blue)
+                    NavigationLink { ProgrammesEcran() } label: {
+                        Tuile(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
                     }
                     NavigationLink { MediasEcran() } label: {
                         Tuile(titre: "Dans les médias", detail: "\(contenu.medias.count) articles", icone: "newspaper.fill", teinte: .teal)
@@ -146,16 +146,13 @@ struct RechercheEcran: View {
 
 struct MediasEcran: View {
     @EnvironmentObject private var contenu: Contenu
-    @State private var page: LienWeb?
 
     var body: some View {
         List(contenu.medias) { r in
-            Button {
-                if let u = r.lien { page = LienWeb(url: u) }
-            } label: {
+            NavigationLink { MediaFicheEcran(reference: r) } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(r.media.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
+                        Text("\(r.drapeau) \(r.media.uppercased())").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
                         Spacer()
                         if let d = r.date { Text(Formats.court.string(from: d)).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -170,6 +167,64 @@ struct MediasEcran: View {
         .background(Color("Nuit"))
         .overlay { if contenu.medias.isEmpty { EtatVide(texte: "Rien à afficher pour le moment.") } }
         .navigationTitle("Dans les médias")
-        .sheet(item: $page) { PageWeb(url: $0.url).ignoresSafeArea() }
+    }
+}
+
+/// La fiche d'un article de presse qui cite Tandem TV, dans l'app (Michael,
+/// 18/12) : le resume, les personnes, la video Tandem citee. L'article lui-meme
+/// s'ouvre dans l'app, sur le site du journal.
+struct MediaFicheEcran: View {
+    let reference: ReferenceMedia
+    @EnvironmentObject private var contenu: Contenu
+    @State private var lire = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("\(reference.drapeau) \(reference.media.uppercased())")
+                        .font(.subheadline.weight(.heavy)).foregroundStyle(Color("Rouge"))
+                    Spacer()
+                    if let d = reference.date {
+                        Text(Formats.court.string(from: d)).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Text(reference.titre).font(Police.titre(26, relativeTo: .title)).foregroundStyle(.white)
+                if !reference.resume.isEmpty {
+                    Text(reference.resume).font(.body).foregroundStyle(.white.opacity(0.88))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !reference.personnes.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("AVEC").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(.secondary)
+                        Text(reference.personnes.joined(separator: " · ")).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                    }
+                }
+                if let v = contenu.video(reference.video) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("LA VIDÉO TANDEM TV CITÉE").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(.secondary)
+                        NavigationLink(value: v) { LigneVideo(video: v) }.buttonStyle(.plain)
+                    }
+                }
+                if reference.lien != nil {
+                    Button { lire = true } label: {
+                        Label("Lire l'article", systemImage: "newspaper")
+                            .font(.headline).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .background(Color.tandemBleu, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                }
+            }
+            .padding()
+        }
+        .background(Color("Nuit"))
+        .navigationTitle(reference.media)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $lire) {
+            if let u = reference.lien { PageWeb(url: u).ignoresSafeArea() }
+        }
     }
 }
