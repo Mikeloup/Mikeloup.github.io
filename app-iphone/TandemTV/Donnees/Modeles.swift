@@ -276,6 +276,7 @@ struct ConfigApp: Decodable {
         c.radio.pochettes = [
             "Un jour une histoire": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/un-jour-une-histoire.jpg",
             "Breslev Boost": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/breslev-boost.jpg",
+            "Le rendez-vous de Solal Fakiel": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/solal-fakiel.jpg",
         ]
         return c
     }()

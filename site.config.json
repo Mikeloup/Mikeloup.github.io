@@ -504,7 +504,8 @@
     "_comment_pochettes": "Visuel carré par émission pour la radio (écran verrouillé, CarPlay) : \"Nom de l'émission\": \"/assets/radio/fichier.jpg\". Sans visuel, l'app prend l'image de l'émission sur le site.",
     "radioPochettes": {
       "Un jour une histoire": "/assets/radio/un-jour-une-histoire.jpg",
-      "Breslev Boost": "/assets/radio/breslev-boost.jpg"
+      "Breslev Boost": "/assets/radio/breslev-boost.jpg",
+      "Le rendez-vous de Solal Fakiel": "/assets/radio/solal-fakiel.jpg"
     },
     "_comment_sondage": "Adresse du Worker Cloudflare qui compte les votes du sondage de l'app (code : app-iphone/sondage-worker/worker.js). Vide = sondage masqué.",
     "sondageAdresse": "https://tandem-sondage.mikeloup1976.workers.dev/"
