@@ -69,27 +69,25 @@ struct HeroDirect: View {
         let titre = p?.emission ?? contenu.config.tv.nom
         let sous = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
 
-        ZStack(alignment: .bottom) {
-            Color.black
-            if let player {
-                CoucheVideo(player: player, remplir: true)
-            } else {
-                Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
-                    .frame(maxHeight: .infinity)
-            }
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.6), location: 0),
-                    .init(color: .clear, location: 0.22),
-                    .init(color: .clear, location: 0.45),
-                    .init(color: Color("Nuit").opacity(0.85), location: 0.75),
-                    .init(color: Color("Nuit"), location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .allowsHitTesting(false)
+        // La TV en 16:9 entiere, sans rien couper (Michael, 18/12) : l'en-tete
+        // au-dessus, le titre et les boutons dessous.
+        VStack(spacing: 0) {
+            entete
+                .padding(.bottom, 14)
 
-            VStack(spacing: 8) {
+            ZStack {
+                Color.black
+                if let player {
+                    CoucheVideo(player: player, remplir: false)
+                } else {
+                    Image("LogoLancement").resizable().scaledToFit().frame(width: 160).opacity(0.4)
+                }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: ouvrirLeDirect)
+            .overlay(alignment: .topLeading) {
                 HStack(spacing: 6) {
                     Circle().fill(.white).frame(width: 8, height: 8).opacity(bat ? 0.3 : 1)
                     Text("EN DIRECT").font(.caption.weight(.heavy)).tracking(0.8)
@@ -97,17 +95,32 @@ struct HeroDirect: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 4)
                 .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 4))
+                .padding(10)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Button(action: basculerSon) {
+                    Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(.black.opacity(0.5), in: Circle())
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(10)
+            }
 
+            VStack(spacing: 8) {
                 Text(titre)
-                    .font(Police.titre(34, relativeTo: .largeTitle))
+                    .font(Police.titre(30, relativeTo: .largeTitle))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
-                    .shadow(color: .black.opacity(0.5), radius: 8)
-                Text([sous, "Tandem TV"].compactMap { $0 }.joined(separator: "  •  "))
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.85))
+                Text([sous, "TANDEM TV"].compactMap { $0 }.joined(separator: "  •  "))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.8))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
 
@@ -132,32 +145,12 @@ struct HeroDirect: View {
                 .foregroundStyle(.white)
                 .padding(.top, 6)
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
         }
-        .frame(height: 560)
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .contentShape(Rectangle())
-        .onTapGesture(perform: ouvrirLeDirect)
-        .overlay(alignment: .top) { entete }
-        .overlay(alignment: .trailing) {
-            Button {
-                sonActif.toggle()
-                player?.isMuted = !sonActif
-                if sonActif, lecteur.enLecture { lecteur.pause() }
-            } label: {
-                Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(.black.opacity(0.35), in: Circle())
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 16)
-            .offset(y: 40)
-        }
+        .background(
+            LinearGradient(colors: [Color("Marine"), Color("Nuit")], startPoint: .top, endPoint: .bottom)
+        )
         .task(id: contenu.config.fluxTV?.absoluteString) {
             guard let url = contenu.config.fluxTV else { return }
             let pl = AVPlayer(url: url)
@@ -173,6 +166,21 @@ struct HeroDirect: View {
         .onDisappear { player?.pause(); coupe() }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+    }
+
+    /// Le son de la TV. Sans session audio « lecture », l'iPhone en mode
+    /// silencieux coupait le son : c'est pour ca que le bouton semblait mort.
+    private func basculerSon() {
+        sonActif.toggle()
+        if sonActif {
+            if lecteur.enLecture { lecteur.pause() }
+            SessionAudio.activer(video: true)
+            player?.isMuted = false
+            player?.volume = 1
+            player?.play()
+        } else {
+            player?.isMuted = true
+        }
     }
 
     private var entete: some View {
@@ -376,45 +384,60 @@ struct CarteFlashNetflix: View {
     let flash: EditionFlash
     let nouveau: Bool
 
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color("Rouge"), Color("Marine")], startPoint: .topLeading, endPoint: .bottomTrailing)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(flash.moment.capitalized.isEmpty ? "Flash" : flash.moment.capitalized)
-                    .font(Police.titre(20)).foregroundStyle(.white)
-                Text(detail).font(.caption).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
-            }
-            .padding(12)
+    /// « Édition du midi », sans soleil ni lune : un Flash d'info doit se
+    /// reconnaitre comme une info (Michael, 18/12).
+    private var edition: String {
+        switch flash.moment {
+        case "matin": return "Édition du matin"
+        case "midi": return "Édition de midi"
+        case "soir": return "Édition du soir"
+        default: return "Flash"
         }
-        .overlay(alignment: .topLeading) {
-            Image(systemName: IconeMoment.de(flash.moment))
-                .font(.system(size: 24, weight: .semibold))
-                .symbolRenderingMode(.multicolor)
-                .foregroundStyle(.white)
-                .padding(12)
-        }
-        .overlay(alignment: .topTrailing) {
-            if nouveau {
-                Text("NOUVEAU").font(.system(size: 10, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.6), lineWidth: 0.5))
-                    .padding(10)
-            }
-        }
-        .frame(width: 130, height: 180)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(nouveau ? Color.white.opacity(0.7) : .clear, lineWidth: 1.5)
-        )
     }
 
     private var detail: String {
         let jour = flash.date.map { Formats.jourCourt.string(from: $0).capitalized } ?? ""
         let min = flash.duree > 0 ? " · \(max(1, Int((Double(flash.duree) / 60).rounded()))) min" : ""
         return jour + min
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "bolt.fill").font(.system(size: 12, weight: .heavy))
+                Text("FLASH INFO").font(.caption.weight(.heavy)).tracking(1)
+                Spacer(minLength: 0)
+                if nouveau {
+                    Text("NOUVEAU").font(.system(size: 9, weight: .heavy))
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 3))
+                        .foregroundStyle(Color("Rouge"))
+                }
+            }
+            .foregroundStyle(.white)
+            Text(edition).font(Police.titre(18)).foregroundStyle(.white)
+            Text(detail).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+            Spacer(minLength: 2)
+            if let t = flash.titres.first {
+                Text(t).font(.caption).foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(3).multilineTextAlignment(.leading)
+            }
+        }
+        .padding(12)
+        .frame(width: 230, height: 160, alignment: .topLeading)
+        .background(
+            LinearGradient(colors: [Color("Rouge"), Color(red: 0.42, green: 0.04, blue: 0.13)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .overlay(alignment: .bottomTrailing) {
+            Image(systemName: "play.circle.fill").font(.system(size: 26))
+                .foregroundStyle(.white.opacity(0.9)).padding(10)
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(nouveau ? Color.white.opacity(0.7) : .clear, lineWidth: 1.5)
+        )
     }
 }
 
@@ -427,6 +450,11 @@ struct CarteTop10: View {
             HStack(alignment: .bottom, spacing: -10) {
                 Text("\(rang)")
                     .font(.system(size: rang >= 10 ? 70 : 92, weight: .black))
+                    .background(alignment: .center) {
+                        // Le logo Tandem en filigrane derriere le chiffre.
+                        Image("LogoLancement").resizable().scaledToFit()
+                            .frame(width: 70).opacity(0.28).offset(y: -6)
+                    }
                     .foregroundStyle(
                         LinearGradient(colors: [Color.tandemCiel, Color.tandemBleu], startPoint: .top, endPoint: .bottom)
                     )

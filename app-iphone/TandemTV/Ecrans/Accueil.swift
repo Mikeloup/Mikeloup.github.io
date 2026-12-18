@@ -103,14 +103,6 @@ struct AccueilEcran: View {
                         }
                     }
 
-                    if !contenu.emissions.isEmpty {
-                        RangeeTandem(titre: "Nos émissions", action: { onglet = .emissions }) {
-                            ForEach(contenu.emissions.prefix(20)) { e in
-                                NavigationLink(value: e) { CarteEmissionCarree(emission: e) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-
                     ForEach(contenu.emissions.prefix(3)) { e in
                         RangeeTandem(titre: e.titre) {
                             ForEach(contenu.videos(de: e).prefix(10)) { v in
