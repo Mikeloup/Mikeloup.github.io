@@ -13,6 +13,8 @@ final class LecteurAudio: ObservableObject {
     enum Source: Equatable {
         case direct
         case flash(EditionFlash)
+        /// Le son de la TV en direct (CarPlay : l'image n'y est pas permise en roulant).
+        case tvSon
     }
 
     @Published private(set) var source: Source?
@@ -58,19 +60,36 @@ final class LecteurAudio: ObservableObject {
         switch source {
         case .direct: return nomRadio
         case .flash(let f): return f.intitule
+        case .tvSon: return "Tandem TV en direct"
         case nil: return ""
         }
+    }
+
+    /// Ce qui passe a la TV maintenant, d'apres la grille.
+    var programmeTV: String {
+        guard let p = Contenu.shared.antenne().enCours else { return "" }
+        return [p.emission, p.titre].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var sousTitreAffiche: String {
         switch source {
         case .direct: return titreEnCours.isEmpty ? "En direct" : titreEnCours
         case .flash(let f): return f.titres.first ?? "Flash Info"
+        case .tvSon: return programmeTV.isEmpty ? "Le son de la chaîne" : programmeTV
         case nil: return ""
         }
     }
 
     // MARK: Commandes
+
+    /// Le son seul de la TV en direct (pour CarPlay).
+    func ecouterTV() {
+        guard let url = URL(string: Contenu.shared.config.tv.flux), !Contenu.shared.config.tv.flux.isEmpty else {
+            erreur = "Adresse de la TV absente."
+            return
+        }
+        demarrer(url: url, source: .tvSon)
+    }
 
     func ecouterDirect() {
         guard let url = URL(string: Contenu.shared.config.radio.flux) else {
@@ -104,6 +123,7 @@ final class LecteurAudio: ObservableObject {
         // au direct, sinon l'auditeur entend un son vieux de 10 minutes.
         case .direct: ecouterDirect()
         case .flash: activerSession(); player.play()
+        case .tvSon: ecouterTV()
         case nil: ecouterDirect()
         }
     }
@@ -163,11 +183,13 @@ final class LecteurAudio: ObservableObject {
     private func majInfos() {
         guard source != nil else { return }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? titreEnCours : titreAffiche,
-            MPMediaItemPropertyArtist: source == .direct ? nomRadio : "Flash Info · Tandem TV",
+            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? titreEnCours
+                : (source == .tvSon ? sousTitreAffiche : titreAffiche),
+            MPMediaItemPropertyArtist: source == .direct ? nomRadio
+                : (source == .tvSon ? "Tandem TV en direct" : "Flash Info · Tandem TV"),
             MPNowPlayingInfoPropertyPlaybackRate: enLecture ? 1.0 : 0.0,
         ]
-        if source == .direct {
+        if source == .direct || source == .tvSon {
             info[MPNowPlayingInfoPropertyIsLiveStream] = true
         } else if let item = player.currentItem {
             let d = item.duration.seconds

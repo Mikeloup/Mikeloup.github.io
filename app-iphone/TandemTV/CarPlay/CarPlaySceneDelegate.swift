@@ -69,6 +69,24 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             fini()
         }
 
+        // La TV en direct, en son seul (Michael, 18/12 : « proposer aussi la TV »).
+        var tv: CPListItem?
+        if !Contenu.shared.config.tv.flux.isEmpty {
+            let programme = lecteur.programmeTV
+            let item = CPListItem(
+                text: "Tandem TV en direct",
+                detailText: programme.isEmpty ? "Le son de la chaîne" : programme,
+                image: UIImage(systemName: "tv.fill")
+            )
+            item.isPlaying = lecteur.source == .tvSon && lecteur.enLecture
+            item.handler = { [weak self] _, fini in
+                LecteurAudio.shared.ecouterTV()
+                self?.montrerALEcoute()
+                fini()
+            }
+            tv = item
+        }
+
         let flashs: [CPListItem] = Contenu.shared.flashs.prefix(8).map { f in
             let item = CPListItem(
                 text: f.intitule,
@@ -84,7 +102,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        var s = [CPListSection(items: [direct], header: "En direct", sectionIndexTitle: nil)]
+        var s = [CPListSection(items: [direct] + (tv.map { [$0] } ?? []), header: "En direct", sectionIndexTitle: nil)]
         if !flashs.isEmpty {
             s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
         }
