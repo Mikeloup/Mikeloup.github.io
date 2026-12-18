@@ -14,6 +14,11 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     DEVELOPMENT_LANGUAGE: fr
+packages:
+  # Notifications (meme application OneSignal que le site) : nouveau Flash, nouvelle video.
+  OneSignal:
+    url: https://github.com/OneSignal/OneSignal-XCFramework
+    from: 5.2.0
 schemes:
   TandemTV:
     build:
@@ -31,6 +36,8 @@ targets:
       - path: Partage
     dependencies:
       - target: TandemWidget
+      - package: OneSignal
+        product: OneSignalFramework
     settings:
       base:
         PRODUCT_NAME: TandemTV
@@ -61,7 +68,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: net.tandemtv.app
             CFBundleURLSchemes: [tandemtv]
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, remote-notification]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           # Le flux TV officiel (Annatel) n'existe qu'en http.

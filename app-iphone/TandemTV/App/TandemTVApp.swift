@@ -20,6 +20,14 @@ struct TandemTVApp: App {
 final class DelegueApp: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        Notifications.demarrer(launchOptions)
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
         configurationForConnecting session: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {

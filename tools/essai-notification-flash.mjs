@@ -109,6 +109,13 @@ ep('la charge porte la cle d\'idempotence', () => {
   assert.equal(p.target_channel, 'push');
 });
 
+ep('navigateur vers le site, app iPhone vers l\'edition dans l\'app', () => {
+  const p = n.charge(edition, { config, appId: 'EPREUVE-APP' });
+  assert.equal(p.web_url, 'https://www.tandemtv.net/flash-info/#e-2026-12-06-matin');
+  assert.equal(p.app_url, 'tandemtv://flash/2026-12-06-matin');
+  assert.equal(p.url, undefined);
+});
+
 // --- le verdict, en trois etats ---------------------------------------------
 ep('une reponse avec identifiant vaut ENVOYEE', () => {
   const v = n.jugerReponse({ http: 200, corps: '{"id":"EPREUVE-0001","recipients":42}' });

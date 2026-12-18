@@ -33,6 +33,15 @@ struct PlusEcran: View {
                     Button { page = LienWeb(url: Site.base.appendingPathComponent("a-propos/")) } label: {
                         Tuile(titre: "Qui sommes-nous", detail: "La chaîne", icone: "person.2.fill", teinte: .pink)
                     }
+                    Button {
+                        if Notifications.autorisees {
+                            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                        } else {
+                            Notifications.demander()
+                        }
+                    } label: {
+                        Tuile(titre: "Notifications", detail: "Flash et vidéos", icone: "bell.fill", teinte: .red)
+                    }
                 }
                 .buttonStyle(.plain)
 

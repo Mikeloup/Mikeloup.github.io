@@ -35,10 +35,28 @@ struct Racine: View {
         }
         .tint(Color("AccentColor"))
         // tandemtv://radio (widget de l'ecran verrouille)
+        // tandemtv://flash/<edition> et tandemtv://video/<id> (notifications)
         .onOpenURL { url in
-            if url.host == "radio" {
+            let cle = url.pathComponents.dropFirst().first ?? ""
+            switch url.host {
+            case "radio":
                 onglet = .radio
                 if LecteurAudio.shared.source == nil { LecteurAudio.shared.ecouterDirect() }
+            case "flash":
+                Task {
+                    await contenu.chargerSiBesoin()
+                    onglet = .accueil
+                    if let f = contenu.flashs.first(where: { $0.slug == cle }) ?? contenu.dernierFlash {
+                        cheminAccueil.append(f)
+                    }
+                }
+            case "video":
+                Task {
+                    await contenu.chargerSiBesoin()
+                    onglet = .accueil
+                    if let v = contenu.videos.first(where: { $0.id == cle }) { cheminAccueil.append(v) }
+                }
+            default: break
             }
         }
         .fullScreenCover(isPresented: $apercuWidgets) { ApercuWidgets() }

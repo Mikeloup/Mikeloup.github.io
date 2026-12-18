@@ -2954,7 +2954,9 @@ async function notifyNewVideos(config, allVideos, known) {
       ...push.destinataires(),
       headings: { en: fill(config.push?.titleTemplate || 'Nouvelle vidéo · {emission}', video) },
       contents: { en: fill(config.push?.bodyTemplate || '{titre}', video) },
-      url: `${config.siteUrl}/video/${video.id}/`,
+      // Navigateur : la page de la video. App iPhone : la video dans l'app.
+      web_url: `${config.siteUrl}/video/${video.id}/`,
+      app_url: `tandemtv://video/${video.id}`,
       chrome_web_image: video.thumbnail || `https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`,
     };
 

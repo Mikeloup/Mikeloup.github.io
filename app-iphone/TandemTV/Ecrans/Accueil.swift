@@ -47,6 +47,9 @@ struct AccueilEcran: View {
                     }
                 }
 
+                InvitationNotifications()
+                    .padding(.horizontal)
+
                 // Discret : la video commencee, puis les emissions suivies.
                 if let v = aReprendre {
                     Reprendre(video: v, position: memoire.positions[v.id] ?? 0)
@@ -195,6 +198,37 @@ struct Bienvenue: View {
         f.dateFormat = "EEEE HH:mm"
         let paracha = c.paracha.isEmpty ? "Chabbat" : c.paracha
         return "\(paracha) · bougies \(f.string(from: c.bougies)) à \(memoire.ville.nom)"
+    }
+}
+
+/// Une seule fois, et seulement si l'utilisateur n'a encore rien choisi :
+/// proposer les notifications. « Plus tard » la fait disparaitre pour de bon.
+struct InvitationNotifications: View {
+    @AppStorage("invitationNotifVue") private var vue = false
+    @State private var autorisees = Notifications.autorisees
+
+    var body: some View {
+        if !vue && !autorisees {
+            HStack(spacing: 12) {
+                Image(systemName: "bell.badge.fill").font(.title3).foregroundStyle(Color("Rouge"))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Être prévenu d'un nouveau Flash ou d'une nouvelle vidéo ?")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    HStack(spacing: 16) {
+                        Button("Oui") {
+                            Notifications.demander { ok in autorisees = ok; vue = true }
+                        }
+                        .font(.subheadline.bold())
+                        Button("Plus tard") { vue = true }
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 4)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+        }
     }
 }
 

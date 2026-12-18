@@ -139,7 +139,10 @@ export function charge(edition, { config = {}, appId }) {
     ...push.destinataires(),
     headings: { en: titre },
     contents: { en: corps },
-    url,
+    // Navigateur : la page du Flash. App iPhone : l'edition dans l'app
+    // (« url » seul ouvrirait Safari depuis l'app ; 18/12).
+    web_url: url,
+    app_url: edition?.slug ? `tandemtv://flash/${edition.slug}` : 'tandemtv://flash',
     idempotency_key: cleIdempotence(edition?.slug),
   };
 }
@@ -224,7 +227,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('--- Notification envisagée --------------------------------------');
   console.log(`Titre   : ${p.headings.en}`);
   console.log(`Texte   : ${p.contents.en}`);
-  console.log(`Adresse : ${p.url}`);
+  console.log(`Adresse : ${p.web_url} (app : ${p.app_url})`);
   console.log('-----------------------------------------------------------------');
   console.log('');
 
