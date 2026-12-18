@@ -266,7 +266,9 @@ final class LecteurAudio: ObservableObject {
         let url = trouve?.url
         guard url != adresseVisuel else { return }
         adresseVisuel = url
-        vignetteEpisode = trouve.flatMap { $0.carre ? nil : $0.url }
+        // La vignette de l'episode, ou la pochette faite main de l'emission
+        // (« Un jour une histoire », validee par Michael le 18/12).
+        vignetteEpisode = trouve?.url
         guard let trouve else {
             visuelEmission = nil
             majInfos()

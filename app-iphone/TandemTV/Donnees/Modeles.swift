@@ -272,6 +272,10 @@ struct ConfigApp: Decodable {
         c.liens.site = "https://www.tandemtv.net"
         c.liens.contact = "contact@tandemtv.org"
         c.liens.youtube = "https://www.youtube.com/@tandem_tv"
+        // Pochettes radio faites main, tant que le site n'a pas /app/config.json.
+        c.radio.pochettes = [
+            "Un jour une histoire": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/un-jour-une-histoire.jpg",
+        ]
         return c
     }()
 
