@@ -131,8 +131,7 @@ private struct PageFlash: View {
 
     private func demarrer() {
         guard let url = flash.media else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        SessionAudio.activer(video: true)
         if player == nil { player = AVPlayer(url: url) }
         player?.play()
         enPause = false

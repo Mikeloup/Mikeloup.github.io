@@ -133,7 +133,7 @@ final class LecteurAudio: ObservableObject {
         player.replaceCurrentItem(with: nil)
         source = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        SessionAudio.desactiver()
     }
 
     // MARK: Interne
@@ -155,9 +155,7 @@ final class LecteurAudio: ObservableObject {
     }
 
     private func activerSession() {
-        let s = AVAudioSession.sharedInstance()
-        try? s.setCategory(.playback, mode: .default, policy: .longFormAudio)
-        try? s.setActive(true)
+        SessionAudio.activer()
     }
 
     private func majEtat() {

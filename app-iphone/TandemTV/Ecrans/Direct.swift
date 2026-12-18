@@ -135,8 +135,7 @@ struct TVDirectEcran: View {
     private func lancer() async {
         guard let url = contenu.config.fluxTV else { return }
         if lecteur.enLecture { lecteur.pause() }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        SessionAudio.activer(video: true)
         if player == nil { player = AVPlayer(url: url) }
         player?.play()
         // Un flux qui ne repond pas se dit, au lieu d'un ecran noir muet.
