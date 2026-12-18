@@ -11,7 +11,7 @@ struct VideoEcran: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                LecteurYouTube(id: video.id)
+                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .background(.black)
 
@@ -92,6 +92,16 @@ struct Action: View {
 /// (par Apple et par YouTube) de lire une video YouTube dans une app.
 struct LecteurYouTube: UIViewRepresentable {
     let id: String
+    /// Ou reprendre (secondes) : la position notee la derniere fois.
+    var depart: Double = 0
+
+    final class Coordinateur {
+        weak var vue: WKWebView?
+        var minuteur: Timer?
+        deinit { minuteur?.invalidate() }
+    }
+
+    func makeCoordinator() -> Coordinateur { Coordinateur() }
 
     func makeUIView(context: Context) -> WKWebView {
         let c = WKWebViewConfiguration()
@@ -102,7 +112,21 @@ struct LecteurYouTube: UIViewRepresentable {
         w.isOpaque = false
         w.backgroundColor = .black
         charger(w)
+        // Toutes les 5 s, on note ou en est la video (pour « Reprendre »).
+        context.coordinator.vue = w
+        let videoId = id
+        context.coordinator.minuteur = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak co = context.coordinator] _ in
+            co?.vue?.evaluateJavaScript("(function(){var v=document.querySelector('video');return v?v.currentTime:-1})()") { r, _ in
+                if let t = r as? Double, t > 0 {
+                    Task { @MainActor in Memoire.shared.noterPosition(t, video: videoId) }
+                }
+            }
+        }
         return w
+    }
+
+    static func dismantleUIView(_ w: WKWebView, coordinator: Coordinateur) {
+        coordinator.minuteur?.invalidate()
     }
 
     func updateUIView(_ w: WKWebView, context: Context) {
@@ -119,6 +143,7 @@ struct LecteurYouTube: UIViewRepresentable {
             URLQueryItem(name: "modestbranding", value: "1"),
             URLQueryItem(name: "origin", value: "https://www.tandemtv.net"),
         ]
+        if depart > 10 { comp.queryItems?.append(URLQueryItem(name: "start", value: String(Int(depart) - 3))) }
         var req = URLRequest(url: comp.url!)
         req.setValue("https://www.tandemtv.net/", forHTTPHeaderField: "Referer")
         w.load(req)

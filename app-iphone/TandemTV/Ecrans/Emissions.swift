@@ -56,6 +56,7 @@ struct CarteEmission: View {
 struct EmissionEcran: View {
     let emission: Emission
     @EnvironmentObject private var contenu: Contenu
+    @ObservedObject private var memoire = Memoire.shared
 
     var body: some View {
         let videos = contenu.videos(de: emission)
@@ -85,6 +86,17 @@ struct EmissionEcran: View {
         .ignoresSafeArea(edges: .top)
         .background(Color("Nuit"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    memoire.basculerSuivi(emission.slug)
+                } label: {
+                    Image(systemName: memoire.suit(emission.slug) ? "star.fill" : "star")
+                }
+                .tint(memoire.suit(emission.slug) ? .yellow : .white)
+                .accessibilityLabel(memoire.suit(emission.slug) ? "Ne plus suivre" : "Suivre l'émission")
+            }
+        }
     }
 }
 

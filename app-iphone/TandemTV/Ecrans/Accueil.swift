@@ -7,6 +7,21 @@ struct AccueilEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @EnvironmentObject private var lecteur: LecteurAudio
     @State private var flashOuvert: FlashOuvert?
+    @ObservedObject private var memoire = Memoire.shared
+
+    /// La derniere video ouverte, si elle n'a ete ni a peine commencee ni finie.
+    private var aReprendre: Video? {
+        guard let id = memoire.derniere, let p = memoire.positions[id], p > 30,
+              let v = contenu.videos.first(where: { $0.id == id }) else { return nil }
+        if v.duree > 0 && p > Double(v.duree) - 60 { return nil }
+        return v
+    }
+
+    /// Les derniers episodes des emissions suivies (etoile).
+    private var nouveautesSuivies: [Video] {
+        guard !memoire.suivies.isEmpty else { return [] }
+        return Array(contenu.videos.filter { memoire.suivies.contains($0.emissionSlug) }.prefix(10))
+    }
 
     var body: some View {
         ScrollView {
@@ -24,6 +39,38 @@ struct AccueilEcran: View {
                     }
                 }
                 .padding(.horizontal)
+
+                // Le Flash Info en bulles, juste sous le direct (Michael, 18/12).
+                if !contenu.flashs.isEmpty {
+                    BulleFlashs(editions: Array(contenu.flashs.prefix(9))) { i in
+                        flashOuvert = FlashOuvert(index: i)
+                    }
+                }
+
+                // Discret : la video commencee, puis les emissions suivies.
+                if let v = aReprendre {
+                    Reprendre(video: v, position: memoire.positions[v.id] ?? 0)
+                        .padding(.horizontal)
+                }
+                if !nouveautesSuivies.isEmpty {
+                    Rangee(titre: "Vos émissions") {
+                        ForEach(nouveautesSuivies) { v in
+                            NavigationLink(value: v) {
+                                CarteVideo(video: v, largeur: 200)
+                                    .overlay(alignment: .topLeading) {
+                                        if let d = v.date, d > Date().addingTimeInterval(-7 * 86_400) {
+                                            Text("NOUVEAU").font(.caption2.weight(.heavy))
+                                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                                .background(Color("Rouge"), in: Capsule())
+                                                .foregroundStyle(.white)
+                                                .padding(6)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
 
                 // 3. Les videos (la VOD) : la derniere en grand.
                 if let une = contenu.videos.first {
@@ -47,13 +94,6 @@ struct AccueilEcran: View {
                         ForEach(contenu.videos.dropFirst().prefix(12)) { v in
                             NavigationLink(value: v) { CarteVideo(video: v) }.buttonStyle(.plain)
                         }
-                    }
-                }
-
-                // 4. Le Flash Info.
-                if !contenu.flashs.isEmpty {
-                    BulleFlashs(editions: Array(contenu.flashs.prefix(9))) { i in
-                        flashOuvert = FlashOuvert(index: i)
                     }
                 }
 
@@ -90,6 +130,16 @@ struct AccueilEcran: View {
 
 struct Bienvenue: View {
     @State private var maintenant = Date()
+    @State private var chabbat: Chabbat?
+    @ObservedObject private var memoire = Memoire.shared
+
+    private static let hebraique: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .hebrew)
+        f.locale = Locale(identifier: "fr_FR")
+        f.dateFormat = "d MMMM y"
+        return f
+    }()
 
     private var salut: String {
         let h = Calendar.current.component(.hour, from: maintenant)
@@ -101,19 +151,85 @@ struct Bienvenue: View {
             HStack {
                 Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
                 Spacer()
-                Text(Formats.jourLong.string(from: maintenant).capitalized)
-                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(Formats.jourLong.string(from: maintenant).capitalized)
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(Self.hebraique.string(from: maintenant))
+                        .font(.caption2).foregroundStyle(.tertiary)
+                }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(salut), bienvenue sur Tandem TV")
                     .font(.title2.weight(.heavy)).foregroundStyle(.white)
                 Text("L'actualité d'Israël et du monde juif, en direct et en vidéo.")
                     .font(.subheadline).foregroundStyle(.secondary)
+                if let c = chabbat {
+                    // Discret, et la ville se change d'un geste.
+                    Menu {
+                        Picker("Ville", selection: $memoire.ville) {
+                            ForEach(Ville.allCases) { v in Text(v.nom).tag(v) }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "flame")
+                            Text(ligneChabbat(c))
+                            Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 2)
+                }
             }
         }
         .padding(.horizontal)
         .padding(.top, 8)
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .task(id: memoire.ville) { chabbat = await Chabbat.charger(memoire.ville) }
+    }
+
+    private func ligneChabbat(_ c: Chabbat) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.timeZone = TimeZone(identifier: memoire.ville.fuseau)
+        f.dateFormat = "EEEE HH:mm"
+        let paracha = c.paracha.isEmpty ? "Chabbat" : c.paracha
+        return "\(paracha) · bougies \(f.string(from: c.bougies)) à \(memoire.ville.nom)"
+    }
+}
+
+/// « Reprendre » : une seule ligne discrete, la ou on s'est arrete.
+struct Reprendre: View {
+    let video: Video
+    let position: Double
+
+    var body: some View {
+        NavigationLink(value: video) {
+            HStack(spacing: 12) {
+                Vignette(url: video.vignette, duree: "")
+                    .frame(width: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(alignment: .bottom) {
+                        if video.duree > 0 {
+                            GeometryReader { g in
+                                Rectangle().fill(Color("Rouge"))
+                                    .frame(width: g.size.width * min(1, position / Double(video.duree)), height: 3)
+                            }
+                            .frame(height: 3)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("REPRENDRE").font(.caption2.weight(.heavy)).tracking(0.6).foregroundStyle(.secondary)
+                    Text(video.titre).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "play.fill").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(8)
+            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
     }
 }
 
