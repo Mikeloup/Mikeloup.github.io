@@ -29,7 +29,11 @@ struct PortraitPersonne: View {
     }
 
     private func charger() async {
-        if let u = Site.url(personne.photo) {
+        // D'abord le portrait valide (tete et epaules), sinon la photo du site.
+        if let u = Portraits.url(personne.slug) {
+            image = await Recadreur.shared.image(u, visage: false)
+        }
+        if image == nil, let u = Site.url(personne.photo) {
             image = await Recadreur.shared.image(u, visage: false)
         }
         if image == nil {
