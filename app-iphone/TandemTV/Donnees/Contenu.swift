@@ -247,20 +247,45 @@ final class Contenu: ObservableObject {
     var dernierFlash: EditionFlash? { flashs.first }
 
     /// Ce qui passe a l'antenne maintenant, et juste apres.
-    /// Ce qui passe a la TV. Seules les heures fixes de la grille sont sures :
-    /// les autres sont estimees, et se trompaient (Michael, 19/12 : titre de
-    /// l'accueil different de l'image). On n'annonce donc que le rendez-vous
-    /// fixe en cours, tant que sa video dure ; sinon rien.
+    /// Ce qui passe a la TV. Seules les heures fixes de la grille sont sures ;
+    /// les autres sont estimees au milieu des trous, et se trompaient
+    /// (Michael, 19/12 : titre de l'accueil different de l'image). On repart
+    /// donc du dernier rendez-vous fixe et on enchaine les durees reelles des
+    /// videos (catalogue) ; un retard repousse la suite.
     func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?) {
         let liste = JourGrille.horaires(grille)
-        let fixes = liste.filter { $0.p.fixe ?? true }
-        var enCours: JourGrille.Programme?
-        if let d = fixes.last(where: { $0.debut <= maintenant }) {
-            let duree = dureeTV(d.p) ?? 25 * 60
-            if maintenant.timeIntervalSince(d.debut) < duree + 60 { enCours = d.p }
+        guard let a = liste.lastIndex(where: { ($0.p.fixe ?? true) && $0.debut <= maintenant }) else {
+            let s = liste.first { $0.debut > maintenant }
+            return (nil, s.map { ($0.debut, $0.p) })
         }
-        let suivant = fixes.first { $0.debut > maintenant }
-        return (enCours, suivant.map { ($0.debut, $0.p) })
+        var enCours: JourGrille.Programme?
+        var ensuite: (Date, JourGrille.Programme)?
+        var finPrecedente = liste[a].debut
+        for k in a..<liste.count {
+            let x = liste[k]
+            let fixe = x.p.fixe ?? true
+            let debut = (k == a || fixe) ? x.debut : max(finPrecedente, x.debut)
+            if debut > maintenant { ensuite = (debut, x.p); break }
+            let fin: Date
+            if let d = dureeTV(x.p) { fin = debut.addingTimeInterval(d) }
+            else if k + 1 < liste.count { fin = max(debut.addingTimeInterval(60), liste[k + 1].debut) }
+            else { fin = debut.addingTimeInterval(30 * 60) }
+            if maintenant < fin { enCours = x.p }
+            else if enCours == nil, k + 1 < liste.count, (liste[k + 1].p.fixe ?? true), liste[k + 1].debut > maintenant {
+                // Entre la fin d'une video et le rendez-vous fixe suivant : des clips.
+                ensuite = (liste[k + 1].debut, liste[k + 1].p); break
+            }
+            if enCours != nil {
+                if k + 1 < liste.count {
+                    let n = liste[k + 1]
+                    let d = (n.p.fixe ?? true) ? n.debut : max(fin, n.debut)
+                    ensuite = (d, n.p)
+                }
+                break
+            }
+            finPrecedente = fin
+        }
+        return (enCours, ensuite)
     }
 
     /// Duree de la video d'un programme, d'apres le catalogue (id ou titre).
@@ -382,9 +407,17 @@ final class Contenu: ObservableObject {
         // La vignette de l'EPISODE diffuse, pas celle du dernier episode de
         // l'emission (bug signale par Michael le 18/12 : Michel Sultan affiche
         // pendant « L'ecoute de l'ame »). Sans episode reconnu : logo radio.
-        guard let v = episode(annonce: t, emissionSlug: e.slug, emissionTitre: e.titre),
-              let u = v.vignette else { return nil }
-        return (u, nom, false)
+        if let v = episode(annonce: t, emissionSlug: e.slug, emissionTitre: e.titre), let u = v.vignette {
+            return (u, nom, false)
+        }
+        // Episode non reconnu : le portrait de l'animateur (« L'interview de
+        // Jerome Haas » -> Jerome Haas), jamais la vignette d'un autre episode.
+        let n = Self.simplifier(e.titre)
+        if let p = personnes.first(where: { $0.nom.count >= 5 && n.contains(Self.simplifier($0.nom)) }),
+           let u = Site.url(p.photo) {
+            return (u, nom, false)
+        }
+        return nil
     }
 
     /// L'episode dont le titre ressemble le plus a l'annonce de l'antenne.

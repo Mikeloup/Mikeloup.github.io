@@ -346,7 +346,7 @@ struct BandeauRadio: View {
                         Image("RadioPochette").resizable().scaledToFit()
                     }
                 }
-                .frame(width: 128, height: 84)
+                .frame(width: 112, height: 84)
                 .clipped()
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -357,11 +357,11 @@ struct BandeauRadio: View {
                             .padding(.horizontal, 5).padding(.vertical, 2)
                             .lineLimit(1).fixedSize()
                             .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
-                        Text("TANDEM RADIO").font(.caption2.weight(.heavy)).tracking(0.6)
+                        Text("TANDEM RADIO").font(.caption2.weight(.heavy)).tracking(0.3)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(.white.opacity(0.95))
-                    Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
+                    Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(3)
                         .multilineTextAlignment(.leading)
                     // « A suivre » du programmateur, sinon le prochain Flash.
                     Group {
