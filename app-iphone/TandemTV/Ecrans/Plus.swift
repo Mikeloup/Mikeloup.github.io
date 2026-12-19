@@ -136,7 +136,7 @@ struct RechercheEcran: View {
     var body: some View {
         let resultats = Array(contenu.rechercher(texte).prefix(80))
         List(resultats) { v in
-            NavigationLink(value: v) { LigneVideo(video: v) }
+            NavigationLink { VideoEcran(video: v) } label: { LigneVideo(video: v) }
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
@@ -215,7 +215,7 @@ struct MediaFicheEcran: View {
                 if let v = contenu.video(reference.video) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("LA VIDÉO TANDEM TV CITÉE").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(.secondary)
-                        NavigationLink(value: v) { LigneVideo(video: v) }.buttonStyle(.plain)
+                        NavigationLink { VideoEcran(video: v) } label: { LigneVideo(video: v) }.buttonStyle(.plain)
                     }
                 }
                 if reference.lien != nil {

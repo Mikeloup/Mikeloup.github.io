@@ -149,7 +149,7 @@ struct SujetEcran: View {
                 .tint(Color.tandemCiel).lineSpacing(3)
         case .video:
             if let v = contenu.video(bloc.texte) {
-                NavigationLink(value: v) { LigneVideo(video: v) }.buttonStyle(.plain)
+                NavigationLink { VideoEcran(video: v) } label: { LigneVideo(video: v) }.buttonStyle(.plain)
                     .padding(10)
                     .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else if let u = URL(string: "https://www.youtube.com/watch?v=\(bloc.texte)") {

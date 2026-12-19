@@ -69,7 +69,7 @@ struct EmissionEcran: View {
                         .padding(.horizontal)
                     }
                 ForEach(videos) { v in
-                    NavigationLink(value: v) { GrandeCarteVideo(video: v) }.buttonStyle(.plain)
+                    NavigationLink { VideoEcran(video: v) } label: { GrandeCarteVideo(video: v) }.buttonStyle(.plain)
                 }
             }
             .padding(.bottom)
@@ -111,7 +111,7 @@ struct VideosEcran: View {
                         EtatVide(texte: "Les vidéos n'ont pas pu être chargées.")
                     }
                     ForEach(liste.prefix(nombre)) { v in
-                        NavigationLink(value: v) { GrandeCarteVideo(video: v) }
+                        NavigationLink { VideoEcran(video: v) } label: { GrandeCarteVideo(video: v) }
                             .buttonStyle(.plain)
                             .onAppear {
                                 // Le catalogue se deroule au fil du pouce.

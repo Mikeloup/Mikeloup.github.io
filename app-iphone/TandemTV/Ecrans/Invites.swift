@@ -106,7 +106,7 @@ struct PersonneEcran: View {
                     Text("Ses passages à l'antenne").font(.headline).foregroundStyle(.white).padding(.top, 4)
                     LazyVStack(spacing: 14) {
                         ForEach(videos) { v in
-                            NavigationLink(value: v) { LigneVideo(video: v) }.buttonStyle(.plain)
+                            NavigationLink { VideoEcran(video: v) } label: { LigneVideo(video: v) }.buttonStyle(.plain)
                         }
                     }
                 }

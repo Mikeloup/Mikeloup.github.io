@@ -59,7 +59,7 @@ struct VideoEcran: View {
                 if !autres.isEmpty {
                     Rangee(titre: "Dans la même émission") {
                         ForEach(Array(autres)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v, largeur: 220) }.buttonStyle(.plain)
+                            NavigationLink { VideoEcran(video: v) } label: { CarteVideo(video: v, largeur: 220) }.buttonStyle(.plain)
                         }
                     }
                 }
