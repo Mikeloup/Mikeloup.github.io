@@ -208,6 +208,8 @@ struct JourGrille: Decodable {
         var emission: String = ""
         var titre: String = ""
         var video: String = ""
+        /// Rendez-vous a heure fixe (les autres heures de la grille sont estimees).
+        var fixe: Bool? = nil
     }
     var date: String = ""
     var programmes: [Programme] = []

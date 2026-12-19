@@ -118,7 +118,7 @@ struct TVDirectEcran: View {
                 .padding(.horizontal)
 
                 if !contenu.videos.isEmpty {
-                    Rangee(titre: "En ce moment sur Tandem TV") {
+                    Rangee(titre: "Dernières vidéos") {
                         ForEach(contenu.videos.prefix(10)) { v in
                             NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
                         }

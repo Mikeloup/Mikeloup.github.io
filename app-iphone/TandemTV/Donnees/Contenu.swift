@@ -142,7 +142,8 @@ final class Contenu: ObservableObject {
                 guard let rh = Range(p.range(at: 1), in: bloc), let rc = Range(p.range(at: 2), in: bloc) else { continue }
                 let corps = String(bloc[rc])
                 j.programmes.append(JourGrille.Programme(heure: String(bloc[rh]), emission: groupe(reEm, corps),
-                                                         titre: groupe(reTi, corps), video: ""))
+                                                         titre: groupe(reTi, corps), video: "",
+                                                         fixe: corps.contains("g-heure g-fixe")))
             }
             if !j.programmes.isEmpty { res.append(j) }
             if res.count >= 2 { break }
@@ -246,12 +247,29 @@ final class Contenu: ObservableObject {
     var dernierFlash: EditionFlash? { flashs.first }
 
     /// Ce qui passe a l'antenne maintenant, et juste apres.
+    /// Ce qui passe a la TV. Seules les heures fixes de la grille sont sures :
+    /// les autres sont estimees, et se trompaient (Michael, 19/12 : titre de
+    /// l'accueil different de l'image). On n'annonce donc que le rendez-vous
+    /// fixe en cours, tant que sa video dure ; sinon rien.
     func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?) {
         let liste = JourGrille.horaires(grille)
-        let i = liste.lastIndex { $0.debut <= maintenant }
-        let enCours = i.map { liste[$0].p }
-        let suivant = liste.first { $0.debut > maintenant }
+        let fixes = liste.filter { $0.p.fixe ?? true }
+        var enCours: JourGrille.Programme?
+        if let d = fixes.last(where: { $0.debut <= maintenant }) {
+            let duree = dureeTV(d.p) ?? 25 * 60
+            if maintenant.timeIntervalSince(d.debut) < duree + 60 { enCours = d.p }
+        }
+        let suivant = fixes.first { $0.debut > maintenant }
         return (enCours, suivant.map { ($0.debut, $0.p) })
+    }
+
+    /// Duree de la video d'un programme, d'apres le catalogue (id ou titre).
+    private func dureeTV(_ p: JourGrille.Programme) -> TimeInterval? {
+        if !p.video.isEmpty, let v = video(p.video), v.duree > 0 { return TimeInterval(v.duree) }
+        let t = Self.simplifier(p.titre)
+        guard t.count >= 8 else { return nil }
+        let v = videos.first { Self.simplifier($0.titre).hasPrefix(t) || t.hasPrefix(Self.simplifier($0.titre)) }
+        return v.flatMap { $0.duree > 0 ? TimeInterval($0.duree) : nil }
     }
 
     /// Les Flash des 5 derniers jours, lus directement dans le depot du site

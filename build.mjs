@@ -2037,6 +2037,7 @@ async function main() {
           emission: x.emission || '',
           titre: x.titre || '',
           video: x.videoId || '',
+          fixe: !!x.heureExacte,
         })),
     })),
   ));
