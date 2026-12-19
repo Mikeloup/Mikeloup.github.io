@@ -36,6 +36,8 @@ final class LecteurAudio: ObservableObject {
     /// Pochettes de secours, dessinees une fois.
     static let pochetteTV: UIImage = LecteurAudio.dessinerPochetteTV()
     @Published private(set) var erreur: String?
+    /// Prochaine emission annoncee par le programmateur (nom, heure de debut).
+    @Published private(set) var aSuivre: (emission: String, debut: Date)?
 
     private let player = AVPlayer()
     private var observations: [NSKeyValueObservation] = []
@@ -271,9 +273,29 @@ final class LecteurAudio: ObservableObject {
                         self.chercherVisuelFlash()
                     }
                 }
+                await self?.lireASuivre()
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
+    }
+
+    /// « A suivre » : publie par le Mac mini a chaque element. Indicatif.
+    private func lireASuivre() async {
+        let base = Contenu.shared.config.radio.aSuivre.isEmpty
+            ? ConfigApp.defaut.radio.aSuivre : Contenu.shared.config.radio.aSuivre
+        guard let url = URL(string: base),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let suite = json["a_suivre"] as? [String: Any],
+              let nom = suite["emission"] as? String, !nom.isEmpty,
+              let texte = suite["debut"] as? String,
+              let debut = ISO8601DateFormatter().date(from: texte) else {
+            aSuivre = nil
+            return
+        }
+        // Une annonce vieille de plus de 3 h ne veut plus rien dire.
+        aSuivre = debut > Date().addingTimeInterval(-10 * 60) && debut < Date().addingTimeInterval(3 * 3600)
+            ? (nom, debut) : nil
     }
 
     /// Le visuel de l'emission TV en cours (grille), ou la pochette TV.

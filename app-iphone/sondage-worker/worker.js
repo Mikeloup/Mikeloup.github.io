@@ -8,11 +8,15 @@
 // (« appareil »), et l'adresse IP sert de garde-fou (50 votes au plus par
 // IP et par sondage). Aucune donnée personnelle n'est gardée : seulement des
 // empreintes SHA-256, effacées au bout de 30 jours.
+//
+// Aussi, depuis le 19/12 : « À suivre » de Tandem Radio.
+//   GET /radio  -> ce que le programmateur du Mac mini a publié en dernier
+//   PUT /radio  (en-tête x-cle = variable secrète RADIO_CLE) -> enregistre
 
 const ENTETES = {
   'content-type': 'application/json; charset=utf-8',
   'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
   'access-control-allow-headers': 'content-type',
 };
 const repondre = (corps, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: ENTETES });
@@ -33,6 +37,22 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: ENTETES });
     const url = new URL(req.url);
+
+    if (url.pathname === '/radio') {
+      if (req.method === 'GET') {
+        const brut = await env.VOTES.get('radio:a-suivre');
+        return repondre(brut ? JSON.parse(brut) : {});
+      }
+      if (req.method === 'PUT') {
+        if (!env.RADIO_CLE || req.headers.get('x-cle') !== env.RADIO_CLE) return repondre({ erreur: 'cle' }, 403);
+        const texte = await req.text();
+        if (texte.length > 4000) return repondre({ erreur: 'taille' }, 413);
+        try { JSON.parse(texte); } catch { return repondre({ erreur: 'json' }, 400); }
+        await env.VOTES.put('radio:a-suivre', texte, { expirationTtl: 6 * 3600 });
+        return repondre({ ok: true });
+      }
+      return repondre({ erreur: 'methode' }, 405);
+    }
 
     if (req.method === 'GET') {
       const id = url.searchParams.get('id') || '';

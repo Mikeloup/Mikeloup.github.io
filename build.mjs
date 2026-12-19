@@ -1968,6 +1968,8 @@ async function main() {
       flux: appConf.radioFlux || '',
       enDirect: appConf.radioEnDirect || '',
       pochettes: appConf.radioPochettes || {},
+      // « A suivre » publie par le programmateur du mini (19/12).
+      aSuivre: appConf.radioASuivre || '',
     },
     tv: {
       nom: appConf.tvNom || 'Tandem TV',

@@ -238,8 +238,10 @@ struct ConfigApp: Decodable {
         /// Visuel carre par emission (nom de l'emission -> adresse d'image),
         /// choisi a la main dans site.config.json (app.radioPochettes).
         var pochettes: [String: String] = [:]
+        /// « A suivre » publie par le programmateur du Mac mini.
+        var aSuivre: String = ""
 
-        enum CodingKeys: String, CodingKey { case nom, flux, enDirect, pochettes }
+        enum CodingKeys: String, CodingKey { case nom, flux, enDirect, pochettes, aSuivre }
         init() {}
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -247,6 +249,7 @@ struct ConfigApp: Decodable {
             flux = (try? c.decodeIfPresent(String.self, forKey: .flux)) ?? ""
             enDirect = (try? c.decodeIfPresent(String.self, forKey: .enDirect)) ?? ""
             pochettes = (try? c.decodeIfPresent([String: String].self, forKey: .pochettes)) ?? [:]
+            aSuivre = (try? c.decodeIfPresent(String.self, forKey: .aSuivre)) ?? ""
         }
     }
     struct TV: Decodable {
@@ -283,6 +286,7 @@ struct ConfigApp: Decodable {
         var c = ConfigApp()
         c.radio.flux = "https://studio21.radiolize.com/radio/8190/radio.mp3"
         c.radio.enDirect = "https://studio21.radiolize.com/api/nowplaying/113"
+        c.radio.aSuivre = "https://tandem-sondage.mikeloup1976.workers.dev/radio"
         c.tv.flux = "http://replay1-il.annatel.tv/tandem/video.m3u8"
         c.liens.site = "https://www.tandemtv.net"
         c.liens.contact = "contact@tandemtv.org"

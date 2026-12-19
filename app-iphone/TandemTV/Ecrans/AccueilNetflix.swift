@@ -357,8 +357,15 @@ struct BandeauRadio: View {
                     .foregroundStyle(.white.opacity(0.95))
                     Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
                         .multilineTextAlignment(.leading)
-                    Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
-                        .font(.caption).foregroundStyle(.white.opacity(0.7))
+                    // « A suivre » du programmateur, sinon le prochain Flash.
+                    Group {
+                        if let s = lecteur.aSuivre {
+                            Text("À suivre · \(Formats.heure.string(from: s.debut)) : \(s.emission)")
+                        } else {
+                            Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
+                        }
+                    }
+                    .font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: actif && lecteur.enLecture ? "pause.fill" : "play.fill")
