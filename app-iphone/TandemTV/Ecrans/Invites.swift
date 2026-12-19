@@ -32,7 +32,7 @@ struct InvitesEcran: View {
             .padding()
         }
         .background(Color("Nuit"))
-        .navigationTitle("Invités")
+        .navigationTitle("Invités et intervenants")
         .searchable(text: $recherche, prompt: "Un nom")
     }
 }
