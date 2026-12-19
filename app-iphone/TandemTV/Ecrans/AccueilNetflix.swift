@@ -68,10 +68,11 @@ struct HeroDirect: View {
         let p = contenu.antenne(horloge).enCours
         // Avec la grille : l'emission en cours ; sans grille : la chaine.
         // Plus de « TANDEM TV » en double sous le titre (Michael, 19/12).
-        let titre = p?.emission ?? contenu.config.tv.nom
-        let episode = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
-        let sous = p == nil ? "La chaîne TV, 24 h sur 24"
-            : [episode, contenu.config.tv.nom.uppercased()].compactMap { $0 }.joined(separator: "  •  ")
+        // Choix de Michael (19/12) : TANDEM TV en grand, puis en petit,
+        // sur deux lignes, le sujet puis le nom de l'emission.
+        let titre = contenu.config.tv.nom.uppercased()
+        let emission = p?.emission ?? ""
+        let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
 
         ZStack(alignment: .bottom) {
             Color.black
@@ -109,11 +110,20 @@ struct HeroDirect: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .shadow(color: .black.opacity(0.5), radius: 8)
-                Text(sous)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                if !sujet.isEmpty {
+                    Text(sujet)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                }
+                if !emission.isEmpty {
+                    Text(emission)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                }
 
                 HStack(spacing: 10) {
                     Button(action: ouvrirLeDirect) {
