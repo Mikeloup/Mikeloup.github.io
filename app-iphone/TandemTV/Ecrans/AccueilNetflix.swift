@@ -66,8 +66,12 @@ struct HeroDirect: View {
 
     var body: some View {
         let p = contenu.antenne(horloge).enCours
+        // Avec la grille : l'emission en cours ; sans grille : la chaine.
+        // Plus de « TANDEM TV » en double sous le titre (Michael, 19/12).
         let titre = p?.emission ?? contenu.config.tv.nom
-        let sous = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
+        let episode = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 }
+        let sous = p == nil ? "La chaîne TV, 24 h sur 24"
+            : [episode, contenu.config.tv.nom.uppercased()].compactMap { $0 }.joined(separator: "  •  ")
 
         ZStack(alignment: .bottom) {
             Color.black
@@ -92,7 +96,7 @@ struct HeroDirect: View {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Circle().fill(.white).frame(width: 8, height: 8).opacity(bat ? 0.3 : 1)
-                    Text("EN DIRECT").font(.caption.weight(.heavy)).tracking(0.8)
+                    Text("À L'ANTENNE").font(.caption.weight(.heavy)).tracking(0.8)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 4)
@@ -105,7 +109,7 @@ struct HeroDirect: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .shadow(color: .black.opacity(0.5), radius: 8)
-                Text([sous, "TANDEM TV"].compactMap { $0 }.joined(separator: "  •  "))
+                Text(sous)
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
@@ -113,7 +117,7 @@ struct HeroDirect: View {
 
                 HStack(spacing: 10) {
                     Button(action: ouvrirLeDirect) {
-                        Label("Regarder", systemImage: "play.fill")
+                        Label("Regarder la TV", systemImage: "play.fill")
                             .font(.headline)
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
                             .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 8))
@@ -122,7 +126,7 @@ struct HeroDirect: View {
                         coupe()
                         lecteur.ecouterDirect()
                     } label: {
-                        Label("Radio", systemImage: "headphones")
+                        Label("Écouter la radio", systemImage: "headphones")
                             .font(.headline)
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
                             .background(Color.tandemBleu, in: RoundedRectangle(cornerRadius: 8))
@@ -131,6 +135,14 @@ struct HeroDirect: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
                 .padding(.top, 6)
+
+                // Pour qui ne connait pas Tandem : une chaine, une radio,
+                // les memes emissions mais pas aux memes heures.
+                Text("La TV et la radio diffusent les mêmes émissions, à des horaires différents.")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 14)
@@ -312,9 +324,15 @@ struct BandeauRadio: View {
                 ZStack {
                     Color("Marine")
                     if let url = lecteur.vignetteEpisode {
+                        // Image entiere (16:9 ou carree) sur un fond flou :
+                        // plus de vignette coupee (Michael, 19/12).
                         AsyncImage(url: url) { phase in
-                            if let image = phase.image { image.resizable().scaledToFill() }
-                            else { Image("RadioPochette").resizable().scaledToFit() }
+                            if let image = phase.image {
+                                ZStack {
+                                    image.resizable().scaledToFill().blur(radius: 12).opacity(0.6)
+                                    image.resizable().scaledToFit()
+                                }
+                            } else { Image("RadioPochette").resizable().scaledToFit() }
                         }
                     } else {
                         Image("RadioPochette").resizable().scaledToFit()
@@ -326,7 +344,7 @@ struct BandeauRadio: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
                         Circle().fill(Color("Rouge")).frame(width: 7, height: 7)
-                        Text("RADIO EN DIRECT").font(.caption2.weight(.heavy)).tracking(0.6)
+                        Text("TANDEM RADIO · À L'ANTENNE").font(.caption2.weight(.heavy)).tracking(0.6)
                     }
                     .foregroundStyle(.white.opacity(0.9))
                     Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)

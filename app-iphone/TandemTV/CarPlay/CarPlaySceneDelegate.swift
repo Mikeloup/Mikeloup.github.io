@@ -65,7 +65,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let direct = CPListItem(
             text: Contenu.shared.config.radio.nom,
             // Comme sur l'iPhone : ce qui passe a l'antenne, meme sans l'ecouter.
-            detailText: lecteur.titreEnCours.isEmpty ? "En direct" : lecteur.titreEnCours,
+            detailText: lecteur.titreEnCours.isEmpty ? "À l'antenne" : lecteur.titreEnCours,
             image: lecteur.visuelEmission ?? pochette
         )
         direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
@@ -80,7 +80,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if !Contenu.shared.config.tv.flux.isEmpty {
             let programme = lecteur.programmeTV
             let item = CPListItem(
-                text: "Tandem TV en direct",
+                text: "Tandem TV (le son)",
                 detailText: programme.isEmpty ? "Le son de la chaîne" : programme,
                 image: lecteur.visuelTV ?? LecteurAudio.pochetteTV
             )
@@ -108,7 +108,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        var s = [CPListSection(items: [direct] + (tv.map { [$0] } ?? []), header: "En direct", sectionIndexTitle: nil)]
+        var s = [CPListSection(items: [direct] + (tv.map { [$0] } ?? []), header: "À l'antenne", sectionIndexTitle: nil)]
         if !flashs.isEmpty {
             s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
         }

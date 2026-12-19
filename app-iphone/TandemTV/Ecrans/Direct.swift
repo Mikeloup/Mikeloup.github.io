@@ -16,10 +16,10 @@ struct DirectEcran: View {
             // Deux gros boutons « en direct » bien visibles (demande de Michael,
             // 18/12) : l'actif en rouge direct, l'autre en gris.
             HStack(spacing: 10) {
-                BoutonDirect(titre: "TV en direct", icone: "tv", actif: mode.wrappedValue == .tv) {
+                BoutonDirect(titre: "Tandem TV", icone: "tv", actif: mode.wrappedValue == .tv) {
                     mode.wrappedValue = .tv
                 }
-                BoutonDirect(titre: "Radio en direct", icone: "dot.radiowaves.left.and.right", actif: mode.wrappedValue == .radio) {
+                BoutonDirect(titre: "Tandem Radio", icone: "dot.radiowaves.left.and.right", actif: mode.wrappedValue == .radio) {
                     mode.wrappedValue = .radio
                 }
             }
@@ -109,7 +109,7 @@ struct TVDirectEcran: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Circle().fill(Color("Rouge")).frame(width: 9, height: 9)
-                        Text("EN DIRECT").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
+                        Text("À L'ANTENNE").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
                     }
                     Text(contenu.config.tv.nom).font(.title.bold())
                     Text("Plein écran, AirPlay vers la télévision et image dans l'image : les boutons sont sur la vidéo.")

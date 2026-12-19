@@ -27,7 +27,7 @@ struct RadioEcran: View {
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
                     Circle().fill(Color("Rouge")).frame(width: 9, height: 9)
-                    Text("EN DIRECT").font(.caption.bold()).foregroundStyle(Color("Rouge"))
+                    Text("À L'ANTENNE").font(.caption.bold()).foregroundStyle(Color("Rouge"))
                 }
                 Text(contenu.config.radio.nom).font(.title.bold())
                 Text(!lecteur.titreEnCours.isEmpty ? lecteur.titreEnCours : "L'actualité d'Israël et du monde juif")

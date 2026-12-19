@@ -372,7 +372,7 @@ struct TuileTV: View {
         let p = contenu.antenne(horloge).enCours
         CadreTuile(
             couleurs: [Color(red: 0.62, green: 0.07, blue: 0.17), Color(red: 0.18, green: 0.03, blue: 0.09)],
-            etiquette: "TV EN DIRECT",
+            etiquette: "TV · À L'ANTENNE",
             titre: p?.emission ?? contenu.config.tv.nom,
             sousTitre: (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "La chaîne en continu",
             enLecture: false,
@@ -444,7 +444,7 @@ struct TuileRadio: View {
             : (lecteur.titreEnCours.isEmpty ? "L'info et les émissions, 24 h sur 24" : lecteur.titreEnCours)
         CadreTuile(
             couleurs: [Color(red: 0.17, green: 0.15, blue: 0.62), Color(red: 0.06, green: 0.04, blue: 0.22)],
-            etiquette: "RADIO EN DIRECT",
+            etiquette: "RADIO · À L'ANTENNE",
             titre: titre,
             sousTitre: sous,
             enLecture: actif && lecteur.enLecture,
@@ -507,7 +507,7 @@ struct TeleALaUne: View {
                 .overlay(alignment: .topLeading) {
                     HStack(spacing: 5) {
                         Circle().fill(.white).frame(width: 7, height: 7)
-                        Text("EN DIRECT").font(.caption.weight(.heavy))
+                        Text("À L'ANTENNE").font(.caption.weight(.heavy))
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -815,7 +815,7 @@ struct CarteTV: View {
                 VStack(alignment: .leading, spacing: 3) {
                     EnDirectPastille()
                     Text("Tandem TV").font(.headline)
-                    Text("La chaîne en direct, 24 h sur 24")
+                    Text("La chaîne TV, 24 h sur 24")
                         .font(.caption).opacity(0.8).lineLimit(1)
                 }
                 Spacer()
@@ -879,7 +879,7 @@ struct TitreEnDirect: View {
             HStack(spacing: 7) {
                 Circle().fill(.white).frame(width: 9, height: 9)
                     .opacity(bat ? 0.35 : 1)
-                Text("EN DIRECT").font(.headline.weight(.heavy)).tracking(0.8)
+                Text("À L'ANTENNE").font(.headline.weight(.heavy)).tracking(0.8)
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -896,7 +896,7 @@ struct EnDirectPastille: View {
     var body: some View {
         HStack(spacing: 4) {
             Circle().fill(Color("Rouge")).frame(width: 7, height: 7)
-            Text("EN DIRECT").font(.caption2.weight(.heavy))
+            Text("À L'ANTENNE").font(.caption2.weight(.heavy))
         }
     }
 }

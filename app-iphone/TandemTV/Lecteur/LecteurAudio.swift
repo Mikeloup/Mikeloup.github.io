@@ -69,7 +69,7 @@ final class LecteurAudio: ObservableObject {
         switch source {
         case .direct: return nomRadio
         case .flash(let f): return f.intitule
-        case .tvSon: return "Tandem TV en direct"
+        case .tvSon: return "Tandem TV"
         case nil: return ""
         }
     }
@@ -82,7 +82,7 @@ final class LecteurAudio: ObservableObject {
 
     var sousTitreAffiche: String {
         switch source {
-        case .direct: return titreEnCours.isEmpty ? "En direct" : titreEnCours
+        case .direct: return titreEnCours.isEmpty ? "À l'antenne" : titreEnCours
         case .flash(let f): return f.titres.first ?? "Flash Info"
         case .tvSon: return programmeTV.isEmpty ? "Le son de la chaîne" : programmeTV
         case nil: return ""
@@ -193,7 +193,7 @@ final class LecteurAudio: ObservableObject {
             MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? titreEnCours
                 : (source == .tvSon ? sousTitreAffiche : titreAffiche),
             MPMediaItemPropertyArtist: source == .direct ? nomRadio
-                : (source == .tvSon ? "Tandem TV en direct" : "Flash Info · Tandem TV"),
+                : (source == .tvSon ? "Tandem TV" : "Flash Info · Tandem TV"),
             MPNowPlayingInfoPropertyPlaybackRate: enLecture ? 1.0 : 0.0,
         ]
         if source == .direct || source == .tvSon {
@@ -337,10 +337,10 @@ final class LecteurAudio: ObservableObject {
                 logo.draw(in: CGRect(x: (c - l) / 2, y: 250, width: l, height: hauteur))
             }
             let centre = NSMutableParagraphStyle(); centre.alignment = .center
-            let pastille = CGRect(x: (c - 420) / 2, y: 700, width: 420, height: 100)
+            let pastille = CGRect(x: (c - 560) / 2, y: 700, width: 560, height: 100)
             UIColor(red: 0.878, green: 0.118, blue: 0.216, alpha: 1).setFill()   // Rouge #E01E37
             UIBezierPath(roundedRect: pastille, cornerRadius: 50).fill()
-            NSAttributedString(string: "●  EN DIRECT", attributes: [
+            NSAttributedString(string: "●  À L'ANTENNE", attributes: [
                 .font: UIFont.systemFont(ofSize: 54, weight: .heavy),
                 .foregroundColor: UIColor.white, .paragraphStyle: centre,
             ]).draw(with: pastille.insetBy(dx: 0, dy: 18), options: .usesLineFragmentOrigin, context: nil)

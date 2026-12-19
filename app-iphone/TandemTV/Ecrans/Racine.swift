@@ -20,7 +20,7 @@ struct Racine: View {
                 .tabItem { Label("Accueil", systemImage: "house.fill") }
                 .tag(Onglet.accueil)
             NavigationStack { DirectEcran() }
-                .tabItem { Label("Direct", systemImage: "dot.radiowaves.left.and.right") }
+                .tabItem { Label("Antenne", systemImage: "dot.radiowaves.left.and.right") }
                 .tag(Onglet.radio)
             NavigationStack { VideosEcran() }
                 .avecMiniLecteur()
