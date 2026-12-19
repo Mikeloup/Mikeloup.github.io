@@ -68,6 +68,8 @@ targets:
           - CFBundleURLName: net.tandemtv.app
             CFBundleURLSchemes: [tandemtv]
         UIBackgroundModes: [audio, remote-notification]
+        # Poppins (licence OFL) : la police la plus proche du logo (Michael, 19/12).
+        UIAppFonts: [Poppins-ExtraBold.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           # Le flux TV officiel (Annatel) n'existe qu'en http.

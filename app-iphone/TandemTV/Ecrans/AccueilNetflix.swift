@@ -11,6 +11,10 @@ enum Police {
     static func titre(_ taille: CGFloat, relativeTo style: Font.TextStyle = .title3) -> Font {
         .custom("IowanOldStyle-Bold", size: taille, relativeTo: style)
     }
+    /// Proche du logo TANDEM : sans empattement, tres gras (Poppins ExtraBold).
+    static func logo(_ taille: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
+        .custom("Poppins-ExtraBold", size: taille, relativeTo: style)
+    }
 }
 
 extension Color {
@@ -104,7 +108,7 @@ struct HeroDirect: View {
                 .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 4))
 
                 Text(titre)
-                    .font(Police.titre(34, relativeTo: .largeTitle))
+                    .font(Police.logo(34, relativeTo: .largeTitle))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -115,7 +119,7 @@ struct HeroDirect: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 if !emission.isEmpty {
                     Text(emission)

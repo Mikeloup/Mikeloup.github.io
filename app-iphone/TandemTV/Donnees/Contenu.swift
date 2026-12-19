@@ -58,7 +58,8 @@ final class Contenu: ObservableObject {
             }
             personnes = x.sorted { $0.videoIds.count > $1.videoIds.count }
         }
-        if let x = rg.valeur { grille = x }
+        if let x = rg.valeur, !x.isEmpty { grille = x }
+        else if grille.isEmpty, let x = await Self.grilleDuSite(), !x.isEmpty { grille = x }
 
         if let x = rc.valeur { config = x }
         if let x = rv.valeur {
@@ -109,6 +110,44 @@ final class Contenu: ObservableObject {
               let (data, _) = try? await URLSession.shared.data(from: url),
               let f = try? JSONDecoder().decode(Fichier.self, from: data) else { return }
         mediasAmis = f.partenaires
+    }
+
+    // MARK: Grille de secours
+
+    /// Avant la fusion, /app/grille.json n'existe pas : on lit la page
+    /// /grille/ du site (une <li class="g-prog" data-heure> par programme).
+    private static func grilleDuSite() async -> [JourGrille]? {
+        let url = Site.base.appendingPathComponent("grille/")
+        guard let (data, rep) = try? await URLSession.shared.data(from: url),
+              (rep as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let html = String(decoding: data, as: UTF8.self)
+        guard let reJour = try? NSRegularExpression(pattern: #"id="jour-(\d{4}-\d{2}-\d{2})""#),
+              let reProg = try? NSRegularExpression(pattern: #"<li class="g-prog" data-heure="(\d{2}:\d{2})">([\s\S]*?)</li>"#),
+              let reEm = try? NSRegularExpression(pattern: #"<span class="g-emission">([\s\S]*?)</span>\s*<span"#),
+              let reTi = try? NSRegularExpression(pattern: #"<span class="g-titre">([\s\S]*?)</span>"#) else { return nil }
+        func groupe(_ re: NSRegularExpression, _ t: String) -> String {
+            guard let m = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)),
+                  let r = Range(m.range(at: 1), in: t) else { return "" }
+            return RevueDePresse.texte(String(t[r]))
+        }
+        let jours = reJour.matches(in: html, range: NSRange(html.startIndex..., in: html))
+        var res: [JourGrille] = []
+        for (i, m) in jours.enumerated() {
+            guard let rd = Range(m.range(at: 1), in: html), let r0 = Range(m.range, in: html) else { continue }
+            let fin = i + 1 < jours.count ? (Range(jours[i + 1].range, in: html)?.lowerBound ?? html.endIndex) : html.endIndex
+            let bloc = String(html[r0.upperBound..<fin])
+            var j = JourGrille()
+            j.date = String(html[rd])
+            for p in reProg.matches(in: bloc, range: NSRange(bloc.startIndex..., in: bloc)) {
+                guard let rh = Range(p.range(at: 1), in: bloc), let rc = Range(p.range(at: 2), in: bloc) else { continue }
+                let corps = String(bloc[rc])
+                j.programmes.append(JourGrille.Programme(heure: String(bloc[rh]), emission: groupe(reEm, corps),
+                                                         titre: groupe(reTi, corps), video: ""))
+            }
+            if !j.programmes.isEmpty { res.append(j) }
+            if res.count >= 2 { break }
+        }
+        return res
     }
 
     // MARK: Pages juridiques

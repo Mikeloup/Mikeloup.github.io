@@ -38,7 +38,7 @@ struct CarteVideo: View {
         VStack(alignment: .leading, spacing: 6) {
             Vignette(url: video.vignette, duree: video.dureeLisible)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-            Text(video.titre).font(.subheadline.weight(.semibold)).lineLimit(2)
+            Text(video.titreCourt).font(.subheadline.weight(.semibold)).lineLimit(2)
                 .multilineTextAlignment(.leading).foregroundStyle(.primary)
             Text(video.emission).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -160,5 +160,16 @@ struct EtatVide: View {
             }
         }
         .frame(maxWidth: .infinity).padding(40)
+    }
+}
+
+
+extension Video {
+    /// Le titre sans la signature « | Nom de l'invite » : l'emission est
+    /// deja ecrite dessous, et la carte tient en deux lignes (Michael, 19/12).
+    var titreCourt: String {
+        guard let r = titre.range(of: " | ", options: .backwards) else { return titre }
+        let debut = titre[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
+        return debut.count >= 12 ? debut : titre
     }
 }
