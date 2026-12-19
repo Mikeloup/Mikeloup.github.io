@@ -351,8 +351,10 @@ struct BandeauRadio: View {
                         Text("NOUVEAU")
                             .font(.system(size: 9, weight: .heavy)).tracking(0.5)
                             .padding(.horizontal, 5).padding(.vertical, 2)
+                            .lineLimit(1).fixedSize()
                             .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
                         Text("TANDEM RADIO").font(.caption2.weight(.heavy)).tracking(0.6)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(.white.opacity(0.95))
                     Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
@@ -365,7 +367,8 @@ struct BandeauRadio: View {
                             Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
                         }
                     }
-                    .font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                    .font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(2)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: actif && lecteur.enLecture ? "pause.fill" : "play.fill")
