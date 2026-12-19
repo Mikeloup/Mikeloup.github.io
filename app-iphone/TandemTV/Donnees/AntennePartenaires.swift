@@ -4,7 +4,8 @@ import Foundation
 /// le canal Annatel), avec son dernier passage dans la grille TV.
 struct PartenaireAntenne: Identifiable, Hashable {
     let id: String            // cle dans data/partenaires.json
-    let nom: String
+    let nom: String           // l'animateur (Michael, 19/12 : le nom, pas l'emission)
+    let emission: String
     let description: String
     let image: String         // /assets/partenaires/… ou vide
     let lien: String          // chaine YouTube ou compte Instagram
@@ -14,6 +15,8 @@ struct PartenaireAntenne: Identifiable, Hashable {
 
     /// Sources qui ne sont pas des intervenants (medias, comptes officiels).
     static let exclues: Set<String> = ["dover-tsahal", "leon-le-media", "betsarfatit", "kfir-almagor"]
+    /// Sources dont le nom est deja celui de la personne.
+    static let personnes: Set<String> = ["solal-israel"]
     /// Animateur connu d'une source -> slug de son portrait.
     static let animateurs: [String: String] = ["un-jour-une-histoire": "haim-musicant"]
 }
@@ -49,7 +52,8 @@ extension Contenu {
         }
         async let p = json("data/partenaires.json")
         async let g = json("data/grille.json")
-        let (part, grille) = await (p, g)
+        async let e = json("data/grille-emissions.json")
+        let (part, grille, ems) = await (p, g, e)
         guard let sources = part?["sources"] as? [String: [String: Any]],
               let lignes = grille?["rows"] as? [[String: Any]] else { return [] }
 
@@ -70,9 +74,16 @@ extension Contenu {
         for (cle, s) in sources where !PartenaireAntenne.exclues.contains(cle) {
             let progs = (s["programmes"] as? [String]) ?? []
             guard let d = progs.compactMap({ dernier[$0] }).max() else { continue }
+            let emission = (s["nom"] as? String) ?? cle
+            // Le nom de l'animateur (data/grille-emissions.json « presentateur ») ;
+            // une source sans animateur connu n'est pas affichee.
+            let animateur = progs.compactMap { (ems?[$0] as? [String: Any])?["presentateur"] as? String }
+                .first { !$0.isEmpty }
+            guard let nom = animateur ?? (PartenaireAntenne.personnes.contains(cle) ? emission : nil) else { continue }
             res.append(PartenaireAntenne(
                 id: cle,
-                nom: (s["nom"] as? String) ?? cle,
+                nom: nom,
+                emission: emission,
                 description: (s["description"] as? String) ?? "",
                 image: (s["image"] as? String) ?? "",
                 lien: (s["url"] as? String) ?? "",

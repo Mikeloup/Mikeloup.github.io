@@ -146,7 +146,8 @@ struct PartenaireEcran: View {
                     .frame(maxWidth: 260)
                     .frame(maxWidth: .infinity)
                 Text(partenaire.nom).font(Police.titre(26, relativeTo: .title)).foregroundStyle(.white)
-                Text("Partenaire diffusé sur Tandem TV").font(.caption.weight(.semibold)).foregroundStyle(Color.tandemCiel)
+                Text(partenaire.emission == partenaire.nom ? "Partenaire diffusé sur Tandem TV" : "\(partenaire.emission) · partenaire diffusé sur Tandem TV")
+                    .font(.caption.weight(.semibold)).foregroundStyle(Color.tandemCiel)
                 if !partenaire.description.isEmpty {
                     Text(partenaire.description).font(.body).foregroundStyle(.white.opacity(0.9))
                 }
