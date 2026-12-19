@@ -98,7 +98,7 @@ struct Tuile: View {
                 .frame(width: 48, height: 48)
                 .background(teinte.gradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             Spacer(minLength: 12)
-            Text(titre).font(.headline).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+            Text(titre).font(.headline).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.85)
             Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .padding(14)
