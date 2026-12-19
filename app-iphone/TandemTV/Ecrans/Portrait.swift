@@ -7,12 +7,13 @@ import Vision
 struct PortraitPersonne: View {
     @EnvironmentObject private var contenu: Contenu
     let personne: Personne
+    var fond: Color = Color("Marine")
     @State private var image: UIImage?
     @State private var fini = false
 
     var body: some View {
         ZStack {
-            Color("Marine")
+            fond
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else if fini {
