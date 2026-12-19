@@ -297,6 +297,7 @@ struct ConfigApp: Decodable {
             "Breslev Boost": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/breslev-boost.jpg",
             "Le rendez-vous de Solal Fakiel": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/solal-fakiel.jpg",
             "Flash Info": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/flash-info.jpg",
+            "Cartes postales": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/cartes-postales.jpg",
         ]
         return c
     }()
