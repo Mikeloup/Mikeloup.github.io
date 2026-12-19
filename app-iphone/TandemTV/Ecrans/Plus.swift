@@ -36,8 +36,8 @@ struct PlusEcran: View {
                             Tuile(titre: "Revue de presse", detail: "Matin, midi, soir", icone: "doc.text.magnifyingglass", teinte: .orange)
                         }
                     }
-                    Button { page = LienWeb(url: Site.base.appendingPathComponent("a-propos/")) } label: {
-                        Tuile(titre: "Qui sommes-nous", detail: "La chaîne", icone: "person.2.fill", teinte: .pink)
+                    NavigationLink { AProposEcran() } label: {
+                        Tuile(titre: "Qui sommes-nous", detail: "Chaîne, contact, partenaires", icone: "person.2.fill", teinte: .pink)
                     }
                     Button {
                         if Notifications.autorisees {

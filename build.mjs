@@ -2064,6 +2064,11 @@ async function main() {
     }
     await writeFile('app/sujets.json', JSON.stringify(sujets));
   }
+  // Medias amis, pour la page « Qui sommes-nous » de l'app.
+  {
+    const pm = await readJson(path.join(ROOT, 'data', 'partenaires-medias.json'), {});
+    await writeFile('app/partenaires.json', JSON.stringify(pm.partenaires || []));
+  }
   await writeFile('app/medias.json', JSON.stringify(
     rayPubliables.map((r) => ({
       id: r.id,

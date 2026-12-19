@@ -405,3 +405,28 @@ struct Sujet: Decodable, Identifiable, Hashable {
 
     var image: URL? { Site.url(photo) }
 }
+
+
+// MARK: - Medias amis (/app/partenaires.json ; avant la fusion, le depot)
+
+struct MediaAmi: Decodable, Identifiable {
+    var id: String { cle }
+    let cle: String
+    let nom: String
+    let baseline: String
+    let logo: String
+    let visuel: String
+    let description: String
+    let liens: [Lien]
+
+    struct Lien: Decodable, Hashable { let libelle: String; let url: String }
+    enum CodingKeys: String, CodingKey { case cle, nom, baseline, logo, visuel, description, liens }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        nom = c.texte(.nom)
+        cle = { let k = c.texte(.cle); return k.isEmpty ? c.texte(.nom) : k }()
+        baseline = c.texte(.baseline); logo = c.texte(.logo); visuel = c.texte(.visuel)
+        description = c.texte(.description)
+        liens = (try? c.decode([Lien].self, forKey: .liens)) ?? []
+    }
+}

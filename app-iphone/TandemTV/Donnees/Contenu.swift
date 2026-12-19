@@ -14,6 +14,7 @@ final class Contenu: ObservableObject {
     @Published private(set) var medias: [ReferenceMedia] = []
     @Published private(set) var personnes: [Personne] = []
     @Published private(set) var sujets: [Sujet] = []
+    @Published private(set) var mediasAmis: [MediaAmi] = []
     @Published private(set) var config: ConfigApp = .defaut
     @Published private(set) var grille: [JourGrille] = []
     @Published private(set) var chargement = false
@@ -96,6 +97,18 @@ final class Contenu: ObservableObject {
     func portrait(de personne: Personne) -> URL? {
         if let u = Site.url(personne.photo) { return u }
         return videos(de: personne).first?.vignette
+    }
+
+    // MARK: Medias amis
+
+    func chargerMediasAmis() async {
+        let r: Reponse<[MediaAmi]> = await lire("app/partenaires.json")
+        if let x = r.valeur, !x.isEmpty { mediasAmis = x; return }
+        struct Fichier: Decodable { let partenaires: [MediaAmi] }
+        guard let url = URL(string: Self.depot + "data/partenaires-medias.json"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let f = try? JSONDecoder().decode(Fichier.self, from: data) else { return }
+        mediasAmis = f.partenaires
     }
 
     // MARK: Sujets
