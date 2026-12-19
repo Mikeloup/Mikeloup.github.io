@@ -13,6 +13,7 @@ final class Contenu: ObservableObject {
     @Published private(set) var flashs: [EditionFlash] = []
     @Published private(set) var medias: [ReferenceMedia] = []
     @Published private(set) var personnes: [Personne] = []
+    @Published private(set) var sujets: [Sujet] = []
     @Published private(set) var config: ConfigApp = .defaut
     @Published private(set) var grille: [JourGrille] = []
     @Published private(set) var chargement = false
@@ -95,6 +96,56 @@ final class Contenu: ObservableObject {
     func portrait(de personne: Personne) -> URL? {
         if let u = Site.url(personne.photo) { return u }
         return videos(de: personne).first?.vignette
+    }
+
+    // MARK: Sujets
+
+    func chargerSujets() async {
+        let r: Reponse<[Sujet]> = await lire("app/sujets.json")
+        if let x = r.valeur, !x.isEmpty { sujets = x; return }
+        let x = await Self.sujetsDuDepot()
+        if !x.isEmpty { sujets = x }
+    }
+
+    /// Le texte d'un sujet : deja la avec /app/sujets.json, sinon lu dans le depot.
+    func texte(de sujet: Sujet) async -> String {
+        if !sujet.texte.isEmpty { return sujet.texte }
+        guard let url = URL(string: "\(Self.depot)content/sujets/\(sujet.slug).md"),
+              let (data, _) = try? await URLSession.shared.data(from: url) else { return "" }
+        let t = String(decoding: data, as: UTF8.self)
+        if let i = sujets.firstIndex(where: { $0.slug == sujet.slug }) { sujets[i].texte = t }
+        return t
+    }
+
+    private static let depot = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/main/"
+
+    private static func sujetsDuDepot() async -> [Sujet] {
+        func json(_ chemin: String) async -> Any? {
+            guard let url = URL(string: depot + chemin),
+                  let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+            return try? JSONSerialization.jsonObject(with: data)
+        }
+        async let c = json("site.config.json")
+        async let p = json("data/photos-sujets.json")
+        let (config, photos) = await (c as? [String: Any], p as? [String: [String: Any]])
+        let pages = (config?["pages"] as? [[String: Any]]) ?? []
+        return pages.compactMap { pg in
+            guard let slug = pg["slug"] as? String, slug.hasPrefix("sujets/") else { return nil }
+            let ph = photos?[slug]
+            let fichier = ph?["fichier"] as? String ?? ""
+            let auteur = ph?["auteur"] as? String ?? ""
+            let licence = ph?["licence"] as? String ?? ""
+            return Sujet(
+                slug: String(slug.dropFirst("sujets/".count)),
+                titre: pg["title"] as? String ?? "",
+                menu: pg["menuTitle"] as? String ?? (pg["title"] as? String ?? ""),
+                description: pg["description"] as? String ?? "",
+                groupe: pg["groupe"] as? String ?? "",
+                photo: fichier.isEmpty ? "" : "/assets/\(fichier)",
+                credit: auteur.isEmpty ? "" : "Photo : \(auteur)\(licence.isEmpty ? "" : " (\(licence))")",
+                texte: ""
+            )
+        }
     }
 
     private static func fichesDuDepot() async -> [String: [String: String]] {

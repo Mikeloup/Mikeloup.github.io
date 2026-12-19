@@ -375,3 +375,33 @@ struct Personne: Decodable, Identifiable, Hashable {
         videoIds = ((try? c.decode([Ref].self, forKey: .videos)) ?? []).map(\.id)
     }
 }
+
+
+// MARK: - Sujets (/app/sujets.json ; avant la fusion, le depot)
+
+struct Sujet: Decodable, Identifiable, Hashable {
+    var id: String { slug }
+    let slug: String
+    var titre: String
+    var menu: String
+    var description: String
+    var groupe: String
+    var photo: String
+    var credit: String
+    var texte: String
+
+    init(slug: String, titre: String, menu: String, description: String, groupe: String, photo: String, credit: String, texte: String) {
+        self.slug = slug; self.titre = titre; self.menu = menu; self.description = description
+        self.groupe = groupe; self.photo = photo; self.credit = credit; self.texte = texte
+    }
+
+    enum CodingKeys: String, CodingKey { case slug, titre, menu, description, groupe, photo, credit, texte }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        slug = try c.decode(String.self, forKey: .slug)
+        titre = c.texte(.titre); menu = c.texte(.menu); description = c.texte(.description)
+        groupe = c.texte(.groupe); photo = c.texte(.photo); credit = c.texte(.credit); texte = c.texte(.texte)
+    }
+
+    var image: URL? { Site.url(photo) }
+}

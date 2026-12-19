@@ -2039,6 +2039,31 @@ async function main() {
       adresse: appConf.sondageAdresse || '',
     } : {}));
   }
+  // Les pages « Sujets » pour l'app (Michael, 19/12 : en ecrans natifs).
+  // Le texte part en markdown brut ({{video:ID}} compris) : l'app le met en
+  // page elle-meme.
+  {
+    const photos = await readJson(path.join(ROOT, 'data', 'photos-sujets.json'), {});
+    const sujets = [];
+    for (const pg of (config.pages || []).filter((x) => (x.slug || '').startsWith('sujets/'))) {
+      const nom = pg.slug.slice('sujets/'.length);
+      let texte = '';
+      try { texte = await fs.readFile(path.join(ROOT, 'content', 'sujets', `${nom}.md`), 'utf8'); } catch { continue; }
+      const ph = photos[pg.slug];
+      sujets.push({
+        slug: nom,
+        titre: pg.title || '',
+        menu: pg.menuTitle || pg.title || '',
+        description: pg.description || '',
+        groupe: pg.groupe || '',
+        date: pg.dateModified || pg.datePublished || '',
+        photo: ph?.fichier ? `/assets/${ph.fichier}` : '',
+        credit: ph?.auteur ? `Photo : ${ph.auteur}${ph.licence ? ` (${ph.licence})` : ''}` : '',
+        texte,
+      });
+    }
+    await writeFile('app/sujets.json', JSON.stringify(sujets));
+  }
   await writeFile('app/medias.json', JSON.stringify(
     rayPubliables.map((r) => ({
       id: r.id,
