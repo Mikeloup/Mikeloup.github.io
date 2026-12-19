@@ -160,6 +160,7 @@ struct AccueilEcran: View {
         .navigationDestination(for: Emission.self) { EmissionEcran(emission: $0) }
         .navigationDestination(for: Personne.self) { PersonneEcran(personne: $0) }
         .navigationDestination(for: EditionFlash.self) { FlashDetailEcran(flash: $0) }
+        .navigationDestination(for: PageApp.self) { DestinationPage(page: $0) }
         .fullScreenCover(item: $flashOuvert) { o in
             FlashVertical(editions: contenu.flashs, depart: o.index, fermer: { flashOuvert = nil })
         }

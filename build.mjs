@@ -1621,6 +1621,9 @@ async function main() {
     warn(`data/photos-sujets.json décrit ${photosOrphelines.length} photo(s) pour des pages `
       + `qui n'existent pas : ${photosOrphelines.join(', ')}. Elles ne s'afficheront nulle part.`);
   }
+  // Pages juridiques pour l'app (Confidentialite, Mentions legales), en
+  // markdown, notes deja remplies.
+  const pagesApp = [];
   for (const pg of config.pages || []) {
     let md;
     try {
@@ -1734,6 +1737,17 @@ async function main() {
       .replace(/\{\{analytics\}\}/g, analyticsNote)
       .replace(/\{\{push\}\}/g, pushNote)
       .replace(/\{\{newsletter\}\}/g, newsletterNote))));
+    if (['confidentialite', 'mentions-legales'].includes(pg.slug)) {
+      pagesApp.push({
+        slug: pg.slug,
+        titre: pg.title || '',
+        texte: md
+          .replace(/\{\{email\}\}/g, config.contactEmail)
+          .replace(/\{\{analytics\}\}/g, analyticsNote)
+          .replace(/\{\{push\}\}/g, pushNote)
+          .replace(/\{\{newsletter\}\}/g, newsletterNote),
+      });
+    }
     // La mise en page (chapo, sommaire, renvois) ne s'applique qu'aux pages de
     // sujet : les mentions legales n'ont pas besoin d'un sommaire.
     let htmlFinal = pg.slug.startsWith('sujets/')
@@ -2071,6 +2085,7 @@ async function main() {
     const pm = await readJson(path.join(ROOT, 'data', 'partenaires-medias.json'), {});
     await writeFile('app/partenaires.json', JSON.stringify(pm.partenaires || []));
   }
+  await writeFile('app/pages.json', JSON.stringify(pagesApp));
   await writeFile('app/medias.json', JSON.stringify(
     rayPubliables.map((r) => ({
       id: r.id,

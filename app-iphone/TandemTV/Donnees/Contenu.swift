@@ -111,6 +111,24 @@ final class Contenu: ObservableObject {
         mediasAmis = f.partenaires
     }
 
+    // MARK: Pages juridiques
+
+    /// Confidentialite ou mentions legales : /app/pages.json, sinon le markdown
+    /// de la branche de l'app (avant la fusion), notes du site retirees.
+    func pageTexte(_ slug: String) async -> (titre: String, texte: String) {
+        struct Page: Decodable { let slug: String; let titre: String; let texte: String }
+        let r: Reponse<[Page]> = await lire("app/pages.json")
+        if let p = r.valeur?.first(where: { $0.slug == slug }) { return (p.titre, p.texte) }
+        let titres = ["confidentialite": "Politique de confidentialité", "mentions-legales": "Mentions légales"]
+        let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/"
+        guard let url = URL(string: "\(base)content/\(slug).md"),
+              let (data, _) = try? await URLSession.shared.data(from: url) else { return (titres[slug] ?? "", "") }
+        var t = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: "{{email}}", with: config.liens.contact.isEmpty ? "contact@tandemtv.org" : config.liens.contact)
+        t = t.replacingOccurrences(of: #"\n## [^\n]+\n+\{\{[a-z]+\}\}\n"#, with: "\n", options: .regularExpression)
+        return (titres[slug] ?? "", t)
+    }
+
     // MARK: Sujets
 
     func chargerSujets() async {

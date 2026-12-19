@@ -77,6 +77,8 @@ struct Racine: View {
             case "video": if let v = contenu.videos.first { cheminAccueil.append(v) }
             case "flash": if let f = contenu.dernierFlash { cheminAccueil.append(f) }
             case "widget": apercuWidgets = true
+            case "revue": cheminAccueil.append(PageApp.revue)
+            case "confidentialite": cheminAccueil.append(PageApp.confidentialite)
             default: break
             }
         }

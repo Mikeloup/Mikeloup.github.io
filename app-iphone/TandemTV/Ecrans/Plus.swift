@@ -31,10 +31,8 @@ struct PlusEcran: View {
                     NavigationLink { MediasEcran() } label: {
                         Tuile(titre: "Dans les médias", detail: "\(contenu.medias.count) articles", icone: "newspaper.fill", teinte: .teal)
                     }
-                    if let url = URL(string: contenu.config.liens.revueDePresse), !contenu.config.liens.revueDePresse.isEmpty {
-                        Button { page = LienWeb(url: url) } label: {
-                            Tuile(titre: "Revue de presse", detail: "Matin, midi, soir", icone: "doc.text.magnifyingglass", teinte: .orange)
-                        }
+                    NavigationLink(value: PageApp.revue) {
+                        Tuile(titre: "Revue de presse", detail: "Matin, midi, soir", icone: "doc.text.magnifyingglass", teinte: .orange)
                     }
                     NavigationLink { AProposEcran() } label: {
                         Tuile(titre: "Qui sommes-nous", detail: "Chaîne, contact, partenaires", icone: "person.2.fill", teinte: .pink)
@@ -65,7 +63,10 @@ struct PlusEcran: View {
                 }
 
                 VStack(spacing: 6) {
-                    Button("Confidentialité") { page = LienWeb(url: Site.base.appendingPathComponent("confidentialite/")) }
+                    HStack(spacing: 16) {
+                        NavigationLink("Confidentialité", value: PageApp.confidentialite)
+                        NavigationLink("Mentions légales", value: PageApp.mentions)
+                    }
                     Text("Tandem TV · version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                     if contenu.horsLigne { Label("Hors ligne : dernier contenu connu", systemImage: "wifi.slash") }
                 }
@@ -80,6 +81,7 @@ struct PlusEcran: View {
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
         .navigationDestination(for: Personne.self) { PersonneEcran(personne: $0) }
         .navigationDestination(for: Sujet.self) { SujetEcran(sujet: $0) }
+        .navigationDestination(for: PageApp.self) { DestinationPage(page: $0) }
     }
 }
 
