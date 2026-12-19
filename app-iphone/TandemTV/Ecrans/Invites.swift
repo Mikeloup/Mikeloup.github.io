@@ -24,8 +24,10 @@ struct InvitesEcran: View {
                 }
                 // Deux parties (Michael, 19/12) : l'equipe qui anime les
                 // emissions, puis les invites.
-                let equipe = liste.filter { !$0.presente.isEmpty || !$0.role.isEmpty }
-                let invites = liste.filter { $0.presente.isEmpty && $0.role.isEmpty }
+                // L'equipe = ceux qui presentent une emission. Un invite qui a
+                // une fonction (medecin, avocat...) reste un invite.
+                let equipe = liste.filter { !$0.presente.isEmpty }
+                let invites = liste.filter { $0.presente.isEmpty }
                 if !equipe.isEmpty { partie("Les intervenants", "Ils animent les émissions de Tandem TV", equipe) }
                 if !invites.isEmpty { partie("Les invités", "Passés à l'antenne de Tandem TV", invites) }
             }
