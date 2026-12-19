@@ -38,6 +38,8 @@ final class LecteurAudio: ObservableObject {
     @Published private(set) var erreur: String?
     /// Prochaine emission annoncee par le programmateur (nom, heure de debut).
     @Published private(set) var aSuivre: (emission: String, debut: Date)?
+    /// « Au programme » : les prochaines emissions publiees par le programmateur du mini.
+    @Published private(set) var programme: [ProgrammeRadio] = []
 
     private let player = AVPlayer()
     private var observations: [NSKeyValueObservation] = []
@@ -285,8 +287,19 @@ final class LecteurAudio: ObservableObject {
             ? ConfigApp.defaut.radio.aSuivre : Contenu.shared.config.radio.aSuivre
         guard let url = URL(string: base),
               let (data, _) = try? await URLSession.shared.data(from: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let suite = json["a_suivre"] as? [String: Any],
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            aSuivre = nil
+            return
+        }
+        let iso = ISO8601DateFormatter()
+        let liste: [ProgrammeRadio] = ((json["prochains"] as? [[String: Any]]) ?? []).compactMap { x in
+            guard let e = x["emission"] as? String, !e.isEmpty,
+                  let t = x["debut"] as? String, let d = iso.date(from: t) else { return nil }
+            return ProgrammeRadio(emission: e, titre: (x["titre"] as? String) ?? "", debut: d)
+        }
+        // Rien de plus vieux que 10 min, rien au-dela de 6 h : sinon le mini est muet.
+        programme = liste.filter { $0.debut > Date().addingTimeInterval(-10 * 60) && $0.debut < Date().addingTimeInterval(6 * 3600) }
+        guard let suite = json["a_suivre"] as? [String: Any],
               let nom = suite["emission"] as? String, !nom.isEmpty,
               let texte = suite["debut"] as? String,
               let debut = ISO8601DateFormatter().date(from: texte) else {
@@ -457,4 +470,12 @@ final class LecteurAudio: ObservableObject {
             sous.draw(with: CGRect(x: 40, y: y + 95, width: c - 80, height: 55), options: .usesLineFragmentOrigin, context: nil)
         }
     }
+}
+
+/// Une emission a venir sur Tandem Radio.
+struct ProgrammeRadio: Identifiable, Hashable {
+    var id: String { "\(debut.timeIntervalSince1970)-\(emission)" }
+    let emission: String
+    let titre: String
+    let debut: Date
 }

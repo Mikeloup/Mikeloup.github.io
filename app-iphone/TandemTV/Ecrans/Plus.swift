@@ -17,7 +17,7 @@ struct PlusEcran: View {
                         Tuile(titre: "Rechercher", detail: "\(contenu.videos.count) vidéos", icone: "magnifyingglass", teinte: .indigo)
                     }
                     NavigationLink { InvitesEcran() } label: {
-                        Tuile(titre: "Invités et intervenants", detail: "\(contenu.personnes.count) visages", icone: "person.3.fill", teinte: .mint)
+                        Tuile(titre: "Invités et intervenants", detail: "Chroniqueurs et invités", icone: "person.3.fill", teinte: .mint)
                     }
                     NavigationLink { SujetsEcran() } label: {
                         Tuile(titre: "Sujets", detail: "Israël, histoire, langue", icone: "map.fill", teinte: .green)
@@ -26,7 +26,7 @@ struct PlusEcran: View {
                         Tuile(titre: "Émissions", detail: "\(contenu.emissions.count) rendez-vous", icone: "square.grid.2x2.fill", teinte: .purple)
                     }
                     NavigationLink { ProgrammesEcran() } label: {
-                        Tuile(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
+                        Tuile(titre: "Grille TV et radio", detail: "Les horaires", icone: "calendar", teinte: .blue)
                     }
                     NavigationLink { MediasEcran() } label: {
                         Tuile(titre: "Dans les médias", detail: "\(contenu.medias.count) articles", icone: "newspaper.fill", teinte: .teal)

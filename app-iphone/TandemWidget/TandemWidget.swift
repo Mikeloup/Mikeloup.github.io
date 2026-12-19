@@ -45,7 +45,7 @@ struct WidgetRadio: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "TandemRadio", provider: FournisseurRadio()) { VueWidgetRadio(entree: $0) }
             .configurationDisplayName("Tandem Radio")
-            .description("Le direct en un geste, et les titres du dernier Flash Info.")
+            .description("Tandem Radio en un geste, et les titres du dernier Flash Info.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
     }
 }

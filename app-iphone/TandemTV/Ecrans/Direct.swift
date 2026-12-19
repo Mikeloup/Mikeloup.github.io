@@ -32,7 +32,7 @@ struct DirectEcran: View {
             }
         }
         .background(Color("Nuit"))
-        .navigationTitle("Direct")
+        .navigationTitle("Antenne")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -112,8 +112,6 @@ struct TVDirectEcran: View {
                         Text("À L'ANTENNE").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
                     }
                     Text(contenu.config.tv.nom).font(.title.bold())
-                    Text("Plein écran, AirPlay vers la télévision et image dans l'image : les boutons sont sur la vidéo.")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal)
 

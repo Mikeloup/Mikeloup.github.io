@@ -19,7 +19,7 @@ struct ProgrammesEcran: View {
             }
         }
         .background(Color("Nuit"))
-        .navigationTitle("Programmes")
+        .navigationTitle("Grille TV et radio")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

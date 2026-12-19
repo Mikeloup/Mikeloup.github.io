@@ -56,10 +56,6 @@ struct AccueilEcran: View {
                     .padding(.horizontal)
                     .padding(.top, 16)
 
-                CarteRadioVoiture()
-                    .padding(.horizontal)
-                    .padding(.top, 10)
-
                 VStack(alignment: .leading, spacing: 28) {
                     InvitationNotifications()
                         .padding(.horizontal)
@@ -107,6 +103,10 @@ struct AccueilEcran: View {
                         }
                     }
 
+                    // Descendue sous le Top 10 (Michael, 19/12).
+                    CarteRadioVoiture()
+                        .padding(.horizontal)
+
                     // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :
                     // « sinon elles ne seront jamais vues »).
                     RangeeTandem(titre: "À découvrir") {
@@ -120,7 +120,7 @@ struct AccueilEcran: View {
                             CarteRubrique(titre: "Sujets", detail: "Israël, histoire, langue", icone: "map.fill", teinte: .green)
                         }.buttonStyle(.plain)
                         NavigationLink { ProgrammesEcran() } label: {
-                            CarteRubrique(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
+                            CarteRubrique(titre: "Grille TV et radio", detail: "Les horaires", icone: "calendar", teinte: .blue)
                         }.buttonStyle(.plain)
                         NavigationLink { MediasEcran() } label: {
                             CarteRubrique(titre: "Dans les médias", detail: "Ils parlent de nous", icone: "newspaper.fill", teinte: .teal)

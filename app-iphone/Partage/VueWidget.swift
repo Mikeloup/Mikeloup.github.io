@@ -31,7 +31,7 @@ struct VueWidget: View {
     private var entete: some View {
         HStack(spacing: 5) {
             Circle().fill(Color(red: 0.88, green: 0.12, blue: 0.22)).frame(width: 7, height: 7)
-            Text("EN DIRECT").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
+            Text("À L'ANTENNE").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
         }
     }
 
@@ -73,7 +73,7 @@ struct VueWidget: View {
             Image(systemName: "dot.radiowaves.left.and.right").font(.title3)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Tandem Radio").font(.headline)
-                Text(flash?.titres.first ?? "En direct").font(.caption).lineLimit(2)
+                Text(flash?.titres.first ?? "À l'antenne").font(.caption).lineLimit(2)
             }
         }
         .widgetURL(URL(string: "tandemtv://radio"))

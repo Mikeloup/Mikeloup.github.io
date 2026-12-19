@@ -5,7 +5,7 @@ import AppIntents
 /// sur le widget : c'est le role d'un AudioPlaybackIntent.
 struct EcouterTandemRadio: AudioPlaybackIntent {
     static var title: LocalizedStringResource = "Écouter Tandem Radio"
-    static var description = IntentDescription("Lance le direct de Tandem Radio.")
+    static var description = IntentDescription("Lance Tandem Radio.")
 
     init() {}
 
