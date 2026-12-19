@@ -344,3 +344,34 @@ enum Formats {
         return relatif.localizedString(for: d, relativeTo: Date())
     }
 }
+
+
+// MARK: - Invites et intervenants (/invites.json du site)
+
+struct Personne: Decodable, Identifiable, Hashable {
+    var id: String { slug }
+    let nom: String
+    let slug: String
+    var role: String
+    var texte: String
+    var photo: String
+    let presente: [String]
+    let emissions: [String]
+    let videoIds: [String]
+
+    struct Annuaire: Decodable { let personnes: [Personne] }
+    private struct Ref: Decodable { let id: String }
+    enum CodingKeys: String, CodingKey { case nom, slug, role, texte, photo, presente, emissions, videos }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        nom = try c.decode(String.self, forKey: .nom)
+        slug = (try? c.decode(String.self, forKey: .slug)) ?? nom
+        role = (try? c.decode(String.self, forKey: .role)) ?? ""
+        texte = (try? c.decode(String.self, forKey: .texte)) ?? ""
+        photo = (try? c.decode(String.self, forKey: .photo)) ?? ""
+        presente = (try? c.decode([String].self, forKey: .presente)) ?? []
+        emissions = (try? c.decode([String].self, forKey: .emissions)) ?? []
+        videoIds = ((try? c.decode([Ref].self, forKey: .videos)) ?? []).map(\.id)
+    }
+}

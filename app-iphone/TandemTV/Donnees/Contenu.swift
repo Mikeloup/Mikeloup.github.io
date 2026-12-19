@@ -12,6 +12,7 @@ final class Contenu: ObservableObject {
     @Published private(set) var emissions: [Emission] = []
     @Published private(set) var flashs: [EditionFlash] = []
     @Published private(set) var medias: [ReferenceMedia] = []
+    @Published private(set) var personnes: [Personne] = []
     @Published private(set) var config: ConfigApp = .defaut
     @Published private(set) var grille: [JourGrille] = []
     @Published private(set) var chargement = false
@@ -39,7 +40,22 @@ final class Contenu: ObservableObject {
         async let f: Reponse<[EditionFlash]> = lire("app/flash.json")
         async let m: Reponse<[ReferenceMedia]> = lire("app/medias.json")
         async let g: Reponse<[JourGrille]> = lire("app/grille.json")
-        let (rc, rv, re, rf, rm, rg) = await (c, v, e, f, m, g)
+        async let p: Reponse<Personne.Annuaire> = lire("invites.json")
+        let (rc, rv, re, rf, rm, rg, rp) = await (c, v, e, f, m, g, p)
+        if var x = rp.valeur?.personnes {
+            // Photos et presentations : dans invites.json apres la fusion,
+            // sinon lues dans data/personnes.json du depot.
+            if !x.contains(where: { !$0.photo.isEmpty }) {
+                let fiches = await Self.fichesDuDepot()
+                for i in x.indices {
+                    guard let f = fiches[x[i].nom] else { continue }
+                    if x[i].photo.isEmpty { x[i].photo = f["photo"] ?? "" }
+                    if x[i].role.isEmpty { x[i].role = f["role"] ?? "" }
+                    if x[i].texte.isEmpty { x[i].texte = f["texte"] ?? "" }
+                }
+            }
+            personnes = x.sorted { $0.videoIds.count > $1.videoIds.count }
+        }
         if let x = rg.valeur { grille = x }
 
         if let x = rc.valeur { config = x }
@@ -68,6 +84,26 @@ final class Contenu: ObservableObject {
     // MARK: Acces
 
     func video(_ id: String) -> Video? { parId[id] }
+
+    /// Les videos d'une personne, de la plus recente a la plus ancienne.
+    func videos(de personne: Personne) -> [Video] {
+        personne.videoIds.compactMap { parId[$0] }
+            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// Portrait d'une personne : sa photo, sinon la vignette de sa derniere video.
+    func portrait(de personne: Personne) -> URL? {
+        if let u = Site.url(personne.photo) { return u }
+        return videos(de: personne).first?.vignette
+    }
+
+    private static func fichesDuDepot() async -> [String: [String: String]] {
+        guard let url = URL(string: "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/main/data/personnes.json"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let fiches = json["fiches"] as? [String: [String: Any]] else { return [:] }
+        return fiches.mapValues { f in f.compactMapValues { $0 as? String } }
+    }
 
     func videos(de emission: Emission) -> [Video] {
         let liste = emission.videos.compactMap { parId[$0] }

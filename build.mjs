@@ -1921,6 +1921,9 @@ async function main() {
         slug: p.slug,
         page: `/invites/${p.slug}/`,
         role: p.fiche?.role || p.identite || '',
+        // Pour l'app iPhone (19/12) : la presentation et le portrait de la fiche.
+        texte: p.fiche?.texte || '',
+        photo: p.fiche?.photo || '',
         presente: p.presente,               // emissions qu'elle presente
         emissions: p.rubriques,             // emissions ou elle apparait
         videos: p.videos.map((v) => ({

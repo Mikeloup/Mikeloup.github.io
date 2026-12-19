@@ -114,6 +114,14 @@ struct AccueilEcran: View {
                         }
                     }
 
+                    if !contenu.personnes.isEmpty {
+                        RangeeTandem(titre: "Les visages de Tandem") {
+                            ForEach(contenu.personnes.prefix(15)) { p in
+                                NavigationLink(value: p) { VisageRond(personne: p) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
                     ForEach(contenu.emissions.prefix(3)) { e in
                         RangeeTandem(titre: e.titre) {
                             ForEach(contenu.videos(de: e).prefix(10)) { v in
@@ -150,6 +158,7 @@ struct AccueilEcran: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
         .navigationDestination(for: Emission.self) { EmissionEcran(emission: $0) }
+        .navigationDestination(for: Personne.self) { PersonneEcran(personne: $0) }
         .navigationDestination(for: EditionFlash.self) { FlashDetailEcran(flash: $0) }
         .fullScreenCover(item: $flashOuvert) { o in
             FlashVertical(editions: contenu.flashs, depart: o.index, fermer: { flashOuvert = nil })

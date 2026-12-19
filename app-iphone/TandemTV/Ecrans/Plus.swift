@@ -16,6 +16,9 @@ struct PlusEcran: View {
                     NavigationLink { RechercheEcran() } label: {
                         Tuile(titre: "Rechercher", detail: "\(contenu.videos.count) vidéos", icone: "magnifyingglass", teinte: .indigo)
                     }
+                    NavigationLink { InvitesEcran() } label: {
+                        Tuile(titre: "Invités", detail: "\(contenu.personnes.count) visages", icone: "person.3.fill", teinte: .mint)
+                    }
                     NavigationLink { EmissionsEcran() } label: {
                         Tuile(titre: "Émissions", detail: "\(contenu.emissions.count) rendez-vous", icone: "square.grid.2x2.fill", teinte: .purple)
                     }
@@ -72,6 +75,7 @@ struct PlusEcran: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $page) { PageWeb(url: $0.url).ignoresSafeArea() }
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
+        .navigationDestination(for: Personne.self) { PersonneEcran(personne: $0) }
     }
 }
 
