@@ -65,10 +65,9 @@ struct CartePersonne: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { PortraitPersonne(personne: personne) }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text(personne.nom).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(1)
-            Text(personne.role.isEmpty ? "\(personne.videoIds.count) vidéos" : personne.role)
-                .font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(2)
-                .multilineTextAlignment(.leading)
+            // Seulement le nom sous la photo (Michael, 19/12).
+            Text(personne.nom).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(2).multilineTextAlignment(.leading)
         }
     }
 }
