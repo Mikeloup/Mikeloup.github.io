@@ -78,7 +78,10 @@ final class Contenu: ObservableObject {
             let x = await Self.flashsDuDepot()
             if !x.isEmpty { flashs = x }
         }
-        if let x = rm.valeur { medias = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
+        if let x = rm.valeur, !x.isEmpty { medias = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
+        else if medias.isEmpty, let x = await Self.mediasDuDepot(), !x.isEmpty {
+            medias = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        }
 
         horsLigne = [rc.duReseau, rv.duReseau].contains(false)
         dernierChargement = Date()
@@ -149,6 +152,34 @@ final class Contenu: ObservableObject {
             if res.count >= 2 { break }
         }
         return res
+    }
+
+    // MARK: Dans les medias (secours)
+
+    /// Avant la fusion, /app/medias.json n'existe pas : on lit le registre
+    /// du depot et on garde ce que la page du site publie (verifie, avec lien).
+    private static func mediasDuDepot() async -> [ReferenceMedia]? {
+        guard let url = URL(string: depot + "data/rayonnement/registre.json"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let refs = json["references"] as? [[String: Any]] else { return nil }
+        let categories: Set<String> = ["A", "B", "C", "D", "E"]
+        let gardees: [[String: Any]] = refs.compactMap { r in
+            guard (r["statut_verification"] as? String) == "verifie-source-primaire",
+                  categories.contains(r["categorie"] as? String ?? ""),
+                  let u = r["url"] as? String, !u.isEmpty, (r["publier"] as? Bool) != false else { return nil }
+            let yt = r["url_youtube"] as? String ?? ""
+            var video = ""
+            if let re = try? NSRegularExpression(pattern: #"(?:v=|youtu\.be/|shorts/)([\w-]{11})"#),
+               let m = re.firstMatch(in: yt, range: NSRange(yt.startIndex..., in: yt)),
+               let rr = Range(m.range(at: 1), in: yt) { video = String(yt[rr]) }
+            return ["id": r["id"] ?? "", "media": r["media"] ?? "", "titre": r["titre"] ?? "",
+                    "date": r["date_publication"] ?? "", "url": u, "pays": r["pays"] ?? "",
+                    "resume": r["resume"] ?? "", "personnes": r["personnes"] ?? [String](),
+                    "emission": r["emission"] ?? "", "video": video]
+        }
+        guard let d = try? JSONSerialization.data(withJSONObject: gardees) else { return nil }
+        return try? JSONDecoder().decode([ReferenceMedia].self, from: d)
     }
 
     // MARK: Pages juridiques
@@ -286,6 +317,21 @@ final class Contenu: ObservableObject {
             finPrecedente = fin
         }
         return (enCours, ensuite)
+    }
+
+    /// La video d'un programme de la grille (id, sinon titre).
+    func videoDuProgramme(_ p: JourGrille.Programme) -> Video? {
+        if !p.video.isEmpty, let v = video(p.video) { return v }
+        let t = Self.simplifier(p.titre)
+        guard t.count >= 8 else { return nil }
+        return videos.first { Self.simplifier($0.titre).hasPrefix(t) || t.hasPrefix(Self.simplifier($0.titre)) }
+    }
+
+    /// Une emission d'apres son nom affiche.
+    func emissionNommee(_ nom: String) -> Emission? {
+        let n = Self.simplifier(nom)
+        guard !n.isEmpty else { return nil }
+        return emissions.first { Self.simplifier($0.titre) == n }
     }
 
     /// Duree de la video d'un programme, d'apres le catalogue (id ou titre).

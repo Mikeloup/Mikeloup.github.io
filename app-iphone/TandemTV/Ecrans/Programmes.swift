@@ -54,11 +54,13 @@ private struct GrilleTV: View {
                 ForEach(ordre, id: \.self) { j in
                     Section {
                         ForEach(jours[j] ?? [], id: \.self) { i in
-                            LigneProgramme(heure: Formats.heure.string(from: liste[i].debut),
-                                           titre: liste[i].p.emission,
-                                           detail: liste[i].p.titre == liste[i].p.emission ? "" : liste[i].p.titre,
-                                           maintenant: i == enCours,
-                                           passe: enCours.map { i < $0 } ?? false)
+                            lien(liste[i].p) {
+                                LigneProgramme(heure: Formats.heure.string(from: liste[i].debut),
+                                               titre: liste[i].p.emission,
+                                               detail: liste[i].p.titre == liste[i].p.emission ? "" : liste[i].p.titre,
+                                               maintenant: i == enCours,
+                                               passe: enCours.map { i < $0 } ?? false)
+                            }
                                 .id(i)
                                 .listRowBackground(i == enCours ? Color.tandemBleu.opacity(0.35) : Color.clear)
                         }
@@ -72,6 +74,20 @@ private struct GrilleTV: View {
             .onAppear { if let i = enCours { defile.scrollTo(i, anchor: .top) } }
         }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+    }
+}
+
+extension GrilleTV {
+    /// Une ligne de la grille mene a la video si on la connait, sinon a
+    /// l'emission (Michael, 19/12 : les emissions ne menaient a rien).
+    @ViewBuilder func lien<L: View>(_ p: JourGrille.Programme, @ViewBuilder _ ligne: () -> L) -> some View {
+        if let v = contenu.videoDuProgramme(p) {
+            NavigationLink { VideoEcran(video: v) } label: { ligne() }
+        } else if let e = contenu.emissionNommee(p.emission) {
+            NavigationLink { EmissionEcran(emission: e) } label: { ligne() }
+        } else {
+            ligne()
+        }
     }
 }
 
@@ -115,9 +131,11 @@ private struct GrilleRadio: View {
 
     struct Passage: Identifiable {
         let id = UUID()
+        var emission: String = ""
         let titre: String
         let heure: Date?
     }
+    @State private var prochains: [Passage] = []
 
     private var prochainsFlashs: [Date] {
         var cal = Calendar(identifier: .gregorian)
@@ -130,28 +148,25 @@ private struct GrilleRadio: View {
         List {
             Section {
                 if let p = enCours {
-                    LigneProgramme(heure: p.heure.map { Formats.heure.string(from: $0) } ?? "",
-                                   titre: morceaux(p.titre).0, detail: morceaux(p.titre).1,
-                                   maintenant: true, passe: false)
+                    ligne(p, maintenant: true, passe: false)
                         .listRowBackground(Color.tandemBleu.opacity(0.35))
                 }
-                ForEach(prochainsFlashs, id: \.self) { d in
-                    LigneProgramme(heure: Formats.heure.string(from: d), titre: "Flash Info",
-                                   detail: "L'essentiel de l'actualité, à chaque heure pile",
-                                   maintenant: false, passe: false)
-                        .listRowBackground(Color.clear)
+                if !prochains.isEmpty {
+                    ForEach(prochains) { p in ligne(p, maintenant: false, passe: false).listRowBackground(Color.clear) }
+                } else {
+                    ForEach(prochainsFlashs, id: \.self) { d in
+                        LigneProgramme(heure: Formats.heure.string(from: d), titre: "Flash Info",
+                                       detail: "L'essentiel de l'actualité, à chaque heure pile",
+                                       maintenant: false, passe: false)
+                            .listRowBackground(Color.clear)
+                    }
                 }
             } header: {
                 Text("Maintenant et à suivre").font(Police.titre(18)).foregroundStyle(.white)
             }
             if !passes.isEmpty {
                 Section {
-                    ForEach(passes) { p in
-                        LigneProgramme(heure: p.heure.map { Formats.heure.string(from: $0) } ?? "",
-                                       titre: morceaux(p.titre).0, detail: morceaux(p.titre).1,
-                                       maintenant: false, passe: true)
-                            .listRowBackground(Color.clear)
-                    }
+                    ForEach(passes) { p in ligne(p, maintenant: false, passe: true).listRowBackground(Color.clear) }
                 } header: {
                     Text("Vient de passer").font(Police.titre(18)).foregroundStyle(.white)
                 }
@@ -166,6 +181,16 @@ private struct GrilleRadio: View {
         }
     }
 
+    @ViewBuilder private func ligne(_ p: Passage, maintenant: Bool, passe: Bool) -> some View {
+        let m = p.emission.isEmpty ? morceaux(p.titre) : (p.emission, p.titre)
+        let em = m.0, sujet = m.1
+        let l = LigneProgramme(heure: p.heure.map { Formats.heure.string(from: $0) } ?? "",
+                               titre: em, detail: sujet == em ? "" : sujet, maintenant: maintenant, passe: passe)
+        if let e = contenu.emissionNommee(em) {
+            NavigationLink { EmissionEcran(emission: e) } label: { l }
+        } else { l }
+    }
+
     /// « Emission - sujet » ou « Emission — sujet » -> (emission, sujet).
     private func morceaux(_ t: String) -> (String, String) {
         for sep in [" — ", " - "] {
@@ -176,7 +201,28 @@ private struct GrilleRadio: View {
         return (t, "")
     }
 
+    /// Le programme publie par le Mac mini (en cours, 5 suivantes, 6 dernieres).
+    private func chargerProgramme() async -> Bool {
+        let base = contenu.config.radio.aSuivre.isEmpty ? ConfigApp.defaut.radio.aSuivre : contenu.config.radio.aSuivre
+        guard let url = URL(string: base),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let ec = json["en_cours"] as? [String: Any] else { return false }
+        let iso = ISO8601DateFormatter()
+        func passage(_ o: [String: Any]) -> Passage {
+            Passage(emission: o["emission"] as? String ?? "", titre: o["titre"] as? String ?? "",
+                    heure: (o["debut"] as? String).flatMap { iso.date(from: $0) })
+        }
+        enCours = passage(ec)
+        prochains = (json["prochains"] as? [[String: Any]] ?? []).map(passage)
+        if prochains.isEmpty, let s = json["a_suivre"] as? [String: Any] { prochains = [passage(s)] }
+        let d = (json["derniers"] as? [[String: Any]] ?? []).map(passage)
+        if !d.isEmpty { passes = d }
+        return true
+    }
+
     private func charger() async {
+        if await chargerProgramme(), !passes.isEmpty { return }
         guard let url = URL(string: contenu.config.radio.enDirect),
               let (data, _) = try? await URLSession.shared.data(from: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
@@ -187,7 +233,7 @@ private struct GrilleRadio: View {
             let t = (o["played_at"] as? Double) ?? (o["played_at"] as? Int).map(Double.init)
             return Passage(titre: titre, heure: t.map { Date(timeIntervalSince1970: $0) })
         }
-        enCours = passage(json["now_playing"])
+        if enCours == nil { enCours = passage(json["now_playing"]) }
         passes = (json["song_history"] as? [Any] ?? []).compactMap(passage)
     }
 }

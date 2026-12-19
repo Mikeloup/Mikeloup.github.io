@@ -49,7 +49,10 @@ struct AccueilEcran: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 6)
 
-                BandeauRadio()
+                BandeauRadio(ouvrirRadio: {
+                    UserDefaults.standard.set("radio", forKey: "direct")
+                    onglet = .radio
+                })
                     .padding(.horizontal)
                     .padding(.top, 16)
 
@@ -79,6 +82,29 @@ struct AccueilEcran: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                    }
+
+                    // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :
+                    // « sinon elles ne seront jamais vues »).
+                    RangeeTandem(titre: "À découvrir") {
+                        NavigationLink { RevueEcran() } label: {
+                            CarteRubrique(titre: "Revue de presse", detail: "L'actualité du jour", icone: "doc.text.magnifyingglass", teinte: .orange)
+                        }.buttonStyle(.plain)
+                        NavigationLink { InvitesEcran() } label: {
+                            CarteRubrique(titre: "Invités et intervenants", detail: "Les visages de Tandem", icone: "person.3.fill", teinte: .mint)
+                        }.buttonStyle(.plain)
+                        NavigationLink { SujetsEcran() } label: {
+                            CarteRubrique(titre: "Sujets", detail: "Israël, histoire, langue", icone: "map.fill", teinte: .green)
+                        }.buttonStyle(.plain)
+                        NavigationLink { ProgrammesEcran() } label: {
+                            CarteRubrique(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
+                        }.buttonStyle(.plain)
+                        NavigationLink { MediasEcran() } label: {
+                            CarteRubrique(titre: "Dans les médias", detail: "Ils parlent de nous", icone: "newspaper.fill", teinte: .teal)
+                        }.buttonStyle(.plain)
+                        NavigationLink { AProposEcran() } label: {
+                            CarteRubrique(titre: "Qui sommes-nous", detail: "La chaîne, nous écrire", icone: "person.2.fill", teinte: .pink)
+                        }.buttonStyle(.plain)
                     }
 
                     if !nouveautesSuivies.isEmpty {
@@ -920,5 +946,33 @@ struct CarteFlash: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+
+/// Une rubrique en vignette, pour la rangee « À découvrir » de l'accueil.
+struct CarteRubrique: View {
+    let titre: String
+    let detail: String
+    let icone: String
+    let teinte: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icone).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(teinte.gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Spacer(minLength: 4)
+            Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(2).multilineTextAlignment(.leading)
+            Text(detail).font(.caption).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+        }
+        .padding(12)
+        .frame(width: 150, height: 140, alignment: .topLeading)
+        .background(
+            LinearGradient(colors: [teinte.opacity(0.28), Color.white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08)))
     }
 }

@@ -11,7 +11,7 @@ struct EmissionsEcran: View {
             } else {
                 LazyVGrid(columns: colonnes, spacing: 18) {
                     ForEach(contenu.emissions) { e in
-                        NavigationLink(value: e) { CarteEmission(emission: e) }.buttonStyle(.plain)
+                        NavigationLink { EmissionEcran(emission: e) } label: { CarteEmission(emission: e) }.buttonStyle(.plain)
                     }
                 }
                 .padding()

@@ -139,6 +139,8 @@ struct HeroDirect: View {
                     Button {
                         coupe()
                         lecteur.ecouterDirect()
+                        UserDefaults.standard.set("radio", forKey: "direct")
+                        onglet = .radio
                     } label: {
                         Label("Écouter la radio", systemImage: "headphones")
                             .font(.headline)
@@ -307,6 +309,8 @@ struct LigneChabbat: View {
 // MARK: - La radio en bandeau
 
 struct BandeauRadio: View {
+    /// Ouvre la page Tandem Radio (onglet Antenne) ; nil = lecture sur place.
+    var ouvrirRadio: (() -> Void)? = nil
     @EnvironmentObject private var lecteur: LecteurAudio
     @EnvironmentObject private var contenu: Contenu
     @State private var maintenant = Date()
@@ -324,7 +328,9 @@ struct BandeauRadio: View {
         let titre = morceaux.count > 1 ? morceaux[0]
             : (lecteur.titreEnCours.isEmpty ? contenu.config.radio.nom : lecteur.titreEnCours)
         Button {
-            if actif { lecteur.basculer() } else { lecteur.ecouterDirect() }
+            // Michael, 19/12 : le play ouvre la page Tandem Radio et lance la radio.
+            if !actif || !lecteur.enLecture { lecteur.ecouterDirect() }
+            if let ouvrirRadio { ouvrirRadio() } else if actif { lecteur.basculer() }
         } label: {
             HStack(spacing: 12) {
                 ZStack {

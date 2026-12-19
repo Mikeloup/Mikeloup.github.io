@@ -82,6 +82,7 @@ struct PlusEcran: View {
         .navigationDestination(for: Personne.self) { PersonneEcran(personne: $0) }
         .navigationDestination(for: Sujet.self) { SujetEcran(sujet: $0) }
         .navigationDestination(for: PageApp.self) { DestinationPage(page: $0) }
+        .navigationDestination(for: Emission.self) { EmissionEcran(emission: $0) }
     }
 }
 

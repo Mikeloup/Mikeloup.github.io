@@ -5,7 +5,7 @@ import SwiftUI
 struct InvitesEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @State private var recherche = ""
-    private let colonnes = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+    let colonnes = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
     private var liste: [Personne] {
         let t = recherche.trimmingCharacters(in: .whitespaces)
@@ -22,18 +22,34 @@ struct InvitesEcran: View {
                 if contenu.personnes.isEmpty {
                     ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.top, 40)
                 }
-                LazyVGrid(columns: colonnes, spacing: 18) {
-                    ForEach(liste) { p in
-                        NavigationLink(value: p) { CartePersonne(personne: p) }
-                            .buttonStyle(.plain)
-                    }
-                }
+                // Deux parties (Michael, 19/12) : l'equipe qui anime les
+                // emissions, puis les invites.
+                let equipe = liste.filter { !$0.presente.isEmpty || !$0.role.isEmpty }
+                let invites = liste.filter { $0.presente.isEmpty && $0.role.isEmpty }
+                if !equipe.isEmpty { partie("Les intervenants", "Ils animent les émissions de Tandem TV", equipe) }
+                if !invites.isEmpty { partie("Les invités", "Passés à l'antenne de Tandem TV", invites) }
             }
             .padding()
         }
         .background(Color("Nuit"))
         .navigationTitle("Invités et intervenants")
         .searchable(text: $recherche, prompt: "Un nom")
+    }
+}
+
+extension InvitesEcran {
+    @ViewBuilder func partie(_ titre: String, _ sous: String, _ gens: [Personne]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(titre).font(Police.titre(22)).foregroundStyle(.white)
+            Text(sous).font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.top, 8)
+        LazyVGrid(columns: colonnes, spacing: 18) {
+            ForEach(gens) { p in
+                NavigationLink { PersonneEcran(personne: p) } label: { CartePersonne(personne: p) }
+                    .buttonStyle(.plain)
+            }
+        }
     }
 }
 
@@ -45,12 +61,7 @@ struct CartePersonne: View {
         VStack(alignment: .leading, spacing: 6) {
             Color("Marine")
                 .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    AsyncImage(url: contenu.portrait(de: personne)) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() }
-                        else { Image(systemName: "person.fill").font(.system(size: 44)).foregroundStyle(.white.opacity(0.3)) }
-                    }
-                }
+                .overlay { PortraitPersonne(personne: personne) }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             Text(personne.nom).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(1)
             Text(personne.role.isEmpty ? "\(personne.videoIds.count) vidéos" : personne.role)
@@ -69,10 +80,7 @@ struct PersonneEcran: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .center, spacing: 16) {
-                    AsyncImage(url: contenu.portrait(de: personne)) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() }
-                        else { Color("Marine") }
-                    }
+                    PortraitPersonne(personne: personne)
                     .frame(width: 110, height: 110)
                     .clipShape(Circle())
                     .overlay(Circle().strokeBorder(Color.tandemCiel.opacity(0.6), lineWidth: 2))
@@ -118,10 +126,7 @@ struct VisageRond: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            AsyncImage(url: contenu.portrait(de: personne)) { phase in
-                if let image = phase.image { image.resizable().scaledToFill() }
-                else { Color("Marine") }
-            }
+            PortraitPersonne(personne: personne)
             .frame(width: 96, height: 96)
             .clipShape(Circle())
             .overlay(Circle().strokeBorder(Color.tandemCiel.opacity(0.5), lineWidth: 1.5))

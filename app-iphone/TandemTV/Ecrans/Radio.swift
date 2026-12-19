@@ -11,7 +11,7 @@ struct RadioEcran: View {
         VStack(spacing: 28) {
             Spacer(minLength: 4)
             Group {
-                if directActif, let v = lecteur.visuelEmission {
+                if let v = lecteur.visuelEmission {
                     Image(uiImage: v).resizable().scaledToFill()
                         .frame(width: 250, height: 250)
                 } else {
@@ -94,6 +94,7 @@ struct RoutePicker: UIViewRepresentable {
 /// « À suivre » sous le direct radio. Le Flash Info part a chaque heure
 /// pile (programmateur du Mac mini) : c'est le prochain rendez-vous sur.
 private struct ASuivre: View {
+    @EnvironmentObject private var lecteur: LecteurAudio
     @State private var maintenant = Date()
 
     private var prochainFlash: Date {
@@ -107,9 +108,15 @@ private struct ASuivre: View {
         HStack(spacing: 10) {
             Text("À SUIVRE").font(.caption2.weight(.heavy)).tracking(0.6)
                 .foregroundStyle(Color("Rouge"))
-            Text(Formats.heure.string(from: prochainFlash))
-                .font(.subheadline.monospacedDigit().bold())
-            Label("Flash Info", systemImage: "bolt.fill").font(.subheadline.weight(.semibold))
+            if let s = lecteur.aSuivre {
+                Text(Formats.heure.string(from: s.debut))
+                    .font(.subheadline.monospacedDigit().bold())
+                Text(s.emission).font(.subheadline.weight(.semibold)).lineLimit(2)
+            } else {
+                Text(Formats.heure.string(from: prochainFlash))
+                    .font(.subheadline.monospacedDigit().bold())
+                Label("Flash Info", systemImage: "bolt.fill").font(.subheadline.weight(.semibold))
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14).padding(.vertical, 8)

@@ -32,7 +32,7 @@ struct SujetsEcran: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(alignment: .top, spacing: 12) {
                                 ForEach(liste) { s in
-                                    NavigationLink(value: s) { CarteSujet(sujet: s) }.buttonStyle(.plain)
+                                    NavigationLink { SujetEcran(sujet: s) } label: { CarteSujet(sujet: s) }.buttonStyle(.plain)
                                 }
                             }
                             .padding(.horizontal)

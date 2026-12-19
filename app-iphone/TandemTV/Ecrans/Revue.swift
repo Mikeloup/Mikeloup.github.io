@@ -28,7 +28,9 @@ struct RevueEcran: View {
                         Text("Les principales actualités israéliennes en français, recoupées entre plusieurs médias.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                    ForEach(r.rubriques) { rub in rubrique(rub) }
+                    // Pas de cartes « À lire aussi » / « En vidéo » : elles menent au
+                    // site Israel Media, pas encore en ligne (Michael, 19/12).
+                    ForEach(r.rubriques.filter { !$0.sujets.isEmpty }) { rub in rubrique(rub) }
                     if !r.sources.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("SOURCES CONSULTÉES").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(.secondary)
