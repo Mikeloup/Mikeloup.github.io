@@ -84,29 +84,6 @@ struct AccueilEcran: View {
                         }
                     }
 
-                    // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :
-                    // « sinon elles ne seront jamais vues »).
-                    RangeeTandem(titre: "À découvrir") {
-                        NavigationLink { RevueEcran() } label: {
-                            CarteRubrique(titre: "Revue de presse", detail: "L'actualité du jour", icone: "doc.text.magnifyingglass", teinte: .orange)
-                        }.buttonStyle(.plain)
-                        NavigationLink { InvitesEcran() } label: {
-                            CarteRubrique(titre: "Invités et intervenants", detail: "Les visages de Tandem", icone: "person.3.fill", teinte: .mint)
-                        }.buttonStyle(.plain)
-                        NavigationLink { SujetsEcran() } label: {
-                            CarteRubrique(titre: "Sujets", detail: "Israël, histoire, langue", icone: "map.fill", teinte: .green)
-                        }.buttonStyle(.plain)
-                        NavigationLink { ProgrammesEcran() } label: {
-                            CarteRubrique(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
-                        }.buttonStyle(.plain)
-                        NavigationLink { MediasEcran() } label: {
-                            CarteRubrique(titre: "Dans les médias", detail: "Ils parlent de nous", icone: "newspaper.fill", teinte: .teal)
-                        }.buttonStyle(.plain)
-                        NavigationLink { AProposEcran() } label: {
-                            CarteRubrique(titre: "Qui sommes-nous", detail: "La chaîne, nous écrire", icone: "person.2.fill", teinte: .pink)
-                        }.buttonStyle(.plain)
-                    }
-
                     if !nouveautesSuivies.isEmpty {
                         RangeeTandem(titre: "Vos émissions") {
                             ForEach(nouveautesSuivies) { v in
@@ -128,6 +105,29 @@ struct AccueilEcran: View {
                                 .padding(.top, 14)
                             }
                         }
+                    }
+
+                    // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :
+                    // « sinon elles ne seront jamais vues »).
+                    RangeeTandem(titre: "À découvrir") {
+                        NavigationLink { RevueEcran() } label: {
+                            CarteRubrique(titre: "Revue de presse", detail: "L'actualité du jour", icone: "doc.text.magnifyingglass", teinte: .orange)
+                        }.buttonStyle(.plain)
+                        NavigationLink { InvitesEcran() } label: {
+                            CarteRubrique(titre: "Invités et intervenants", detail: "Les visages de Tandem", icone: "person.3.fill", teinte: .mint)
+                        }.buttonStyle(.plain)
+                        NavigationLink { SujetsEcran() } label: {
+                            CarteRubrique(titre: "Sujets", detail: "Israël, histoire, langue", icone: "map.fill", teinte: .green)
+                        }.buttonStyle(.plain)
+                        NavigationLink { ProgrammesEcran() } label: {
+                            CarteRubrique(titre: "Programmes", detail: "TV et radio", icone: "calendar", teinte: .blue)
+                        }.buttonStyle(.plain)
+                        NavigationLink { MediasEcran() } label: {
+                            CarteRubrique(titre: "Dans les médias", detail: "Ils parlent de nous", icone: "newspaper.fill", teinte: .teal)
+                        }.buttonStyle(.plain)
+                        NavigationLink { AProposEcran() } label: {
+                            CarteRubrique(titre: "Qui sommes-nous", detail: "La chaîne, nous écrire", icone: "person.2.fill", teinte: .pink)
+                        }.buttonStyle(.plain)
                     }
 
                     if contenu.videos.isEmpty {
