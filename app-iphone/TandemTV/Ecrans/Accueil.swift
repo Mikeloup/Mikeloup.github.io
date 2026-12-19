@@ -53,6 +53,10 @@ struct AccueilEcran: View {
                     .padding(.horizontal)
                     .padding(.top, 16)
 
+                CarteRadioVoiture()
+                    .padding(.horizontal)
+                    .padding(.top, 10)
+
                 VStack(alignment: .leading, spacing: 28) {
                     InvitationNotifications()
                         .padding(.horizontal)

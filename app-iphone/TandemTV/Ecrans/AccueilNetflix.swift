@@ -135,14 +135,6 @@ struct HeroDirect: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
                 .padding(.top, 6)
-
-                // Pour qui ne connait pas Tandem : une chaine, une radio,
-                // les memes emissions mais pas aux memes heures.
-                Text("La TV et la radio diffusent les mêmes émissions, à des horaires différents.")
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 2)
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 14)
@@ -343,10 +335,14 @@ struct BandeauRadio: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
-                        Circle().fill(Color("Rouge")).frame(width: 7, height: 7)
-                        Text("TANDEM RADIO · À L'ANTENNE").font(.caption2.weight(.heavy)).tracking(0.6)
+                        // La radio est nouvelle : on la met en avant (Michael, 19/12).
+                        Text("NOUVEAU")
+                            .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
+                        Text("TANDEM RADIO").font(.caption2.weight(.heavy)).tracking(0.6)
                     }
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(.white.opacity(0.95))
                     Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
@@ -555,5 +551,39 @@ struct CarteEmissionCarree: View {
             Text(emission.titre).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 .frame(width: 112, alignment: .leading)
         }
+    }
+}
+
+
+// MARK: - La radio en voiture (Michael, 19/12 : inciter a l'ecouter via CarPlay)
+
+struct CarteRadioVoiture: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "car.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(Color.tandemBleu, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text("NOUVEAU")
+                        .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
+                    Text("Tandem Radio dans votre voiture")
+                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Text("Branchez votre iPhone : Tandem TV apparaît sur l'écran CarPlay, avec la radio et le Flash Info.")
+                    .font(.caption).foregroundStyle(.white.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.tandemCiel.opacity(0.35), lineWidth: 1))
     }
 }
