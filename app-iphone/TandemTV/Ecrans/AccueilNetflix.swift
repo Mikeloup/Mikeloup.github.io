@@ -320,17 +320,19 @@ struct BandeauRadio: View {
                         // plus de vignette coupee (Michael, 19/12).
                         AsyncImage(url: url) { phase in
                             if let image = phase.image {
-                                ZStack {
-                                    image.resizable().scaledToFill().blur(radius: 12).opacity(0.6)
-                                    image.resizable().scaledToFit()
-                                }
+                                // Le fond flou ne doit pas agrandir le cadre :
+                                // tout est pose en surimpression d'un cadre fixe.
+                                Color.clear
+                                    .overlay { image.resizable().scaledToFill().blur(radius: 12).opacity(0.6) }
+                                    .overlay { image.resizable().scaledToFit() }
+                                    .clipped()
                             } else { Image("RadioPochette").resizable().scaledToFit() }
                         }
                     } else {
                         Image("RadioPochette").resizable().scaledToFit()
                     }
                 }
-                .frame(width: 84, height: 84)
+                .frame(width: 128, height: 84)
                 .clipped()
 
                 VStack(alignment: .leading, spacing: 3) {
