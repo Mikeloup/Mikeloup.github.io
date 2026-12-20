@@ -195,8 +195,9 @@ struct HeroVideo: UIViewRepresentable {
         private var sansVisage = 0
 
         private func proposer(_ trouve: Mode?) {
-            // Sans visage : on garde le cadrage ; au bout de 10 s, plan large.
-            guard let voulu = trouve ?? (sansVisage >= 10 ? .flou : nil) else {
+            // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
+            // Le plan large est reserve aux galeries Zoom (Michael, 20/12).
+            guard let voulu = trouve ?? (sansVisage >= 10 ? .recadre(0.5) : nil) else {
                 sansVisage += 1
                 return
             }
