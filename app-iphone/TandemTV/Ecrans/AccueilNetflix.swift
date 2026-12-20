@@ -224,7 +224,7 @@ struct HeroDirect: View {
             // Mode donnees faibles : pas de video d'apercu (le bouton Regarder reste).
             guard let url = contenu.config.fluxTV, !reseau.econome else { player = nil; return }
             // En 4G, qualite limitee : l'apercu est muet et petit (audit du 20/12).
-            func element() -> AVPlayerItem {
+            @MainActor func element() -> AVPlayerItem {
                 let it = AVPlayerItem(url: url)
                 it.preferredPeakBitRate = reseau.debitApercu
                 if reseau.cher { it.preferredMaximumResolution = CGSize(width: 960, height: 540) }
