@@ -69,19 +69,25 @@ struct HeroDirect: View {
     }()
 
     var body: some View {
-        let p = contenu.antenne(horloge).enCours
+        let ant = contenu.antenne(horloge)
+        // Entre deux emissions, la chaine passe des clips de partenaires : la
+        // grille n'a alors pas d'emission « en cours » et les deux lignes
+        // disparaissaient (Michael, 20/12). On annonce alors la suivante.
+        let suivante = ant.enCours == nil ? ant.ensuite : nil
+        let p = ant.enCours ?? suivante?.1
         // Avec la grille : l'emission en cours ; sans grille : la chaine.
         // Plus de « TANDEM TV » en double sous le titre (Michael, 19/12).
         // Choix de Michael (19/12) : TANDEM TV en grand, puis en petit,
         // sur deux lignes, le sujet puis le nom de l'emission.
         let titre = contenu.config.tv.nom.uppercased()
-        let emission = p?.emission ?? ""
+        let emission = (p?.emission ?? "").isEmpty ? "" : (suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? "") + (p?.emission ?? "")
         let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
 
         ZStack(alignment: .bottom) {
             Color.black
             if let player {
-                CoucheVideo(player: player, remplir: true)
+                // Recadree sur les visages, ou entiere sur fond flou (Michael, 20/12).
+                HeroVideo(player: player)
             } else {
                 Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
                     .frame(maxHeight: .infinity)
