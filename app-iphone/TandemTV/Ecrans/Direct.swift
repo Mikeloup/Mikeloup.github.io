@@ -81,6 +81,7 @@ struct TVDirectEcran: View {
     @EnvironmentObject private var lecteur: LecteurAudio
     @State private var player: AVPlayer?
     @State private var indisponible = false
+    @State private var codeErreur = ""
 
     var body: some View {
         ScrollView {
@@ -96,6 +97,9 @@ struct TVDirectEcran: View {
                             Image(systemName: "tv.slash").font(.system(size: 44))
                             Text(indisponible ? "Le direct TV ne répond pas pour le moment." : "Le direct TV arrive bientôt dans l'app.")
                                 .font(.subheadline)
+                            if indisponible, !codeErreur.isEmpty {
+                                Text(codeErreur).font(.caption2).foregroundStyle(.tertiary)
+                            }
                             if indisponible {
                                 Button("Réessayer") { indisponible = false; player = nil; Task { await lancer() } }
                                     .buttonStyle(.bordered)
@@ -136,12 +140,28 @@ struct TVDirectEcran: View {
         SessionAudio.activer(video: true)
         if player == nil { player = AVPlayer(url: url) }
         player?.play()
-        // Un flux qui ne repond pas se dit, au lieu d'un ecran noir muet.
-        for _ in 0..<20 {
+        // Un flux qui ne repond pas se dit, au lieu d'un ecran noir muet ;
+        // mais on reessaie d'abord tout seul (3 fois), puis en fond toutes
+        // les 15 s tant que l'ecran est ouvert (Michael, 20/12).
+        var essais = 0
+        while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
-            if Task.isCancelled { return }
-            if player?.currentItem?.status == .failed { indisponible = true; return }
-            if player?.currentItem?.status == .readyToPlay { return }
+            guard let pl = player else { return }
+            let statut = pl.currentItem?.status
+            if statut == .readyToPlay {
+                indisponible = false
+                codeErreur = ""
+                return
+            }
+            if statut == .failed {
+                codeErreur = (pl.currentItem?.error as NSError?).map { "\($0.domain) \($0.code)" } ?? ""
+                essais += 1
+                if essais >= 3 { indisponible = true }
+                try? await Task.sleep(nanoseconds: (essais >= 3 ? 15 : 2) * 1_000_000_000)
+                if Task.isCancelled { return }
+                pl.replaceCurrentItem(with: AVPlayerItem(url: url))
+                pl.play()
+            }
         }
     }
 }

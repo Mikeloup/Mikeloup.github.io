@@ -215,6 +215,19 @@ struct HeroDirect: View {
             pl.preventsDisplaySleepDuringVideoPlayback = false
             player = pl
             pl.play()
+            // Le flux peut tomber quelques instants (Michael, 20/12 : ecran
+            // noir alors qu'Annatel remarchait) : on se reconnecte tout seul.
+            var bloque = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                let echec = pl.currentItem?.status == .failed || pl.currentItem == nil
+                bloque = pl.timeControlStatus == .playing ? 0 : bloque + 1
+                if echec || bloque >= 4 {
+                    pl.replaceCurrentItem(with: AVPlayerItem(url: url))
+                    pl.play()
+                    bloque = 0
+                }
+            }
         }
         .onAppear {
             player?.play()
