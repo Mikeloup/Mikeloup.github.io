@@ -42,6 +42,10 @@ struct HeroVideo: UIViewRepresentable {
         private var enCours = false
 
         private var mode: Mode = .recadre(0.5)
+        /// L'image reste cachee jusqu'au premier cadrage (Michael, 20/12 :
+        /// plus de mauvaise image qui se corrige a l'ouverture).
+        private var pret = false
+        private var premierePret: Date?
         private var candidat: Mode?
         private var confirmations = 0
 
@@ -57,6 +61,8 @@ struct HeroVideo: UIViewRepresentable {
             voile.alpha = 0
             addSubview(voile)
             devant.videoGravity = .resizeAspectFill
+            devant.opacity = 0
+            fond.opacity = 0
             layer.addSublayer(devant)
             masque.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
             masque.locations = [0, 0.08, 0.92, 1]
@@ -150,9 +156,24 @@ struct HeroVideo: UIViewRepresentable {
             return s
         }
 
+        /// Fait apparaitre l'image, en fondu court.
+        private func reveler() {
+            guard !pret else { return }
+            pret = true
+            for c in [devant, fond] {
+                let a = CABasicAnimation(keyPath: "opacity")
+                a.fromValue = 0; a.toValue = 1; a.duration = 0.35
+                c.add(a, forKey: "apparition")
+                c.opacity = 1
+            }
+        }
+
         private func analyser() {
             guard !enCours, window != nil, let item = player?.currentItem,
                   item.status == .readyToPlay else { return }
+            // Filet : si aucune analyse n'aboutit, on montre quand meme l'image.
+            if premierePret == nil { premierePret = Date() }
+            if !pret, let d = premierePret, Date().timeIntervalSince(d) > 2 { reveler() }
             let s = sortiePour(item)
             let t = item.currentTime()
             guard s.hasNewPixelBuffer(forItemTime: t),
@@ -195,6 +216,13 @@ struct HeroVideo: UIViewRepresentable {
         private var sansVisage = 0
 
         private func proposer(_ trouve: Mode?) {
+            // Premier cadrage : applique tout de suite, puis l'image apparait.
+            if !pret {
+                if let trouve { mode = trouve }
+                appliquer(anime: false)
+                reveler()
+                return
+            }
             // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
             // Le plan large est reserve aux galeries Zoom (Michael, 20/12).
             guard let voulu = trouve ?? (sansVisage >= 20 ? .recadre(0.5) : nil) else {
