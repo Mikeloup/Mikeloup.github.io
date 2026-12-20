@@ -56,6 +56,18 @@ Pour vous proposer de reprendre une vidéo là où vous l'aviez laissée, le sit
 
 {{newsletter}}
 
+## L'application Tandem TV pour iPhone
+
+L'application suit les mêmes principes que le site : **aucun compte, aucune publicité, aucun traçage publicitaire**, et rien n'est revendu.
+
+- **Ce qui reste sur votre iPhone.** Les positions de lecture (« Reprendre »), les émissions que vous suivez, la ville choisie pour les horaires du Chabbat et les sondages auxquels vous avez déjà répondu sont gardés sur votre appareil seulement. Supprimer l'application les efface.
+- **La télévision, la radio et les vidéos.** Pour vous envoyer le son et l'image, les serveurs de diffusion reçoivent votre adresse IP, comme n'importe quel serveur : Annatel pour la télévision, Radiolize pour la radio, YouTube (Google) pour les vidéos et leurs images. Les vidéos sont lues dans le lecteur officiel de YouTube.
+- **Les contenus.** Les textes, la grille, les Flash Info, la revue de presse et l'annonce de l'émission suivante sont lus sur nos propres serveurs (GitHub et Cloudflare). Rien ne vous identifie dans ces demandes.
+- **Les horaires du Chabbat.** Ils sont demandés au service Hebcal pour la ville que vous choisissez dans la liste. L'application n'utilise pas votre position.
+- **Les notifications.** Rien n'est envoyé sans votre accord : l'iPhone vous le demande d'abord. Si vous acceptez, un identifiant technique anonyme est confié à notre prestataire **OneSignal**, qui achemine les alertes (avec le modèle d'appareil, la version d'iOS, la langue et le fuseau horaire). Vous pouvez les couper à tout moment dans Réglages, Notifications, Tandem TV. Voir la [politique de confidentialité de OneSignal](https://onesignal.com/privacy_policy).
+- **Le sondage.** Votre réponse est anonyme. Pour ne compter qu'un vote par appareil, l'application envoie un identifiant propre à l'application, qui ne sert qu'à elle. Notre serveur (Cloudflare) n'en garde qu'une empreinte chiffrée, avec celle de l'adresse IP, et efface le tout au bout de 30 jours. Personne, nous compris, ne peut savoir qui a voté quoi.
+- **CarPlay.** L'écran de la voiture affiche la radio et la télévision (le son), sans rien transmettre de plus.
+
 ## Si vous nous écrivez
 
 Lorsque vous nous écrivez à l'adresse de contact, votre message et votre adresse électronique sont conservés le temps nécessaire au traitement de votre demande et à d'éventuels échanges de suivi. Ils ne servent à aucune autre finalité et ne sont transmis à personne. La messagerie est opérée par Google Workspace.

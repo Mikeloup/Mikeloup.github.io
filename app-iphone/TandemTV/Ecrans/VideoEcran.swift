@@ -1,0 +1,152 @@
+import SwiftUI
+import WebKit
+
+struct VideoEcran: View {
+    let video: Video
+    @EnvironmentObject private var contenu: Contenu
+    @EnvironmentObject private var lecteur: LecteurAudio
+
+    @State private var resumeOuvert = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .background(.black)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(video.emission.uppercased())
+                        .font(.caption.weight(.heavy)).tracking(1)
+                        .foregroundStyle(Color("Rouge"))
+                    Text(video.titre)
+                        .font(.system(size: 24, weight: .black))
+                        .foregroundStyle(.white)
+                    HStack(spacing: 10) {
+                        if let d = video.date { Text(Formats.court.string(from: d)) }
+                        if !video.dureeLisible.isEmpty { Text("·"); Text(video.dureeLisible) }
+                        if video.vues > 0 { Text("·"); Text("\(video.vues) vues") }
+                    }
+                    .font(.footnote).foregroundStyle(.secondary)
+
+                    HStack(spacing: 26) {
+                        ShareLink(item: video.lienSite) { Action(icone: "square.and.arrow.up", texte: "Partager") }
+                        Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
+                        Button { LecteurAudio.shared.ecouterDirect() } label: {
+                            Action(icone: "dot.radiowaves.left.and.right", texte: "Radio")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
+
+                    if !video.resume.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(video.resume)
+                                .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                                .lineLimit(resumeOuvert ? nil : 3)
+                            Text(resumeOuvert ? "Réduire" : "Afficher plus")
+                                .font(.subheadline.bold()).foregroundStyle(.white)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+                        .onTapGesture { withAnimation(.snappy) { resumeOuvert.toggle() } }
+                    }
+                }
+                .padding(.horizontal)
+
+                let autres = contenu.videos.filter { $0.emissionSlug == video.emissionSlug && $0.id != video.id }.prefix(10)
+                if !autres.isEmpty {
+                    Rangee(titre: "Dans la même émission") {
+                        ForEach(Array(autres)) { v in
+                            NavigationLink { VideoEcran(video: v) } label: { CarteVideo(video: v, largeur: 220) }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.bottom)
+        }
+        .background(Color("Nuit"))
+        .navigationBarTitleDisplayMode(.inline)
+        // Une video et la radio en meme temps, c'est deux voix : on coupe la radio.
+        .onAppear { if lecteur.enLecture { lecteur.pause() } }
+    }
+}
+
+struct Action: View {
+    let icone: String
+    let texte: String
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Image(systemName: icone).font(.title3)
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.1), in: Circle())
+            Text(texte).font(.caption2)
+        }
+        .foregroundStyle(.white)
+    }
+}
+
+/// Le lecteur officiel de YouTube, integre. C'est la seule facon autorisee
+/// (par Apple et par YouTube) de lire une video YouTube dans une app.
+struct LecteurYouTube: UIViewRepresentable {
+    let id: String
+    /// Ou reprendre (secondes) : la position notee la derniere fois.
+    var depart: Double = 0
+
+    final class Coordinateur {
+        weak var vue: WKWebView?
+        var minuteur: Timer?
+        deinit { minuteur?.invalidate() }
+    }
+
+    func makeCoordinator() -> Coordinateur { Coordinateur() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let c = WKWebViewConfiguration()
+        c.allowsInlineMediaPlayback = true
+        c.mediaTypesRequiringUserActionForPlayback = []
+        let w = WKWebView(frame: .zero, configuration: c)
+        w.scrollView.isScrollEnabled = false
+        w.isOpaque = false
+        w.backgroundColor = .black
+        charger(w)
+        // Toutes les 5 s, on note ou en est la video (pour « Reprendre »).
+        context.coordinator.vue = w
+        let videoId = id
+        context.coordinator.minuteur = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak co = context.coordinator] _ in
+            co?.vue?.evaluateJavaScript("(function(){var v=document.querySelector('video');return v?v.currentTime:-1})()") { r, _ in
+                if let t = r as? Double, t > 0 {
+                    Task { @MainActor in Memoire.shared.noterPosition(t, video: videoId) }
+                }
+            }
+        }
+        return w
+    }
+
+    static func dismantleUIView(_ w: WKWebView, coordinator: Coordinateur) {
+        coordinator.minuteur?.invalidate()
+    }
+
+    func updateUIView(_ w: WKWebView, context: Context) {
+        if w.url?.absoluteString.contains(id) != true { charger(w) }
+    }
+
+    private func charger(_ w: WKWebView) {
+        // youtube-nocookie : la version qui depose le moins de traceurs, comme le site.
+        // YouTube refuse les integrations sans « Referer » (erreur 153) :
+        // on se presente comme le site.
+        var comp = URLComponents(string: "https://www.youtube-nocookie.com/embed/\(id)")!
+        comp.queryItems = [
+            URLQueryItem(name: "playsinline", value: "1"),
+            URLQueryItem(name: "rel", value: "0"),
+            URLQueryItem(name: "modestbranding", value: "1"),
+            URLQueryItem(name: "origin", value: "https://www.tandemtv.net"),
+        ]
+        if depart > 10 { comp.queryItems?.append(URLQueryItem(name: "start", value: String(Int(depart) - 3))) }
+        var req = URLRequest(url: comp.url!)
+        req.setValue("https://www.tandemtv.net/", forHTTPHeaderField: "Referer")
+        w.load(req)
+    }
+}

@@ -1621,6 +1621,9 @@ async function main() {
     warn(`data/photos-sujets.json décrit ${photosOrphelines.length} photo(s) pour des pages `
       + `qui n'existent pas : ${photosOrphelines.join(', ')}. Elles ne s'afficheront nulle part.`);
   }
+  // Pages juridiques pour l'app (Confidentialite, Mentions legales), en
+  // markdown, notes deja remplies.
+  const pagesApp = [];
   for (const pg of config.pages || []) {
     let md;
     try {
@@ -1734,6 +1737,17 @@ async function main() {
       .replace(/\{\{analytics\}\}/g, analyticsNote)
       .replace(/\{\{push\}\}/g, pushNote)
       .replace(/\{\{newsletter\}\}/g, newsletterNote))));
+    if (['confidentialite', 'mentions-legales'].includes(pg.slug)) {
+      pagesApp.push({
+        slug: pg.slug,
+        titre: pg.title || '',
+        texte: md
+          .replace(/\{\{email\}\}/g, config.contactEmail)
+          .replace(/\{\{analytics\}\}/g, analyticsNote)
+          .replace(/\{\{push\}\}/g, pushNote)
+          .replace(/\{\{newsletter\}\}/g, newsletterNote),
+      });
+    }
     // La mise en page (chapo, sommaire, renvois) ne s'applique qu'aux pages de
     // sujet : les mentions legales n'ont pas besoin d'un sommaire.
     let htmlFinal = pg.slug.startsWith('sujets/')
@@ -1921,6 +1935,9 @@ async function main() {
         slug: p.slug,
         page: `/invites/${p.slug}/`,
         role: p.fiche?.role || p.identite || '',
+        // Pour l'app iPhone (19/12) : la presentation et le portrait de la fiche.
+        texte: p.fiche?.texte || '',
+        photo: p.fiche?.photo || '',
         presente: p.presente,               // emissions qu'elle presente
         emissions: p.rubriques,             // emissions ou elle apparait
         videos: p.videos.map((v) => ({
@@ -1949,6 +1966,145 @@ async function main() {
     f: v.vuLe || v.publishedAt || null,
   }))));
   urls.push({ loc: '/recherche/', freq: 'monthly', priority: '0.3' });
+
+  // --- Flux de l'application iPhone (16/12/2026) ----------------------------
+  //
+  // L'app native lit ces fichiers, et rien d'autre : elle n'a pas de serveur
+  // a elle. Ils recopient ce que les pages affichent (memes objets), pour que
+  // l'app et le site ne divergent jamais. L'adresse du flux radio vit ICI,
+  // dans site.config.json (cle « app ») : la changer ne demande pas de
+  // nouvelle version de l'app.
+  const appConf = config.app || {};
+  await writeFile('app/config.json', JSON.stringify({
+    genere: new Date().toISOString(),
+    radio: {
+      nom: appConf.radioNom || 'Tandem Radio',
+      flux: appConf.radioFlux || '',
+      enDirect: appConf.radioEnDirect || '',
+      pochettes: appConf.radioPochettes || {},
+      // « A suivre » publie par le programmateur du mini (19/12).
+      aSuivre: appConf.radioASuivre || '',
+    },
+    tv: {
+      nom: appConf.tvNom || 'Tandem TV',
+      flux: appConf.tvFlux || '',
+    },
+    liens: {
+      revueDePresse: appConf.revueDePresse || '',
+      contact: config.contactEmail || '',
+      site: config.siteUrl,
+      youtube: config.social?.youtube || '',
+    },
+  }));
+  await writeFile('app/emissions.json', JSON.stringify(
+    categories
+      .filter((c) => c.videos.length)
+      .map((c) => ({
+        slug: c.slug,
+        titre: c.title,
+        groupe: c.group,
+        nombre: c.videos.length,
+        derniere: c.videos[0]?.publishedAt || null,
+        image: c.videos[0]?.thumbnail || '',
+        videos: c.videos.slice(0, 60).map((v) => v.id),
+      }))
+      .sort((a2, b2) => new Date(b2.derniere || 0) - new Date(a2.derniere || 0)),
+  ));
+  await writeFile('app/flash.json', JSON.stringify(
+    [...editionsFlash]
+      .sort((a2, b2) => (b2.slug > a2.slug ? 1 : -1))
+      .slice(0, 30)
+      .map((e) => ({
+        slug: e.slug,
+        edition: e.edition,
+        date: e.date,
+        moment: e.moment,
+        duree: e.duree_s || 0,
+        titres: e.titres || [],
+        texte: e.texte || '',
+        video: e.videos?.['16x9'] || '',
+      })),
+  ));
+  // La grille, pour « En ce moment / Ensuite » de l'accueil de l'app. Les
+  // heures sont celles d'Israel, comme sur la page /grille/.
+  await writeFile('app/grille.json', JSON.stringify(
+    (grille?.jours || []).slice(0, 2).map((j) => ({
+      date: j.date,
+      programmes: j.programmes
+        .filter((x) => x.type === 'programme' && (x.heureExacte || x.heure))
+        .map((x) => ({
+          heure: x.heureExacte || x.heure,
+          emission: x.emission || '',
+          titre: x.titre || '',
+          video: x.videoId || '',
+          fixe: !!x.heureExacte,
+        })),
+    })),
+  ));
+  // Le sondage de l'accueil de l'app : data/sondage.json, question proposee
+  // par Claude et validee par Michael (18/12). Les votes vont au Worker
+  // « tandem-sondage » (adresse : site.config.json, app.sondageAdresse).
+  {
+    const sondage = await readJson(path.join(ROOT, 'data', 'sondage.json'), null);
+    const actif = sondage && sondage.id && sondage.question && Array.isArray(sondage.choix)
+      && sondage.choix.length >= 2 && (!sondage.fin || sondage.fin >= new Date().toISOString().slice(0, 10));
+    await writeFile('app/sondage.json', JSON.stringify(actif ? {
+      id: sondage.id,
+      question: sondage.question,
+      choix: sondage.choix,
+      fin: sondage.fin || '',
+      adresse: appConf.sondageAdresse || '',
+    } : {}));
+  }
+  // Les pages « Sujets » pour l'app (Michael, 19/12 : en ecrans natifs).
+  // Le texte part en markdown brut ({{video:ID}} compris) : l'app le met en
+  // page elle-meme.
+  {
+    const photos = await readJson(path.join(ROOT, 'data', 'photos-sujets.json'), {});
+    const sujets = [];
+    for (const pg of (config.pages || []).filter((x) => (x.slug || '').startsWith('sujets/'))) {
+      const nom = pg.slug.slice('sujets/'.length);
+      let texte = '';
+      try { texte = await fs.readFile(path.join(ROOT, 'content', 'sujets', `${nom}.md`), 'utf8'); } catch { continue; }
+      const ph = photos[pg.slug];
+      sujets.push({
+        slug: nom,
+        titre: pg.title || '',
+        menu: pg.menuTitle || pg.title || '',
+        description: pg.description || '',
+        groupe: pg.groupe || '',
+        date: pg.dateModified || pg.datePublished || '',
+        photo: ph?.fichier ? `/assets/${ph.fichier}` : '',
+        credit: ph?.auteur ? `Photo : ${ph.auteur}${ph.licence ? ` (${ph.licence})` : ''}` : '',
+        texte,
+      });
+    }
+    await writeFile('app/sujets.json', JSON.stringify(sujets));
+  }
+  // Medias amis, pour la page « Qui sommes-nous » de l'app.
+  {
+    const pm = await readJson(path.join(ROOT, 'data', 'partenaires-medias.json'), {});
+    await writeFile('app/partenaires.json', JSON.stringify(pm.partenaires || []));
+  }
+  await writeFile('app/pages.json', JSON.stringify(pagesApp));
+  await writeFile('app/medias.json', JSON.stringify(
+    rayPubliables.map((r) => ({
+      id: r.id,
+      media: r.media,
+      titre: r.titre,
+      date: r.date_publication || '',
+      url: r.url,
+      pays: r.pays || '',
+      langue: r.langue || '',
+      // Pour la fiche dans l'app (Michael, 18/12 : une page de l'app, pas un
+      // lien) : le resume deja public sur /dans-les-medias/, les personnes,
+      // et la video Tandem citee.
+      resume: r.resume || '',
+      personnes: Array.isArray(r.personnes) ? r.personnes : [],
+      emission: r.emission || '',
+      video: ((r.url_youtube || '').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1] || '',
+    })),
+  ));
 
   // 404, flux, sitemap, robots, assets
   await writePage('/404.html', R.notFoundPage(ctx));
@@ -2871,7 +3027,9 @@ async function notifyNewVideos(config, allVideos, known) {
       ...push.destinataires(),
       headings: { en: fill(config.push?.titleTemplate || 'Nouvelle vidéo · {emission}', video) },
       contents: { en: fill(config.push?.bodyTemplate || '{titre}', video) },
-      url: `${config.siteUrl}/video/${video.id}/`,
+      // Navigateur : la page de la video. App iPhone : la video dans l'app.
+      web_url: `${config.siteUrl}/video/${video.id}/`,
+      app_url: `tandemtv://video/${video.id}`,
       chrome_web_image: video.thumbnail || `https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`,
     };
 
