@@ -8,9 +8,10 @@ import Vision
 ///   recadree sur les visages detectes.
 /// - Plan large, plusieurs personnes eloignees (duplex Zoom...) ou aucun
 ///   visage : la video entiere en 16:9, posee sur une copie floue d'elle-meme.
-/// Les visages sont cherches une fois par seconde (Vision, sur l'iPhone) ; un
-/// changement de mode n'est applique qu'apres 2 analyses concordantes, pour
-/// ne pas faire danser l'image.
+/// Decalage (Michael, 20/12) : un second lecteur invisible, « l'eclaireur »,
+/// lit le direct 3 s en avance et y cherche les visages (Vision). L'image
+/// visible a 3 s de retard et recoit chaque cadrage au moment exact de la
+/// scene : plus aucun « saut » de correction a l'ecran.
 struct HeroVideo: UIViewRepresentable {
     let player: AVPlayer
 
@@ -41,7 +42,15 @@ struct HeroVideo: UIViewRepresentable {
         private let file = DispatchQueue(label: "hero.visages", qos: .utility)
         private var enCours = false
 
-        private var mode: Mode = .recadre(0.5)
+        private var mode: Mode = .recadre(0.5)      // decision (cote eclaireur)
+        private var affiche: Mode = .recadre(0.5)   // ce qu'on voit (cote visible)
+        static let retard: Double = 3
+        private var eclaireur: AVPlayer?
+        private weak var itemVisibleSynchro: AVPlayerItem?
+        private var derniereSynchro = Date.distantPast
+        /// Cadrages en attente : (date du programme, heure murale, mode).
+        private var file_: [(programme: Date?, mur: Date, mode: Mode)] = []
+        private var horloge: Timer?
         /// L'image reste cachee jusqu'au premier cadrage (Michael, 20/12 :
         /// plus de mauvaise image qui se corrige a l'ouverture).
         private var pret = false
@@ -74,13 +83,87 @@ struct HeroVideo: UIViewRepresentable {
             player = p
             fond.player = p
             devant.player = p
+            // L'eclaireur : meme flux, muet, jamais affiche.
+            if eclaireur == nil, let url = (p.currentItem?.asset as? AVURLAsset)?.url {
+                let e = AVPlayer(url: url)
+                e.isMuted = true
+                e.play()
+                eclaireur = e
+            }
             minuteur?.invalidate()
             minuteur = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.analyser() }
+            horloge?.invalidate()
+            horloge = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.battre() }
         }
 
         func arreter() {
             minuteur?.invalidate()
             minuteur = nil
+            horloge?.invalidate()
+            horloge = nil
+            eclaireur?.pause()
+            eclaireur = nil
+        }
+
+        // MARK: Decalage et synchronisation
+
+        /// Toutes les 0,1 s : garder l'image visible 3 s derriere l'eclaireur,
+        /// et appliquer les cadrages dont le moment est venu.
+        private func battre() {
+            guard let vis = player, let e = eclaireur else { return }
+            // L'eclaireur suit la lecture visible (pause, page quittee).
+            let actif = window != nil && vis.timeControlStatus != .paused
+            if actif, e.timeControlStatus == .paused { e.play() }
+            if !actif, e.timeControlStatus != .paused { e.pause() }
+            // Flux tombe cote eclaireur : on le relance.
+            if e.currentItem?.status == .failed, let url = (vis.currentItem?.asset as? AVURLAsset)?.url {
+                e.replaceCurrentItem(with: AVPlayerItem(url: url))
+                e.play()
+            }
+            synchroniser(vis, e)
+            // Cadrages arrives a echeance.
+            let dateVisible = vis.currentItem?.currentDate()
+            while let premier = file_.first {
+                let du: Bool
+                if let pr = premier.programme, let dv = dateVisible { du = dv >= pr }
+                else { du = Date() >= premier.mur.addingTimeInterval(Self.retard) }
+                guard du else { break }
+                file_.removeFirst()
+                if premier.mode != affiche || !pret {
+                    affiche = premier.mode
+                    appliquer(anime: false)
+                }
+                reveler()
+            }
+            // Filet : rien d'analyse 6 s apres le debut, on montre l'image.
+            if !pret, let d = premierePret, Date().timeIntervalSince(d) > 6 { reveler() }
+        }
+
+        /// Recule l'image visible pour qu'elle ait 3 s de retard sur l'eclaireur.
+        private func synchroniser(_ vis: AVPlayer, _ e: AVPlayer) {
+            guard let iv = vis.currentItem, let ie = e.currentItem,
+                  iv.status == .readyToPlay, ie.status == .readyToPlay else { return }
+            if premierePret == nil { premierePret = Date() }
+            let nouveau = itemVisibleSynchro !== iv
+            if let dv = iv.currentDate(), let de = ie.currentDate() {
+                // Avec les dates du programme : on mesure l'ecart exact.
+                let ecart = de.timeIntervalSince(dv)
+                guard abs(ecart - Self.retard) > 0.8,
+                      nouveau || Date().timeIntervalSince(derniereSynchro) > 10 else { return }
+                let cible = iv.currentTime() - CMTime(seconds: Self.retard - ecart, preferredTimescale: 600)
+                vis.seek(to: cible, toleranceBefore: .zero, toleranceAfter: .zero)
+            } else {
+                // Sans dates : les deux lecteurs demarrent ensemble, on recule une fois.
+                guard nouveau else { return }
+                vis.seek(to: iv.currentTime() - CMTime(seconds: Self.retard, preferredTimescale: 600))
+            }
+            itemVisibleSynchro = iv
+            derniereSynchro = Date()
+        }
+
+        private func planifier(_ m: Mode, programme: Date?) {
+            file_.append((programme, Date(), m))
+            if file_.count > 50 { file_.removeFirst(file_.count - 50) }
         }
 
         override func layoutSubviews() {
@@ -114,7 +197,7 @@ struct HeroVideo: UIViewRepresentable {
             guard W > 0, H > 0 else { return }
             let cadre: CGRect
             let flou: Bool
-            switch mode {
+            switch affiche {
             case .recadre(let cx):
                 // Hauteur pleine ; on decale pour mettre les visages au centre.
                 let largeur = H * format
@@ -169,17 +252,15 @@ struct HeroVideo: UIViewRepresentable {
         }
 
         private func analyser() {
-            guard !enCours, window != nil, let item = player?.currentItem,
+            guard !enCours, window != nil, let item = eclaireur?.currentItem,
                   item.status == .readyToPlay else { return }
-            // Filet : si aucune analyse n'aboutit, on montre quand meme l'image.
-            if premierePret == nil { premierePret = Date() }
-            if !pret, let d = premierePret, Date().timeIntervalSince(d) > 2 { reveler() }
             let s = sortiePour(item)
             let t = item.currentTime()
             guard s.hasNewPixelBuffer(forItemTime: t),
                   let image = s.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil) else { return }
             enCours = true
             let part = partVisible
+            let programme = item.currentDate()
             file.async { [weak self] in
                 let req = VNDetectFaceRectanglesRequest()
                 try? VNImageRequestHandler(cvPixelBuffer: image, orientation: .up, options: [:]).perform([req])
@@ -193,7 +274,7 @@ struct HeroVideo: UIViewRepresentable {
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.enCours = false
-                    self.proposer(voulu)
+                    self.proposer(voulu, programme: programme)
                 }
             }
         }
@@ -215,12 +296,14 @@ struct HeroVideo: UIViewRepresentable {
 
         private var sansVisage = 0
 
-        private func proposer(_ trouve: Mode?) {
-            // Premier cadrage : applique tout de suite, puis l'image apparait.
-            if !pret {
+        private var premiereDecision = true
+
+        private func proposer(_ trouve: Mode?, programme: Date?) {
+            // Premier cadrage : pris tel quel (l'image attend ce moment pour apparaitre).
+            if premiereDecision {
+                premiereDecision = false
                 if let trouve { mode = trouve }
-                appliquer(anime: false)
-                reveler()
+                planifier(mode, programme: programme)
                 return
             }
             // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
@@ -236,23 +319,21 @@ struct HeroVideo: UIViewRepresentable {
                 candidat = nil; return
             case (.recadre(let a), .recadre(let b)):
                 candidat = nil
-                if abs(a - b) > 0.06 { mode = voulu; appliquer(anime: false) }
+                if abs(a - b) > 0.06 { mode = voulu; planifier(voulu, programme: programme) }
                 return
             default: break
             }
-            // Changement de mode : 2 analyses de suite avant de basculer.
             if let c = candidat, Self.memeGenre(c, voulu) {
                 confirmations += 1
             } else {
                 candidat = voulu
                 confirmations = 1
             }
-            // Vers le plan large : 3 analyses (on garde l'effet Netflix au maximum).
-            // Michael (20/12) : bascule directe, sans zoom, comme un changement de plan.
+            // Vers le plan large : 3 analyses ; bascule directe, sans zoom.
             if confirmations >= (voulu == .flou ? 3 : 1) {
                 mode = voulu
                 candidat = nil
-                appliquer(anime: false)
+                planifier(voulu, programme: programme)
             }
         }
 
