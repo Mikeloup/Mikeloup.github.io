@@ -83,7 +83,7 @@ struct AccueilEcran: View {
                     if !nouveautesSuivies.isEmpty {
                         RangeeTandem(titre: "Vos émissions") {
                             ForEach(nouveautesSuivies) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -135,15 +135,15 @@ struct AccueilEcran: View {
                     } else {
                         RangeeTandem(titre: "Nouveautés", action: { onglet = .emissions }) {
                             ForEach(contenu.videos.prefix(14)) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
                             }
                         }
                     }
 
                     ForEach(contenu.emissions.prefix(3)) { e in
-                        RangeeTandem(titre: e.titre) {
+                        RangeeTandem(titre: e.titre, lien: AnyView(EmissionEcran(emission: e))) {
                             ForEach(contenu.videos(de: e).prefix(10)) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
                             }
                         }
                     }

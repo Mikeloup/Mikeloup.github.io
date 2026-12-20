@@ -27,17 +27,22 @@ extension Color {
 struct RangeeTandem<C: View>: View {
     let titre: String
     var action: (() -> Void)? = nil
+    /// Page complete de la rangee (ex. l'emission), ouverte par « Voir tout ».
+    var lien: AnyView? = nil
     @ViewBuilder let contenu: () -> C
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(titre).font(Police.titre(21)).foregroundStyle(.white)
-                Spacer()
-                if let action {
-                    Button("Tout voir", action: action)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.tandemCiel)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                // « Voir tout › » a cote du titre (beta-testeurs, 20/12 : on ne
+                // voyait pas qu'on pouvait faire defiler).
+                if let lien {
+                    NavigationLink { lien } label: { voirTout }
+                } else if let action {
+                    Button(action: action) { voirTout }
                 }
             }
             .padding(.horizontal)
@@ -46,6 +51,24 @@ struct RangeeTandem<C: View>: View {
                     .padding(.horizontal)
             }
         }
+    }
+
+    private var voirTout: some View {
+        HStack(spacing: 2) {
+            Text("Voir tout")
+            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Color.tandemCiel)
+    }
+}
+
+/// Largeur d'une vignette de rangee : deux entieres et le debut d'une
+/// troisieme, comme chez Netflix, pour montrer qu'on peut faire defiler.
+enum Rangees {
+    static var largeur: CGFloat {
+        let ecran = UIScreen.main.bounds.width
+        return max(140, floor((ecran - 16 - 10 * 2 - 34) / 2))
     }
 }
 

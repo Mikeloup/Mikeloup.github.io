@@ -118,7 +118,7 @@ struct TVDirectEcran: View {
                 if !contenu.videos.isEmpty {
                     Rangee(titre: "Dernières vidéos") {
                         ForEach(contenu.videos.prefix(10)) { v in
-                            NavigationLink(value: v) { CarteVideo(video: v, largeur: 200) }.buttonStyle(.plain)
+                            NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
                         }
                     }
                 }
