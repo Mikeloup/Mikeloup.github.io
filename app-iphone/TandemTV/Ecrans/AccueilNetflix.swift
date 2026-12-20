@@ -410,7 +410,9 @@ struct BandeauRadio: View {
                         Image("RadioPochette").resizable().scaledToFit()
                     }
                 }
-                .frame(width: 112, height: 84)
+                // L'image suit la hauteur du texte (Michael, 20/12 : titre complet).
+                .frame(width: 112)
+                .frame(minHeight: 84, maxHeight: .infinity)
                 .clipped()
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -425,8 +427,8 @@ struct BandeauRadio: View {
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(.white.opacity(0.95))
-                    Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(3)
-                        .multilineTextAlignment(.leading)
+                    Text(titre).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     // « A suivre » du programmateur, sinon le prochain Flash.
                     Group {
                         if let s = lecteur.aSuivre {
@@ -435,9 +437,10 @@ struct BandeauRadio: View {
                             Text("\(Formats.heure.string(from: prochainFlash)) : Flash Info")
                         }
                     }
-                    .font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(2)
+                    .font(.caption).foregroundStyle(.white.opacity(0.75))
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.vertical, 8)
                 Spacer(minLength: 4)
                 Image(systemName: actif && lecteur.enLecture ? "pause.fill" : "play.fill")
                     .font(.system(size: 15, weight: .bold))
