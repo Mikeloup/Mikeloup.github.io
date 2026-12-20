@@ -134,9 +134,10 @@ struct LecteurYouTube: UIViewRepresentable {
     }
 
     private func charger(_ w: WKWebView) {
+        // youtube-nocookie : la version qui depose le moins de traceurs, comme le site.
         // YouTube refuse les integrations sans « Referer » (erreur 153) :
         // on se presente comme le site.
-        var comp = URLComponents(string: "https://www.youtube.com/embed/\(id)")!
+        var comp = URLComponents(string: "https://www.youtube-nocookie.com/embed/\(id)")!
         comp.queryItems = [
             URLQueryItem(name: "playsinline", value: "1"),
             URLQueryItem(name: "rel", value: "0"),

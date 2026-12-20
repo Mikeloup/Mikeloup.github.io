@@ -68,6 +68,8 @@ struct PlusEcran: View {
                         NavigationLink("Mentions légales", value: PageApp.mentions)
                     }
                     Text("Tandem TV · version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                    // Hebcal demande d'etre cite (licence CC BY 4.0).
+                    Link("Horaires du Chabbat : Hebcal.com (CC BY 4.0)", destination: URL(string: "https://www.hebcal.com/")!)
                     if contenu.horsLigne { Label("Hors ligne : dernier contenu connu", systemImage: "wifi.slash") }
                 }
                 .font(.footnote).foregroundStyle(.secondary)

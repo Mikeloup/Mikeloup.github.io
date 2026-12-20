@@ -340,6 +340,8 @@ struct LigneChabbat: View {
                     Picker("Ville", selection: $memoire.ville) {
                         ForEach(Ville.allCases) { v in Text(v.nom).tag(v) }
                     }
+                    // Hebcal demande d'etre cite (licence CC BY 4.0).
+                    Link("Horaires : Hebcal.com", destination: URL(string: "https://www.hebcal.com/")!)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "flame")

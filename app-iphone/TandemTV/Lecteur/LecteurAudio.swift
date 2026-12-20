@@ -47,6 +47,21 @@ final class LecteurAudio: ObservableObject {
     private var finDeLecture: NSObjectProtocol?
     private let pochette = UIImage(named: "RadioPochette")
 
+    // Reconnexion du direct (audit du 20/12) : en voiture, un tunnel ou une
+    // 4G faible coupait la radio pour de bon. Tant que l'auditeur n'a pas mis
+    // en pause, on relance le flux (8 s, 16 s, puis toutes les 30 s).
+    /// L'auditeur veut entendre le direct (faux apres une pause ou un arret).
+    private var voulu = false
+    /// Appel telephonique, Siri, autre app : on ne relance pas pendant ce temps.
+    private var interrompu = false
+    private var finAtteinte = false
+    private var secondesEnAttente = 0
+    private var essais = 0
+    private var prochainEssai = Date.distantPast
+    private var veille: Task<Void, Never>?
+    private var observationItem: NSKeyValueObservation?
+    private var echecItem: NSObjectProtocol?
+
     private init() {
         player.automaticallyWaitsToMinimizeStalling = true
         observations.append(player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] _, _ in
@@ -64,6 +79,20 @@ final class LecteurAudio: ObservableObject {
         ) { [weak self] note in
             let info = note.userInfo
             Task { @MainActor in self?.interruption(info) }
+        }
+        // Ecouteurs debranches, voiture quittee : iOS met en pause, on n'insiste pas.
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let brut = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard brut == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor in self?.voulu = false }
+        }
+        veille = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                self?.verifierLeDirect()
+            }
         }
     }
 
@@ -126,6 +155,7 @@ final class LecteurAudio: ObservableObject {
     }
 
     func pause() {
+        voulu = false
         player.pause()
         majInfos()
     }
@@ -142,6 +172,7 @@ final class LecteurAudio: ObservableObject {
     }
 
     func arreter() {
+        voulu = false
         player.pause()
         player.replaceCurrentItem(with: nil)
         source = nil
@@ -151,20 +182,71 @@ final class LecteurAudio: ObservableObject {
 
     // MARK: Interne
 
-    private func demarrer(url: URL, source: Source) {
-        erreur = nil
+    private func demarrer(url: URL, source: Source, reconnexion: Bool = false) {
+        if !reconnexion {
+            erreur = nil
+            essais = 0
+            prochainEssai = .distantPast
+        }
+        voulu = true
+        interrompu = false
+        finAtteinte = false
+        secondesEnAttente = 0
         activerSession()
         let item = AVPlayerItem(url: url)
         if let finDeLecture { NotificationCenter.default.removeObserver(finDeLecture) }
         finDeLecture = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.majEtat() }
+            Task { @MainActor in
+                // Un direct n'a pas de fin : s'il « finit », c'est que le reseau a lache.
+                self?.finAtteinte = true
+                self?.majEtat()
+                self?.verifierLeDirect()
+            }
+        }
+        if let echecItem { NotificationCenter.default.removeObserver(echecItem) }
+        echecItem = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.majEtat(); self?.verifierLeDirect() }
+        }
+        observationItem = item.observe(\.status, options: [.new]) { [weak self] it, _ in
+            guard it.status == .failed else { return }
+            Task { @MainActor in self?.majEtat(); self?.verifierLeDirect() }
         }
         player.replaceCurrentItem(with: item)
         self.source = source
         player.play()
         majInfos()
+    }
+
+    /// Le direct est-il tombe ? Si oui, on le relance (sans insister trop vite).
+    private func verifierLeDirect() {
+        let enDirect = source == .direct || source == .tvSon
+        guard enDirect, voulu, !interrompu else { secondesEnAttente = 0; return }
+        switch player.timeControlStatus {
+        case .playing:
+            secondesEnAttente = 0
+            if essais > 0 { essais = 0; erreur = nil }
+            return
+        case .waitingToPlayAtSpecifiedRate:
+            secondesEnAttente += 2
+        case .paused:
+            break
+        @unknown default:
+            break
+        }
+        let item = player.currentItem
+        let tombe = item == nil || item?.status == .failed || finAtteinte
+            || secondesEnAttente >= 12
+        guard tombe, Date() >= prochainEssai else { return }
+        essais += 1
+        prochainEssai = Date().addingTimeInterval(min(30, 8 * pow(2, Double(min(essais - 1, 2)))))
+        erreur = "Connexion perdue. Reconnexion…"
+        let adresse = source == .tvSon ? Contenu.shared.config.tv.flux : Contenu.shared.config.radio.flux
+        guard let url = URL(string: adresse), let s = source else { return }
+        demarrer(url: url, source: s, reconnexion: true)
     }
 
     private func activerSession() {
@@ -175,7 +257,8 @@ final class LecteurAudio: ObservableObject {
         enLecture = player.timeControlStatus == .playing
         enAttente = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
         if player.currentItem?.status == .failed {
-            erreur = "Lecture impossible pour le moment."
+            let enDirect = source == .direct || source == .tvSon
+            erreur = enDirect && voulu ? "Connexion perdue. Reconnexion…" : "Lecture impossible pour le moment."
         }
         majInfos()
     }
@@ -183,6 +266,13 @@ final class LecteurAudio: ObservableObject {
     private func interruption(_ info: [AnyHashable: Any]?) {
         guard let brut = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: brut) else { return }
+        if type == .began { interrompu = true; return }
+        interrompu = false
+        // Pas de reprise demandee (une autre app a pris le son) : c'est une pause.
+        if type == .ended, (info?[AVAudioSessionInterruptionOptionKey] as? UInt)
+            .map({ !AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) }) ?? true {
+            voulu = false
+        }
         if type == .ended,
            let o = info?[AVAudioSessionInterruptionOptionKey] as? UInt,
            AVAudioSession.InterruptionOptions(rawValue: o).contains(.shouldResume) {
