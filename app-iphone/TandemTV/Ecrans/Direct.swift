@@ -82,6 +82,9 @@ struct TVDirectEcran: View {
     @State private var player: AVPlayer?
     @State private var indisponible = false
     @State private var codeErreur = ""
+    /// Acces refuse par le serveur (-1102, 403) : en pratique un Wi-Fi
+    /// d'entreprise qui bloque la video (Michael, 20/12 : Wi-Fi de Clalit).
+    private var reseauBloque: Bool { codeErreur.hasSuffix(" -1102") || codeErreur.hasSuffix(" 403") }
 
     var body: some View {
         ScrollView {
@@ -95,9 +98,12 @@ struct TVDirectEcran: View {
                     } else {
                         VStack(spacing: 10) {
                             Image(systemName: "tv.slash").font(.system(size: 44))
-                            Text(indisponible ? "Le direct TV ne répond pas pour le moment." : "Le direct TV arrive bientôt dans l'app.")
+                            Text(!indisponible ? "Le direct TV arrive bientôt dans l'app."
+                                 : reseauBloque ? "Ce réseau Wi-Fi bloque la TV. Essayez en 4G."
+                                 : "Le direct TV ne répond pas pour le moment.")
+                                .multilineTextAlignment(.center)
                                 .font(.subheadline)
-                            if indisponible, !codeErreur.isEmpty {
+                            if indisponible, !codeErreur.isEmpty, !reseauBloque {
                                 Text(codeErreur).font(.caption2).foregroundStyle(.tertiary)
                             }
                             if indisponible {

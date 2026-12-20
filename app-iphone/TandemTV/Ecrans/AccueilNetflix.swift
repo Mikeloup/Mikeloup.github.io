@@ -79,6 +79,7 @@ struct HeroDirect: View {
     @EnvironmentObject private var contenu: Contenu
     @EnvironmentObject private var lecteur: LecteurAudio
     @State private var player: AVPlayer?
+    @State private var reseauBloque = false
     @State private var sonActif = false
     @State private var horloge = Date()
     @State private var bat = false
@@ -111,6 +112,15 @@ struct HeroDirect: View {
             if let player {
                 // Recadree sur les visages, ou entiere sur fond flou (Michael, 20/12).
                 HeroVideo(player: player)
+                if reseauBloque {
+                    Label("Ce réseau Wi-Fi bloque la TV. Essayez en 4G.", systemImage: "wifi.exclamationmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(.black.opacity(0.45), in: Capsule())
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .offset(y: -40)
+                }
             } else {
                 Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
                     .frame(maxHeight: .infinity)
@@ -221,6 +231,9 @@ struct HeroDirect: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
                 let echec = pl.currentItem?.status == .failed || pl.currentItem == nil
+                let code = (pl.currentItem?.error as NSError?)?.code
+                if echec { reseauBloque = code == -1102 || code == 403 }
+                else if pl.timeControlStatus == .playing { reseauBloque = false }
                 bloque = pl.timeControlStatus == .playing ? 0 : bloque + 1
                 if echec || bloque >= 4 {
                     pl.replaceCurrentItem(with: AVPlayerItem(url: url))
