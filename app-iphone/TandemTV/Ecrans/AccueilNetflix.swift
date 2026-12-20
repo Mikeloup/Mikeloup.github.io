@@ -78,6 +78,8 @@ struct HeroDirect: View {
     @Binding var onglet: Onglet
     @EnvironmentObject private var contenu: Contenu
     @EnvironmentObject private var lecteur: LecteurAudio
+    @ObservedObject private var reseau = Reseau.shared
+    @Environment(\.scenePhase) private var phase
     @State private var player: AVPlayer?
     @State private var reseauBloque = false
     @State private var sonActif = false
@@ -218,9 +220,17 @@ struct HeroDirect: View {
             .padding(.trailing, 8)
             .offset(y: 55)
         }
-        .task(id: contenu.config.fluxTV?.absoluteString) {
-            guard let url = contenu.config.fluxTV else { return }
-            let pl = AVPlayer(url: url)
+        .task(id: "\(contenu.config.fluxTV?.absoluteString ?? "")|\(reseau.econome)") {
+            // Mode donnees faibles : pas de video d'apercu (le bouton Regarder reste).
+            guard let url = contenu.config.fluxTV, !reseau.econome else { player = nil; return }
+            // En 4G, qualite limitee : l'apercu est muet et petit (audit du 20/12).
+            func element() -> AVPlayerItem {
+                let it = AVPlayerItem(url: url)
+                it.preferredPeakBitRate = reseau.debitApercu
+                if reseau.cher { it.preferredMaximumResolution = CGSize(width: 960, height: 540) }
+                return it
+            }
+            let pl = AVPlayer(playerItem: element())
             pl.isMuted = true
             pl.preventsDisplaySleepDuringVideoPlayback = false
             player = pl
@@ -235,8 +245,10 @@ struct HeroDirect: View {
                 if echec { reseauBloque = code == -1102 || code == 403 }
                 else if pl.timeControlStatus == .playing { reseauBloque = false }
                 bloque = pl.timeControlStatus == .playing ? 0 : bloque + 1
+                // Application en arriere-plan : on ne relance rien.
+                guard phase == .active else { bloque = 0; continue }
                 if echec || bloque >= 4 {
-                    pl.replaceCurrentItem(with: AVPlayerItem(url: url))
+                    pl.replaceCurrentItem(with: element())
                     pl.play()
                     bloque = 0
                 }
@@ -247,6 +259,11 @@ struct HeroDirect: View {
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bat = true }
         }
         .onDisappear { player?.pause(); coupe() }
+        // iPhone verrouille ou autre app : la video d'apercu s'arrete.
+        .onChange(of: phase) { _, p in
+            if p == .active { player?.play() } else if !sonActif { player?.pause() }
+        }
+        .onChange(of: reseau.cher) { _, _ in player?.currentItem?.preferredPeakBitRate = reseau.debitApercu }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
     }
@@ -320,8 +337,10 @@ private struct Pastille: View {
             Text(texte).font(.footnote.weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.black.opacity(0.25), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.tandemCiel.opacity(0.75), lineWidth: 1))
+                // Plus sombres : lisibles meme sur une image claire (audit du 20/12).
+                .background(.black.opacity(0.5), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.tandemCiel.opacity(0.9), lineWidth: 1))
+                .shadow(color: .black.opacity(0.4), radius: 3)
         }
         .buttonStyle(.plain)
     }

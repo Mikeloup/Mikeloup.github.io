@@ -378,6 +378,7 @@ private struct CadreTuile<Image_: View>: View {
                         .background(.white, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(enLecture ? "Pause" : "Écouter")
             }
         }
         .foregroundStyle(.white)
@@ -433,6 +434,7 @@ struct TuileTV: View {
                         .frame(width: 30, height: 30)
                         .background(.black.opacity(0.55), in: Circle())
                 }
+                .accessibilityLabel(sonActif ? "Couper le son" : "Activer le son")
                 .buttonStyle(.plain)
                 .padding(6)
             }

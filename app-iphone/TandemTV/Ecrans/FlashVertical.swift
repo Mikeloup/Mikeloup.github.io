@@ -47,6 +47,7 @@ struct FlashVertical: View {
                         Image(systemName: "xmark").font(.title3.bold()).foregroundStyle(.white)
                             .padding(10).background(.ultraThinMaterial, in: Circle())
                     }
+                    .accessibilityLabel("Fermer")
                 }
             }
             .padding(.horizontal)

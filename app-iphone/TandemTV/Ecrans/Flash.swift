@@ -53,6 +53,7 @@ struct LigneFlash: View {
                         .font(.title2)
                 }
                 .buttonStyle(.borderless)
+                .accessibilityLabel("Écouter ce Flash")
             }
         }
     }
@@ -92,7 +93,8 @@ struct FlashDetailEcran: View {
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Color("Marine"))
+                    // Bleu Tandem fonce : le blanc s'y lit bien (audit du 20/12).
+                    .tint(Color.tandemBleu)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Les titres").font(.headline)

@@ -111,9 +111,11 @@ struct MiniLecteur: View {
                     Image(systemName: lecteur.enLecture || lecteur.enAttente ? "pause.fill" : "play.fill")
                         .font(.title2)
                 }
+                .accessibilityLabel(lecteur.enLecture || lecteur.enAttente ? "Pause" : "Lecture")
                 Button { lecteur.arreter() } label: {
                     Image(systemName: "xmark").font(.body.bold()).foregroundStyle(.secondary)
                 }
+                .accessibilityLabel("Arrêter la lecture")
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))

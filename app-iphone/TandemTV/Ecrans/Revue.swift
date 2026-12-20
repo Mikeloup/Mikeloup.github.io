@@ -23,7 +23,7 @@ struct RevueEcran: View {
                 if let r = revue {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("REVUE DE PRESSE").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
-                        Text(r.titre.replacingOccurrences(of: "Revue de presse ", with: "").capitalisePremiere)
+                        Text(r.titre.replacingOccurrences(of: "Revue de presse ", with: "").datesEnToutesLettres.capitalisePremiere)
                             .font(Police.titre(26, relativeTo: .title)).foregroundStyle(.white)
                         Text("Les principales actualités israéliennes en français, recoupées entre plusieurs médias.")
                             .font(.subheadline).foregroundStyle(.secondary)
@@ -167,4 +167,23 @@ struct PageTexteEcran: View {
 
 extension String {
     var capitalisePremiere: String { prefix(1).uppercased() + dropFirst() }
+}
+
+extension String {
+    /// « 20/12/2026 » -> « dimanche 20 décembre », comme le reste de l'app (audit du 20/12).
+    var datesEnToutesLettres: String {
+        guard let re = try? NSRegularExpression(pattern: #"\b(\d{1,2})/(\d{1,2})/(\d{4})\b"#) else { return self }
+        var t = self
+        let lecture = DateFormatter()
+        lecture.locale = Locale(identifier: "en_US_POSIX")
+        lecture.dateFormat = "d/M/yyyy"
+        let ecriture = DateFormatter()
+        ecriture.locale = Locale(identifier: "fr_FR")
+        ecriture.dateFormat = "EEEE d MMMM"
+        for m in re.matches(in: self, range: NSRange(startIndex..., in: self)).reversed() {
+            guard let r = Range(m.range, in: t), let d = lecture.date(from: String(t[r])) else { continue }
+            t.replaceSubrange(r, with: ecriture.string(from: d))
+        }
+        return t
+    }
 }

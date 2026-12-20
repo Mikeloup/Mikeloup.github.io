@@ -189,7 +189,7 @@ final class Contenu: ObservableObject {
     func pageTexte(_ slug: String) async -> (titre: String, texte: String) {
         struct Page: Decodable { let slug: String; let titre: String; let texte: String }
         let r: Reponse<[Page]> = await lire("app/pages.json")
-        if let p = r.valeur?.first(where: { $0.slug == slug }) { return (p.titre, p.texte) }
+        if let p = r.valeur?.first(where: { $0.slug == slug }) { return (p.titre, Self.applicationDAbord(p.texte)) }
         let titres = ["confidentialite": "Politique de confidentialité", "mentions-legales": "Mentions légales"]
         let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/"
         guard let url = URL(string: "\(base)content/\(slug).md"),
@@ -197,7 +197,19 @@ final class Contenu: ObservableObject {
         var t = String(decoding: data, as: UTF8.self)
             .replacingOccurrences(of: "{{email}}", with: config.liens.contact.isEmpty ? "contact@tandemtv.org" : config.liens.contact)
         t = t.replacingOccurrences(of: #"\n## [^\n]+\n+\{\{[a-z]+\}\}\n"#, with: "\n", options: .regularExpression)
-        return (titres[slug] ?? "", t)
+        return (titres[slug] ?? "", Self.applicationDAbord(t))
+    }
+
+    /// Dans l'app, la partie « L'application… » de la politique passe en
+    /// premier : le texte commencait par « Ce site… » (audit du 20/12).
+    static func applicationDAbord(_ texte: String) -> String {
+        var parties = texte.components(separatedBy: "\n## ")
+        guard parties.count > 2,
+              let i = parties.firstIndex(where: { $0.hasPrefix("L'application") || $0.hasPrefix("L’application") }),
+              i > 1 else { return texte }
+        let app = parties.remove(at: i)
+        parties.insert(app, at: 1)
+        return parties.joined(separator: "\n## ")
     }
 
     // MARK: Sujets
@@ -385,13 +397,29 @@ final class Contenu: ObservableObject {
         composants.queryItems = [URLQueryItem(name: "v", value: String(Int(Date().timeIntervalSince1970 / 60)))]
         let url = composants.url!
         let copie = Self.dossierCopies.appendingPathComponent(chemin.replacingOccurrences(of: "/", with: "_"))
+        // ETag : si le fichier n'a pas change (304), rien n'est retelecharge
+        // (search.json fait 540 Ko ; audit du 20/12).
+        let cleEtag = "etag-" + chemin
+        let copieExiste = FileManager.default.fileExists(atPath: copie.path)
         do {
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             req.setValue("TandemTV-iOS", forHTTPHeaderField: "User-Agent")
+            if copieExiste, let etag = UserDefaults.standard.string(forKey: cleEtag) {
+                req.setValue(etag, forHTTPHeaderField: "If-None-Match")
+            }
             let (data, rep) = try await URLSession.shared.data(for: req)
-            guard (rep as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let http = rep as? HTTPURLResponse
+            if http?.statusCode == 304, let d = try? Data(contentsOf: copie),
+               let valeur = try? JSONDecoder().decode(T.self, from: d) {
+                return Reponse(valeur: valeur, duReseau: true)
+            }
+            guard http?.statusCode == 200 else {
+                UserDefaults.standard.removeObject(forKey: cleEtag)
+                throw URLError(.badServerResponse)
+            }
             let valeur = try JSONDecoder().decode(T.self, from: data)
             try? data.write(to: copie, options: .atomic)
+            if let etag = http?.value(forHTTPHeaderField: "ETag") { UserDefaults.standard.set(etag, forKey: cleEtag) }
             return Reponse(valeur: valeur, duReseau: true)
         } catch {
             if let data = try? Data(contentsOf: copie), let valeur = try? JSONDecoder().decode(T.self, from: data) {

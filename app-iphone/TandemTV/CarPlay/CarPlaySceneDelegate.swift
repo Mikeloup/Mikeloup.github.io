@@ -80,8 +80,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if !Contenu.shared.config.tv.flux.isEmpty {
             let programme = lecteur.programmeTV
             let item = CPListItem(
-                text: "Tandem TV (le son)",
-                detailText: programme.isEmpty ? "Le son de la chaîne" : programme,
+                text: "Tandem TV",
+                detailText: programme.isEmpty ? "Le son de la chaîne" : "Le son · \(programme)",
                 image: lecteur.visuelTV ?? LecteurAudio.pochetteTV
             )
             item.isPlaying = lecteur.source == .tvSon && lecteur.enLecture

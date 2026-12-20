@@ -60,7 +60,14 @@ struct Racine: View {
                 Task {
                     await contenu.chargerSiBesoin()
                     onglet = .accueil
-                    if let v = contenu.videos.first(where: { $0.id == cle }) { cheminAccueil.append(v) }
+                    // Video toute neuve, pas encore dans le catalogue garde en memoire :
+                    // on recharge ; toujours absente, on l'ouvre sur YouTube (audit du 20/12).
+                    if contenu.video(cle) == nil { await contenu.charger() }
+                    if let v = contenu.video(cle) {
+                        cheminAccueil.append(v)
+                    } else if !cle.isEmpty, let u = URL(string: "https://www.youtube.com/watch?v=\(cle)") {
+                        _ = await UIApplication.shared.open(u)
+                    }
                 }
             default: break
             }
