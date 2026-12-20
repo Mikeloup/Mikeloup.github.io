@@ -54,6 +54,8 @@ final class LecteurAudio: ObservableObject {
     private var voulu = false
     /// Appel telephonique, Siri, autre app : on ne relance pas pendant ce temps.
     private var interrompu = false
+    /// Le son jouait quand l'interruption a commence.
+    private var reprendreApres = false
     private var finAtteinte = false
     private var secondesEnAttente = 0
     private var essais = 0
@@ -263,21 +265,31 @@ final class LecteurAudio: ObservableObject {
         majInfos()
     }
 
+    /// BUG signale par Michael le 20/12 : apres une video d'une AUTRE app,
+    /// la radio se lancait toute seule. iOS dit « tu peux reprendre » a la
+    /// fin de l'interruption, meme si Tandem ne jouait rien avant (radio en
+    /// pause, ou rien du tout : l'ancien code lancait alors le direct).
+    /// On ne reprend donc QUE si le son jouait au moment ou l'interruption
+    /// a commence (appel telephonique pendant l'ecoute, par exemple).
     private func interruption(_ info: [AnyHashable: Any]?) {
         guard let brut = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: brut) else { return }
-        if type == .began { interrompu = true; return }
+        if type == .began {
+            reprendreApres = source != nil && voulu
+            interrompu = true
+            return
+        }
         interrompu = false
-        // Pas de reprise demandee (une autre app a pris le son) : c'est une pause.
-        if type == .ended, (info?[AVAudioSessionInterruptionOptionKey] as? UInt)
-            .map({ !AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) }) ?? true {
-            voulu = false
-        }
-        if type == .ended,
-           let o = info?[AVAudioSessionInterruptionOptionKey] as? UInt,
-           AVAudioSession.InterruptionOptions(rawValue: o).contains(.shouldResume) {
+        let reprise = (info?[AVAudioSessionInterruptionOptionKey] as? UInt)
+            .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+        if reprise && reprendreApres && source != nil {
             reprendre()
+        } else {
+            // Une autre app a pris le son : c'est une pause, rien ne redemarre seul.
+            voulu = false
+            majEtat()
         }
+        reprendreApres = false
     }
 
     /// Ecran verrouille, Centre de controle et CarPlay lisent ces infos.
