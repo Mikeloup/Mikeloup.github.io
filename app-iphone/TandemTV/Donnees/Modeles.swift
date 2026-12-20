@@ -296,11 +296,11 @@ struct ConfigApp: Decodable {
         c.liens.revueDePresse = "https://revue-presse-builder.mikeloup1976.workers.dev/"
         // Pochettes radio faites main, tant que le site n'a pas /app/config.json.
         c.radio.pochettes = [
-            "Un jour une histoire": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/un-jour-une-histoire.jpg",
-            "Breslev Boost": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/breslev-boost.jpg",
-            "Le rendez-vous de Solal Fakiel": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/solal-fakiel.jpg",
-            "Flash Info": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/flash-info.jpg",
-            "Cartes postales": "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/radio/cartes-postales.jpg",
+            "Un jour une histoire": "/assets/radio/un-jour-une-histoire.jpg",
+            "Breslev Boost": "/assets/radio/breslev-boost.jpg",
+            "Le rendez-vous de Solal Fakiel": "/assets/radio/solal-fakiel.jpg",
+            "Flash Info": "/assets/radio/flash-info.jpg",
+            "Cartes postales": "/assets/radio/cartes-postales.jpg",
         ]
         return c
     }()

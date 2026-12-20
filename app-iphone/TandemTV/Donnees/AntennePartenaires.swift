@@ -30,7 +30,8 @@ enum Portraits {
     ]
     static func url(_ slug: String) -> URL? {
         guard valides.contains(slug) else { return nil }
-        return URL(string: "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/assets/portraits/\(slug).jpg")
+        // Sur le site depuis la fusion (20/12) : plus de lien vers une branche de travail.
+        return Site.url("/assets/portraits/\(slug).jpg")
     }
 }
 

@@ -107,7 +107,7 @@ struct SondageCarte: View {
 
     private static func duDepot() async -> Sondage? {
         let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/"
-        for branche in ["main", "claude/project-thread-f2hc8y"] {
+        for branche in ["main"] {
             guard let url = URL(string: base + branche + "/data/sondage.json"),
                   let (data, rep) = try? await URLSession.shared.data(from: url),
                   (rep as? HTTPURLResponse)?.statusCode == 200,

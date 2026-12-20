@@ -191,7 +191,7 @@ final class Contenu: ObservableObject {
         let r: Reponse<[Page]> = await lire("app/pages.json")
         if let p = r.valeur?.first(where: { $0.slug == slug }) { return (p.titre, Self.applicationDAbord(p.texte)) }
         let titres = ["confidentialite": "Politique de confidentialité", "mentions-legales": "Mentions légales"]
-        let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/claude/project-thread-f2hc8y/"
+        let base = "https://raw.githubusercontent.com/Mikeloup/Mikeloup.github.io/main/"
         guard let url = URL(string: "\(base)content/\(slug).md"),
               let (data, _) = try? await URLSession.shared.data(from: url) else { return (titres[slug] ?? "", "") }
         var t = String(decoding: data, as: UTF8.self)
