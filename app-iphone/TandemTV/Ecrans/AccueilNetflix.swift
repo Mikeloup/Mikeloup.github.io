@@ -559,14 +559,54 @@ struct CarteFlashNetflix: View {
 /// Le titre de la rangee Top 10 : le logo Tandem TV en grand, puis « TOP 10 »
 /// (Michael, 18/12 : le logo doit se voir, pas se cacher sous les chiffres).
 struct TitreTop10: View {
+    /// Les videos du Top 10, pour « Voir tout » (Michael, 20/12).
+    var videos: [Video] = []
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
             Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
             Text("TOP 10").font(.system(size: 26, weight: .black)).tracking(1)
                 .foregroundStyle(.white)
             Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if !videos.isEmpty {
+                NavigationLink { Top10Ecran(videos: videos) } label: {
+                    HStack(spacing: 2) {
+                        Text("Voir tout")
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.tandemCiel)
+                }
+            }
         }
         .padding(.horizontal)
+    }
+}
+
+/// Le Top 10 en liste, du 1er au 10e.
+struct Top10Ecran: View {
+    let videos: [Video]
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 14) {
+                ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
+                    NavigationLink { VideoEcran(video: v) } label: {
+                        HStack(alignment: .center, spacing: 12) {
+                            Text("\(i + 1)").font(.system(size: 30, weight: .black))
+                                .foregroundStyle(Color.tandemCiel)
+                                .frame(width: 40)
+                            LigneVideo(video: v)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding()
+        }
+        .background(Color("Nuit"))
+        .navigationTitle("Top 10 du moment")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -90,7 +90,7 @@ struct AccueilEcran: View {
 
                     if top10.count >= 3 {
                         VStack(alignment: .leading, spacing: 10) {
-                            TitreTop10()
+                            TitreTop10(videos: top10)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(alignment: .top, spacing: 14) {
                                     ForEach(Array(top10.enumerated()), id: \.element.id) { i, v in
