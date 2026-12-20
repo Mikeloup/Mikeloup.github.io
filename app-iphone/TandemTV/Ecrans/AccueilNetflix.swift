@@ -565,13 +565,16 @@ struct TitreTop10: View {
     /// Les videos du Top 10, pour « Voir tout » (Michael, 20/12).
     var videos: [Video] = []
     var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
         HStack(alignment: .center, spacing: 10) {
             Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
             Text("TOP 10").font(.system(size: 26, weight: .black)).tracking(1)
-                .foregroundStyle(.white)
+                .foregroundStyle(.white).lineLimit(1).fixedSize()
             Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
                 .lineLimit(1)
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
+        }
+            // « Voir tout » sur sa propre ligne (Michael, 20/12).
             if !videos.isEmpty {
                 NavigationLink { Top10Ecran(videos: videos) } label: {
                     HStack(spacing: 2) {

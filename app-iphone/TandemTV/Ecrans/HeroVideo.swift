@@ -69,7 +69,7 @@ struct HeroVideo: UIViewRepresentable {
             fond.player = p
             devant.player = p
             minuteur?.invalidate()
-            minuteur = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.analyser() }
+            minuteur = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.analyser() }
         }
 
         func arreter() {
@@ -197,7 +197,7 @@ struct HeroVideo: UIViewRepresentable {
         private func proposer(_ trouve: Mode?) {
             // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
             // Le plan large est reserve aux galeries Zoom (Michael, 20/12).
-            guard let voulu = trouve ?? (sansVisage >= 10 ? .recadre(0.5) : nil) else {
+            guard let voulu = trouve ?? (sansVisage >= 20 ? .recadre(0.5) : nil) else {
                 sansVisage += 1
                 return
             }
@@ -208,7 +208,7 @@ struct HeroVideo: UIViewRepresentable {
                 candidat = nil; return
             case (.recadre(let a), .recadre(let b)):
                 candidat = nil
-                if abs(a - b) > 0.06 { mode = voulu; appliquer(anime: true) }
+                if abs(a - b) > 0.06 { mode = voulu; appliquer(anime: false) }
                 return
             default: break
             }
@@ -220,10 +220,11 @@ struct HeroVideo: UIViewRepresentable {
                 confirmations = 1
             }
             // Vers le plan large : 3 analyses (on garde l'effet Netflix au maximum).
-            if confirmations >= (voulu == .flou ? 3 : 2) {
+            // Michael (20/12) : bascule directe, sans zoom, comme un changement de plan.
+            if confirmations >= (voulu == .flou ? 3 : 1) {
                 mode = voulu
                 candidat = nil
-                appliquer(anime: true)
+                appliquer(anime: false)
             }
         }
 
