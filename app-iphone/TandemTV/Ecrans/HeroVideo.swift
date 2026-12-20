@@ -94,7 +94,13 @@ struct HeroVideo: UIViewRepresentable {
         /// elle remplit le cadre.
         private var partVisible: Double {
             guard bounds.height > 0 else { return 1 }
-            return min(1, Double(bounds.width / bounds.height) / (16.0 / 9.0))
+            return min(1, Double(bounds.width / bounds.height) / Double(format))
+        }
+
+        /// Largeur/hauteur reelle de l'image (16:9 par defaut).
+        private var format: CGFloat {
+            let t = player?.currentItem?.presentationSize ?? .zero
+            return t.width > 0 && t.height > 0 ? t.width / t.height : 16 / 9
         }
 
         private func appliquer(anime: Bool) {
@@ -105,14 +111,14 @@ struct HeroVideo: UIViewRepresentable {
             switch mode {
             case .recadre(let cx):
                 // Hauteur pleine ; on decale pour mettre les visages au centre.
-                let largeur = H * 16 / 9
+                let largeur = H * format
                 var x = W / 2 - CGFloat(cx) * largeur
                 x = min(0, max(W - largeur, x))
                 cadre = CGRect(x: x, y: 0, width: largeur, height: H)
                 flou = false
             case .flou:
                 // Video entiere, un peu au-dessus du milieu (le titre est en bas).
-                let h = W * 9 / 16
+                let h = W / format
                 cadre = CGRect(x: 0, y: max(0, H * 0.42 - h / 2), width: W, height: h)
                 flou = true
             }
@@ -156,8 +162,12 @@ struct HeroVideo: UIViewRepresentable {
             file.async { [weak self] in
                 let req = VNDetectFaceRectanglesRequest()
                 try? VNImageRequestHandler(cvPixelBuffer: image, orientation: .up, options: [:]).perform([req])
-                // On ignore les tout petits visages (public, photos au mur...).
-                let visages = (req.results ?? []).map(\.boundingBox).filter { $0.width > 0.035 }
+                // On ignore les tout petits visages (public, photos au mur, et
+                // les visages dessines des logos d'emission, ex. Tel Aviv-New
+                // York) : seuls comptent ceux d'au moins 45 % du plus grand.
+                let tous = (req.results ?? []).map(\.boundingBox).filter { $0.width > 0.035 }
+                let grand = tous.map(\.width).max() ?? 0
+                let visages = tous.filter { $0.width >= grand * 0.45 }
                 let voulu = Self.decider(visages, partVisible: part)
                 DispatchQueue.main.async {
                     guard let self else { return }
@@ -167,18 +177,30 @@ struct HeroVideo: UIViewRepresentable {
             }
         }
 
-        /// Recadrer si tous les visages tiennent dans la partie visible, avec
-        /// de la marge ; sinon (aucun visage, ou trop ecartes) : la video entiere.
-        static func decider(_ visages: [CGRect], partVisible: Double) -> Mode {
-            guard !visages.isEmpty else { return .flou }
-            let marge = visages.map(\.width).max() ?? 0
-            let gauche = Double((visages.map(\.minX).min() ?? 0) - marge * 0.5)
-            let droite = Double((visages.map(\.maxX).max() ?? 1) + marge * 0.5)
-            guard droite - gauche <= partVisible * 0.92 else { return .flou }
+        /// Recadrer si les visages tiennent dans la partie visible ; sinon
+        /// (plusieurs personnes ecartees, duplex) : la video entiere.
+        /// Aucun visage (tete baissee, plan de coupe) : nil = on ne change rien.
+        static func decider(_ visages: [CGRect], partVisible: Double) -> Mode? {
+            guard !visages.isEmpty else { return nil }
+            let gauche = Double(visages.map(\.minX).min() ?? 0)
+            let droite = Double(visages.map(\.maxX).max() ?? 1)
+            let largeur = droite - gauche
+            // Une seule personne : on recadre des que son visage tient.
+            // Plusieurs : il faut qu'elles tiennent toutes, avec un peu d'air.
+            let place = visages.count == 1 ? partVisible * 0.95 : partVisible * 0.85
+            guard largeur <= place else { return .flou }
             return .recadre((gauche + droite) / 2)
         }
 
-        private func proposer(_ voulu: Mode) {
+        private var sansVisage = 0
+
+        private func proposer(_ trouve: Mode?) {
+            // Sans visage : on garde le cadrage ; au bout de 10 s, plan large.
+            guard let voulu = trouve ?? (sansVisage >= 10 ? .flou : nil) else {
+                sansVisage += 1
+                return
+            }
+            if trouve != nil { sansVisage = 0 }
             // Meme mode : on ne suit les visages que s'ils ont vraiment bouge.
             switch (mode, voulu) {
             case (.flou, .flou):
@@ -196,7 +218,8 @@ struct HeroVideo: UIViewRepresentable {
                 candidat = voulu
                 confirmations = 1
             }
-            if confirmations >= 2 {
+            // Vers le plan large : 3 analyses (on garde l'effet Netflix au maximum).
+            if confirmations >= (voulu == .flou ? 3 : 2) {
                 mode = voulu
                 candidat = nil
                 appliquer(anime: true)
