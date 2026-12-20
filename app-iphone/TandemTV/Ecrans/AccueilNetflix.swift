@@ -192,18 +192,21 @@ struct HeroDirect: View {
         .overlay(alignment: .top) { entete }
         .overlay(alignment: .trailing) {
             Button(action: basculerSon) {
+                // Plus discret (20/12) : petit rond dans le coin, comme Netflix ;
+                // la zone de toucher reste grande.
                 Image(systemName: sonActif ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(.black.opacity(0.35), in: Circle())
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 28, height: 28)
+                    .background(.black.opacity(0.3), in: Circle())
+                    .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 16)
-            .offset(y: 40)
+            .accessibilityLabel(sonActif ? "Couper le son" : "Activer le son")
+            .padding(.trailing, 8)
+            .offset(y: 55)
         }
         .task(id: contenu.config.fluxTV?.absoluteString) {
             guard let url = contenu.config.fluxTV else { return }
