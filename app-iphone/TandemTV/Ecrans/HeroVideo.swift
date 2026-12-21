@@ -36,20 +36,19 @@ struct HeroVideo: UIViewRepresentable {
         private let voile = UIView()
         private let devant = AVPlayerLayer()        // l'image nette
         private let masque = CAGradientLayer()      // bords haut/bas adoucis en mode flou
-        private var sortie: AVPlayerItemVideoOutput?
-        private weak var itemSuivi: AVPlayerItem?
+        private var sortieE: AVPlayerItemVideoOutput?     // images de l'eclaireur
+        private weak var itemE: AVPlayerItem?
+        private var sortieV: AVPlayerItemVideoOutput?     // images de la TV visible
+        private weak var itemV: AVPlayerItem?
         private var minuteur: Timer?
         private let file = DispatchQueue(label: "hero.visages", qos: .utility)
         private var enCours = false
 
-        private var mode: Mode = .recadre(0.5)      // decision (cote eclaireur)
+        private var mode: Mode = .recadre(0.5)      // derniere decision (cote eclaireur)
         private var affiche: Mode = .recadre(0.5)   // ce qu'on voit (cote visible)
         static let retard: Double = 3
         private var eclaireur: AVPlayer?
         private weak var itemVisibleSynchro: AVPlayerItem?
-        private var derniereSynchro = Date.distantPast
-        /// Cadrages en attente : (date du programme, heure murale, mode).
-        private var file_: [(programme: Date?, mur: Date, mode: Mode)] = []
         private var horloge: Timer?
         /// L'image reste cachee jusqu'au premier cadrage (Michael, 20/12 :
         /// plus de mauvaise image qui se corrige a l'ouverture).
@@ -57,6 +56,33 @@ struct HeroVideo: UIViewRepresentable {
         private var premierePret: Date?
         private var candidat: Mode?
         private var confirmations = 0
+
+        /// Build 28 (Michael, 21/12 : « on voit encore les sauts ») : le cadrage
+        /// est maintenant attache au PLAN (la scene entre deux coupes).
+        /// L'eclaireur repere chaque coupe, decide le cadrage du nouveau plan
+        /// pendant les 3 s d'avance, et la TV visible applique ce cadrage au
+        /// moment ou ELLE voit la meme coupe (reconnue a son empreinte
+        /// d'image) : le changement tombe pile sur le changement de plan.
+        struct Plan {
+            let id: Int
+            let empreinte: [UInt8]
+            let debut: Date
+            var mode: Mode?
+            var vu = false
+        }
+        private var plans: [Plan] = []
+        private var prochainId = 0
+        private var empreinteE: [UInt8]?
+        private var empreinteV: [UInt8]?
+        /// Derniere image de l'eclaireur, a analyser, avec son plan.
+        private var aAnalyser: (image: CVPixelBuffer, plan: Int)?
+        /// Ecart reellement mesure entre l'eclaireur et l'image visible.
+        private var retardMesure: Double = Vue.retard
+        private var derniereCorrespondance = Date()
+        /// Changements a l'interieur d'un plan (la personne bouge) : heure murale.
+        private var file_: [(mur: Date, mode: Mode)] = []
+        static let seuilCoupe = 22.0      // ecart moyen (0-255) entre deux images = coupe
+        static let seuilPareil = 15.0     // ecart sous lequel deux images sont « la meme »
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -91,9 +117,9 @@ struct HeroVideo: UIViewRepresentable {
                 eclaireur = e
             }
             minuteur?.invalidate()
-            minuteur = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.analyser() }
+            minuteur = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.analyser() }
             horloge?.invalidate()
-            horloge = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.battre() }
+            horloge = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in self?.battre() }
         }
 
         func arreter() {
@@ -105,10 +131,8 @@ struct HeroVideo: UIViewRepresentable {
             eclaireur = nil
         }
 
-        // MARK: Decalage et synchronisation
+        // MARK: Decalage, plans et synchronisation
 
-        /// Toutes les 0,1 s : garder l'image visible 3 s derriere l'eclaireur,
-        /// et appliquer les cadrages dont le moment est venu.
         private func battre() {
             guard let vis = player, let e = eclaireur else { return }
             // L'eclaireur suit la lecture visible (pause, page quittee).
@@ -119,51 +143,148 @@ struct HeroVideo: UIViewRepresentable {
             if e.currentItem?.status == .failed, let url = (vis.currentItem?.asset as? AVURLAsset)?.url {
                 e.replaceCurrentItem(with: AVPlayerItem(url: url))
                 e.play()
+                empreinteE = nil
             }
             synchroniser(vis, e)
-            // Cadrages arrives a echeance.
-            let dateVisible = vis.currentItem?.currentDate()
-            while let premier = file_.first {
-                let du: Bool
-                if let pr = premier.programme, let dv = dateVisible { du = dv >= pr }
-                else { du = Date() >= premier.mur.addingTimeInterval(Self.retard) }
-                guard du else { break }
+            guard actif else { return }
+            echantillonnerEclaireur(e)
+            echantillonnerVisible(vis)
+            // Changements a l'interieur d'un plan, au retard mesure.
+            while let premier = file_.first, Date() >= premier.mur {
                 file_.removeFirst()
-                if premier.mode != affiche || !pret {
-                    affiche = premier.mode
-                    appliquer(anime: false)
-                }
-                reveler()
+                montrer(premier.mode)
             }
-            // Filet : rien d'analyse 6 s apres le debut, on montre l'image.
+            // Filets : rien d'analyse 6 s apres le debut, on montre l'image ;
+            // plus aucune coupe reconnue depuis 20 s, on suit la decision.
             if !pret, let d = premierePret, Date().timeIntervalSince(d) > 6 { reveler() }
+            if pret, Date().timeIntervalSince(derniereCorrespondance) > 20, affiche != mode {
+                montrer(mode)
+            }
         }
 
-        /// Recule l'image visible pour qu'elle ait 3 s de retard sur l'eclaireur.
+        private func montrer(_ m: Mode) {
+            if m != affiche || !pret {
+                affiche = m
+                appliquer(anime: false)
+            }
+            reveler()
+        }
+
+        /// Recule l'image visible une fois, pour qu'elle ait 3 s de retard sur
+        /// l'eclaireur. Plus de recalage ensuite (un recalage = un saut visible) :
+        /// l'ecart reel est mesure aux coupes.
         private func synchroniser(_ vis: AVPlayer, _ e: AVPlayer) {
             guard let iv = vis.currentItem, let ie = e.currentItem,
                   iv.status == .readyToPlay, ie.status == .readyToPlay else { return }
             if premierePret == nil { premierePret = Date() }
-            let nouveau = itemVisibleSynchro !== iv
+            guard itemVisibleSynchro !== iv else { return }
             if let dv = iv.currentDate(), let de = ie.currentDate() {
-                // Avec les dates du programme : on mesure l'ecart exact.
                 let ecart = de.timeIntervalSince(dv)
-                guard abs(ecart - Self.retard) > 0.8,
-                      nouveau || Date().timeIntervalSince(derniereSynchro) > 10 else { return }
-                let cible = iv.currentTime() - CMTime(seconds: Self.retard - ecart, preferredTimescale: 600)
-                vis.seek(to: cible, toleranceBefore: .zero, toleranceAfter: .zero)
+                vis.seek(to: iv.currentTime() - CMTime(seconds: Self.retard - ecart, preferredTimescale: 600),
+                         toleranceBefore: .zero, toleranceAfter: .zero)
             } else {
-                // Sans dates : les deux lecteurs demarrent ensemble, on recule une fois.
-                guard nouveau else { return }
                 vis.seek(to: iv.currentTime() - CMTime(seconds: Self.retard, preferredTimescale: 600))
             }
             itemVisibleSynchro = iv
-            derniereSynchro = Date()
+            empreinteV = nil
         }
 
-        private func planifier(_ m: Mode, programme: Date?) {
-            file_.append((programme, Date(), m))
-            if file_.count > 50 { file_.removeFirst(file_.count - 50) }
+        private func image(_ item: AVPlayerItem, eclaireur: Bool) -> CVPixelBuffer? {
+            let s: AVPlayerItemVideoOutput
+            if eclaireur, let x = sortieE, itemE === item { s = x }
+            else if !eclaireur, let x = sortieV, itemV === item { s = x }
+            else {
+                s = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+                    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                ])
+                item.add(s)
+                if eclaireur { sortieE = s; itemE = item } else { sortieV = s; itemV = item }
+            }
+            let t = s.itemTime(forHostTime: CACurrentMediaTime())
+            guard s.hasNewPixelBuffer(forItemTime: t) else { return nil }
+            return s.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil)
+        }
+
+        /// Cote eclaireur : chaque coupe ouvre un nouveau plan.
+        private func echantillonnerEclaireur(_ e: AVPlayer) {
+            guard let item = e.currentItem, item.status == .readyToPlay,
+                  let pb = image(item, eclaireur: true) else { return }
+            let emp = Self.empreinte(pb)
+            if let avant = empreinteE, Self.ecart(avant, emp) < Self.seuilCoupe {
+                // meme plan
+            } else {
+                plans.append(Plan(id: prochainId, empreinte: emp, debut: Date(), mode: nil))
+                prochainId += 1
+                if plans.count > 80 { plans.removeFirst(plans.count - 80) }
+                candidat = nil
+                confirmations = 0
+            }
+            empreinteE = emp
+            if let p = plans.last { aAnalyser = (pb, p.id) }
+        }
+
+        /// Cote visible : a chaque coupe, on retrouve le plan correspondant et
+        /// on applique son cadrage, pile sur la coupe.
+        private func echantillonnerVisible(_ vis: AVPlayer) {
+            guard let item = vis.currentItem, item.status == .readyToPlay,
+                  let pb = image(item, eclaireur: false) else { return }
+            let emp = Self.empreinte(pb)
+            let coupe = empreinteV.map { Self.ecart($0, emp) >= Self.seuilCoupe } ?? true
+            empreinteV = emp
+            // A l'ouverture, on cherche aussi hors coupe : l'image visible
+            // rejoint le premier plan vu par l'eclaireur au milieu d'une scene.
+            guard coupe || !pret else { return }
+            var meilleur: (i: Int, d: Double)?
+            // A l'ouverture, seulement un plan deja cadre (l'image attend).
+            for (i, p) in plans.enumerated() where !p.vu && (pret || p.mode != nil) {
+                let d = Self.ecart(p.empreinte, emp)
+                if d < Self.seuilPareil, d < (meilleur?.d ?? .infinity) { meilleur = (i, d) }
+            }
+            guard let m = meilleur else { return }
+            for i in 0...m.i { plans[i].vu = true }
+            let p = plans[m.i]
+            let mesure = Date().timeIntervalSince(p.debut)
+            if mesure > 0.5, mesure < 10 { retardMesure = retardMesure * 0.5 + mesure * 0.5 }
+            derniereCorrespondance = Date()
+            file_.removeAll()
+            if let mp = p.mode { montrer(mp) }
+        }
+
+        /// Empreinte d'une image : 24 x 14 points de luminance (moyenne 3 x 3).
+        static func empreinte(_ pb: CVPixelBuffer) -> [UInt8] {
+            CVPixelBufferLockBaseAddress(pb, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+            guard let base = CVPixelBufferGetBaseAddress(pb) else { return [] }
+            let w = CVPixelBufferGetWidth(pb), h = CVPixelBufferGetHeight(pb)
+            let ligne = CVPixelBufferGetBytesPerRow(pb)
+            guard w > 8, h > 8 else { return [] }
+            let px = base.assumingMemoryBound(to: UInt8.self)
+            let nx = 24, ny = 14
+            var res = [UInt8]()
+            res.reserveCapacity(nx * ny)
+            for j in 0..<ny {
+                for i in 0..<nx {
+                    let cx = (2 * i + 1) * w / (2 * nx), cy = (2 * j + 1) * h / (2 * ny)
+                    var tot = 0
+                    for dy in -1...1 {
+                        for dx in -1...1 {
+                            let x = min(w - 1, max(0, cx + dx * 2)), y = min(h - 1, max(0, cy + dy * 2))
+                            let o = y * ligne + x * 4          // BGRA
+                            tot += (Int(px[o]) + 2 * Int(px[o + 1]) + Int(px[o + 2])) / 4
+                        }
+                    }
+                    res.append(UInt8(tot / 9))
+                }
+            }
+            return res
+        }
+
+        /// Ecart moyen (0-255) entre deux empreintes.
+        static func ecart(_ a: [UInt8], _ b: [UInt8]) -> Double {
+            guard a.count == b.count, !a.isEmpty else { return 255 }
+            var t = 0
+            for k in 0..<a.count { t += abs(Int(a[k]) - Int(b[k])) }
+            return Double(t) / Double(a.count)
         }
 
         override func layoutSubviews() {
@@ -228,17 +349,6 @@ struct HeroVideo: UIViewRepresentable {
 
         // MARK: Detection des visages
 
-        private func sortiePour(_ item: AVPlayerItem) -> AVPlayerItemVideoOutput {
-            if let s = sortie, itemSuivi === item { return s }
-            let s = AVPlayerItemVideoOutput(pixelBufferAttributes: [
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            ])
-            item.add(s)
-            sortie = s
-            itemSuivi = item
-            return s
-        }
-
         /// Fait apparaitre l'image, en fondu court.
         private func reveler() {
             guard !pret else { return }
@@ -252,15 +362,11 @@ struct HeroVideo: UIViewRepresentable {
         }
 
         private func analyser() {
-            guard !enCours, window != nil, let item = eclaireur?.currentItem,
-                  item.status == .readyToPlay else { return }
-            let s = sortiePour(item)
-            let t = item.currentTime()
-            guard s.hasNewPixelBuffer(forItemTime: t),
-                  let image = s.copyPixelBuffer(forItemTime: t, itemTimeForDisplay: nil) else { return }
+            guard !enCours, window != nil, let a = aAnalyser else { return }
+            aAnalyser = nil
+            let image = a.image, plan = a.plan
             enCours = true
             let part = partVisible
-            let programme = item.currentDate()
             file.async { [weak self] in
                 let req = VNDetectFaceRectanglesRequest()
                 try? VNImageRequestHandler(cvPixelBuffer: image, orientation: .up, options: [:]).perform([req])
@@ -274,7 +380,7 @@ struct HeroVideo: UIViewRepresentable {
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.enCours = false
-                    self.proposer(voulu, programme: programme)
+                    self.proposer(voulu, plan: plan)
                 }
             }
         }
@@ -296,44 +402,38 @@ struct HeroVideo: UIViewRepresentable {
 
         private var sansVisage = 0
 
-        private var premiereDecision = true
-
-        private func proposer(_ trouve: Mode?, programme: Date?) {
-            // Premier cadrage : pris tel quel (l'image attend ce moment pour apparaitre).
-            if premiereDecision {
-                premiereDecision = false
-                if let trouve { mode = trouve }
-                planifier(mode, programme: programme)
-                return
-            }
+        /// Une analyse de l'eclaireur, pour un plan donne.
+        private func proposer(_ trouve: Mode?, plan id: Int) {
+            guard let i = plans.firstIndex(where: { $0.id == id }) else { return }
             // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
             // Le plan large est reserve aux galeries Zoom (Michael, 20/12).
-            guard let voulu = trouve ?? (sansVisage >= 20 ? .recadre(0.5) : nil) else {
-                sansVisage += 1
-                return
-            }
-            if trouve != nil { sansVisage = 0 }
-            // Meme mode : on ne suit les visages que s'ils ont vraiment bouge.
-            switch (mode, voulu) {
+            if trouve == nil { sansVisage += 1 } else { sansVisage = 0 }
+            guard let voulu = trouve ?? (sansVisage >= 40 ? .recadre(0.5) : nil) else { return }
+            let nouveauPlan = plans[i].mode == nil
+            let base = plans[i].mode ?? mode
+            var retenu: Mode?
+            switch (base, voulu) {
             case (.flou, .flou):
-                candidat = nil; return
+                candidat = nil
+                if nouveauPlan { retenu = .flou }
             case (.recadre(let a), .recadre(let b)):
                 candidat = nil
-                if abs(a - b) > 0.06 { mode = voulu; planifier(voulu, programme: programme) }
-                return
-            default: break
+                // Nouveau plan : on cadre exactement ; dans un plan, on ne suit
+                // que les vrais deplacements.
+                if nouveauPlan || abs(a - b) > 0.06 { retenu = voulu }
+            default:
+                if let c = candidat, Self.memeGenre(c, voulu) { confirmations += 1 }
+                else { candidat = voulu; confirmations = 1 }
+                // Vers le plan large : 2 analyses (0,5 s) ; l'avance de 3 s suffit.
+                if confirmations >= (voulu == .flou ? 2 : 1) { retenu = voulu; candidat = nil }
             }
-            if let c = candidat, Self.memeGenre(c, voulu) {
-                confirmations += 1
-            } else {
-                candidat = voulu
-                confirmations = 1
-            }
-            // Vers le plan large : 3 analyses ; bascule directe, sans zoom.
-            if confirmations >= (voulu == .flou ? 3 : 1) {
-                mode = voulu
-                candidat = nil
-                planifier(voulu, programme: programme)
+            guard let r = retenu else { return }
+            plans[i].mode = r
+            mode = r
+            if plans[i].vu {
+                // La TV visible a deja passe la coupe : changement dans le plan,
+                // au retard mesure (rare : quelqu'un se deplace).
+                file_.append((Date().addingTimeInterval(retardMesure), r))
             }
         }
 
