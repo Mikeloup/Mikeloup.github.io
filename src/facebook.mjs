@@ -572,6 +572,16 @@ export function decisionDoublon({
   if (deja === true) {
     return { action: RIEN_A_FAIRE, crier: false, phrase: 'Déjà sur la Page : rien à faire.' };
   }
+  // ABSENTE DE LA PAGE MAIS PUBLIÉE AU JOURNAL : quelqu'un l'a supprimée. Le
+  // 22 décembre au soir, Michael a fait retirer un Flash au titre coupé, et le
+  // dépôt suivant l'aurait remis en ligne. Seule une demande à la main le peut.
+  if (deja === false && auJournal && !aLaMain) {
+    return {
+      action: RIEN_A_FAIRE, crier: false,
+      phrase: 'Absente de la Page, mais le journal la porte comme publiée : elle a été '
+        + 'supprimée. En automatique, on ne la remet pas.',
+    };
+  }
   if (deja === false) {
     return { action: PUBLIER, crier: false, phrase: 'Absente de la Page : on publie.' };
   }

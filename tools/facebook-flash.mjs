@@ -220,7 +220,13 @@ console.log(`Page    : ${qui.page.name} [${qui.page.id}] — `
   + `${qui.page.is_published ? 'publiée' : 'NON publiée'}, ${qui.page.fan_count ?? '?'} abonné(s)`);
 
 // --- 3. LE FICHIER EST-IL VRAIMENT SERVI ? ------------------------------------
-const adresse = fb.videoDe(edition);
+// VIDEO remplace celle de la fiche, à la main et pour une édition nommée.
+const autreVideo = String(process.env.VIDEO || '').trim();
+if (autreVideo && !(voulue && /^https:\/\//.test(autreVideo))) {
+  console.error('ECHEC : VIDEO demande une adresse https et une EDITION nommée.');
+  process.exit(1);
+}
+const adresse = autreVideo || fb.videoDe(edition);
 if (!adresse) {
   console.error('ECHEC : cette édition n\'a pas de vidéo 16/9.');
   process.exit(1);
@@ -276,10 +282,10 @@ if (!publier) {
 // c'est la direction sûre, et FORCER=oui reste là pour passer outre.
 const aLaMain = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
 
-// Le journal, seconde source quand la Page n'a pas répondu. On ne le lit que
-// dans ce cas : inutile d'ouvrir un fichier quand Meta a déjà tranché.
+// Le journal, seconde source quand la Page n'a pas répondu, et seule trace
+// d'une édition publiée puis supprimée à la main.
 let auJournal = false;
-if (deja === null) {
+if (deja !== true) {
   auJournal = jrn.aEtePublie(await jrn.lire(ROOT), { canal: 'facebook', quoi: edition.slug });
 }
 

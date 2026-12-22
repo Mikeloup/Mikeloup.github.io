@@ -609,6 +609,17 @@ await epreuve('absente de la Page : on publie', async () => {
   assert.equal(fb.decisionDoublon({ deja: false }).action, fb.PUBLIER);
 });
 
+await epreuve('SUPPRIMEE A LA MAIN : l automatique ne la remet jamais en ligne', async () => {
+  const d = fb.decisionDoublon({ deja: false, auJournal: true });
+  assert.equal(d.action, fb.RIEN_A_FAIRE);
+  assert.equal(d.crier, false);
+  assert.match(d.phrase, /supprimée/);
+});
+await epreuve('supprimee puis redemandee a la main : on publie', async () => {
+  assert.equal(fb.decisionDoublon({ deja: false, auJournal: true, aLaMain: true }).action,
+    fb.PUBLIER);
+});
+
 await epreuve('EN AUTOMATIQUE, PAGE MUETTE : ON S ABSTIENT, ET ON CRIE', async () => {
   // Le defaut du 8 decembre : le code publiait, en ecrivant « vous l'avez
   // demande explicitement » -- alors que le declenchement automatique met
