@@ -228,6 +228,13 @@ ep('UNE FICHE YOUTUBE SEULE NE REMPLIT PAS LA RUBRIQUE COMME UNE EDITION', () =>
   assert.ok(!h.includes('#e-'), 'une fiche YouTube n\'a pas de carte sur /flash-info/');
 });
 
+ep('LA PAGE FACEBOOK EST DANS LA LETTRE, et disparait si elle n\'est pas declaree', () => {
+  const page = 'https://www.facebook.com/TandemTV.Israel';
+  const avec = R.lettreHebdo({ siteName: 'Tandem TV', siteUrl: 'https://x.test', social: { facebookPage: page } }, { une: v('YT0001', 'Titre') });
+  assert.ok(avec.includes(`href="${page}"`));
+  assert.ok(!R.lettreHebdo({ siteName: 'Tandem TV', siteUrl: 'https://x.test' }, { une: v('YT0001', 'Titre') }).includes('facebook.com'));
+});
+
 console.log('');
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

@@ -85,4 +85,47 @@ await epreuve('un commentaire refusé par Meta rend sa phrase, sans lever', asyn
   } finally { global.fetch = vrai; }
 });
 
+const CAT = [
+  { i: 'NOUVEAU0001', t: 'Un titre neuf | Quelqu\'un', p: '2026-12-26T10:00:00Z', c: 'L’interview de William Zerbib' },
+  { i: 'NOUVEAU0002', t: 'Un édito | Rony Akrich', p: '2026-12-27T08:00:00Z', c: "Les Passions d'un Hébreu - Rony Akrich" },
+  { i: 'VIEUX000001', t: 'Un vieux titre', p: '2026-10-01T10:00:00Z', c: 'Studio 420' },
+];
+const neuves = (fichiers, plus = {}) => r.nouveautes({
+  fichiers, catalogue: CAT, reglages: { extraits: [A, B], ...plus }, quand: DIM,
+});
+await epreuve('l\'étiquette se lit, avec ou sans identifiant', () => {
+  assert.deepEqual(r.lireEtiquette('yt=abc,d-_ | Un | titre'), { ids: ['abc', 'd-_'], titre: 'Un | titre' });
+  assert.deepEqual(r.lireEtiquette('yt= | Titre'), { ids: [], titre: 'Titre' });
+  assert.equal(r.lireEtiquette(''), null);
+  assert.equal(r.lireEtiquette(null), null);
+});
+await epreuve('les nouveautés passent avant le stock, la plus récente d\'abord', () => {
+  const n = neuves([
+    { name: 'TTV00009001.mp4', label: 'yt=NOUVEAU0001 | autre titre' },
+    { name: 'TTV00009002.mp4', label: 'yt= | un ÉDITO |  Rony Akrich' },
+  ]);
+  assert.deepEqual(n.map((e) => e.id), ['TTV00009002', 'TTV00009001']);
+  assert.equal(n[0].emission, "Les passions d'un Hébreu");
+  assert.equal(n[1].emission, "L'interview de William Zerbib");
+  assert.deepEqual(r.defauts(n), []);
+  assert.equal(r.prochain([...n, A], [ligne('TTV00009002', 'publie', DIM)]).id, 'TTV00009001');
+});
+await epreuve('ni partenaire, ni ancienne, ni sans étiquette, ni écartée, ni déjà en liste', () => {
+  assert.deepEqual(neuves([
+    { name: 'TTV00009003.mp4', label: 'yt=PARTENAIRE1 | Une émission de partenaire' },
+    { name: 'TTV00009004.mp4', label: 'yt=VIEUX000001 | Un vieux titre' },
+    { name: 'TTV00009005.mp4', label: '' },
+    { name: `${A.id}.mp4`, label: 'yt=NOUVEAU0001 | x' },
+    { name: 'TTV00009001.txt', label: 'yt=NOUVEAU0001 | x' },
+  ]), []);
+  assert.deepEqual(neuves([{ name: 'TTV00009001.mp4', label: 'yt=NOUVEAU0001 | x' }], { ecartes: [{ id: 'TTV00009001' }] }), []);
+});
+await epreuve('deux émissions du même titre : on ne devine pas', () => {
+  const n = r.nouveautes({
+    fichiers: [{ name: 'TTV00009001.mp4', label: 'yt= | Double' }], reglages: { extraits: [] }, quand: DIM,
+    catalogue: [{ i: 'DOUBLE00001', t: 'Double', p: DIM, c: 'X' }, { i: 'DOUBLE00002', t: 'Double', p: DIM, c: 'X' }],
+  });
+  assert.deepEqual(n, []);
+});
+
 console.log(rates ? `\n  ECHEC : ${n} épreuve(s), ${rates} ratée(s).` : `\n  ${n} épreuve(s), 0 ratée(s).`);
