@@ -20,6 +20,7 @@
 // n'est imprimée nulle part, ni en cas de succès ni en cas d'erreur.
 // -----------------------------------------------------------------------------
 
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as E from '../src/editions.mjs';
@@ -34,6 +35,12 @@ const DESTINATION = process.env.TELEGRAM_DESTINATION || '@tandem_tv';
 const SITE = process.env.SITE_URL || 'https://www.tandemtv.net';
 const VOULUE = (process.env.EDITION || '').trim();
 const PUBLIER = (process.env.PUBLIER || 'non').trim().toLowerCase() === 'oui';
+
+// NODE N'ATTEND QUE 250 ms PAR ADRESSE quand un nom en a plusieurs. Une
+// connexion IPv4 un peu lente est alors abandonnée pour l'IPv6 ; si la machine
+// n'a pas de route IPv6, `fetch` échoue aussitôt. C'est la cause probable des
+// deux pannes, le 16 et le 21 décembre : 264 et 277 ms, soit ce délai.
+net.setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 const dire = (s = '') => console.log(s);
 
@@ -53,17 +60,17 @@ async function poidsDe(url) {
 async function envoyer(corps) {
   // L'adresse contient le jeton : elle ne doit apparaître dans AUCUNE trace.
   const adresse = `https://api.telegram.org/bot${JETON}/sendVideo`;
-  try {
-    const r = await fetch(adresse, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(corps),
-    });
-    const texte = await r.text();
-    return T.jugerReponse({ http: r.status, corps: texte });
-  } catch (e) {
-    return { ok: false, id: '', detail: `api.telegram.org injoignable (${e.name})` };
-  }
+  return T.envoyerAvecReprise({
+    dire,
+    poster: async () => {
+      const r = await fetch(adresse, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(corps),
+      });
+      return { http: r.status, corps: await r.text() };
+    },
+  });
 }
 
 async function main() {

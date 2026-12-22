@@ -242,3 +242,67 @@ export function adresseDuMessage(destination, messageId) {
   if (!d.startsWith('@') || !messageId) return '';
   return `https://t.me/${d.slice(1)}/${messageId}`;
 }
+
+/**
+ * LES ATTENTES ENTRE DEUX ESSAIS, en millisecondes. Cinq essais en moins de
+ * deux minutes. Avant le 22 décembre il n'y en avait qu'un : le Flash attendait
+ * le dépôt suivant, soit une heure de retard le 16 au soir et le 21 à midi.
+ */
+export const REPRISES = [5000, 15000, 30000, 60000];
+
+/** Les erreurs de `fetch`, à plat : la cause, ou chacune des causes groupées. */
+function causesDe(erreur) {
+  const c = erreur && erreur.cause;
+  if (!c) return [];
+  return Array.isArray(c.errors) && c.errors.length ? c.errors : [c];
+}
+
+/**
+ * Est-on CERTAIN que la demande n'est jamais partie ?
+ *
+ * C'est la seule situation où l'on réessaie. Si la connexion n'a pas pu
+ * s'ouvrir, Telegram n'a rien reçu et le doublon est impossible. Si elle s'est
+ * coupée APRES, le message est peut-être déjà dans le groupe : on s'abstient.
+ */
+export function jamaisPartie(erreur) {
+  const causes = causesDe(erreur);
+  return causes.length > 0 && causes.every((c) => c
+    && (c.syscall === 'connect' || c.syscall === 'getaddrinfo'
+      || c.code === 'UND_ERR_CONNECT_TIMEOUT'));
+}
+
+/**
+ * Pourquoi la connexion a échoué, en codes seulement. Jamais le message brut :
+ * l'adresse de l'API contient le jeton.
+ */
+export function motifReseau(erreur) {
+  const codes = [...new Set(causesDe(erreur).map((c) => c && c.code).filter(Boolean))];
+  return codes.join(', ') || (erreur && erreur.name) || 'erreur inconnue';
+}
+
+/**
+ * Poste, et recommence tant que la demande n'est jamais partie.
+ *
+ * `poster` rend `{ http, corps }` ou lève. Une réponse de Telegram, même un
+ * refus, met fin aux essais.
+ */
+export async function envoyerAvecReprise({
+  poster, reprises = REPRISES, dire = () => {},
+  attendre = (ms) => new Promise((ok) => { setTimeout(ok, ms); }),
+}) {
+  for (let essai = 1; ; essai += 1) {
+    try {
+      const v = jugerReponse(await poster());
+      return v.ok && essai > 1 ? { ...v, detail: `${v.detail} (essai ${essai})` } : v;
+    } catch (e) {
+      const detail = `api.telegram.org injoignable (${motifReseau(e)})`;
+      if (!jamaisPartie(e)) return { ok: false, id: '', detail };
+      if (essai > reprises.length) {
+        return { ok: false, id: '', detail: `${detail}, ${essai} essais` };
+      }
+      const ms = reprises[essai - 1];
+      dire(`essai ${essai}     : ${detail} — rien n'est parti, on reprend dans ${ms / 1000} s`);
+      await attendre(ms);
+    }
+  }
+}
