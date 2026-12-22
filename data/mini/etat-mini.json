@@ -1,0 +1,110 @@
+{
+ "genere_a": {
+  "israel": "2026-12-22T11:15:11+02:00",
+  "utc": "2026-12-22T09:15:11Z"
+ },
+ "machine": "Mac mini",
+ "jour": "2026-12-22",
+ "grille_annatel": {
+  "exported_at": "2026-12-22T11:10:01+02:00",
+  "lignes": 8148,
+  "date_min": "2026-12-22",
+  "date_max": "2027-01-05"
+ },
+ "taches": {
+  "nombre": 43,
+  "en_erreur": []
+ },
+ "diffusion": {
+  "short": {
+   "etat": "pas publie",
+   "journal": "aucun passage aujourd'hui"
+  },
+  "reel": {
+   "etat": "pas publie",
+   "journal": "aucun passage aujourd'hui"
+  },
+  "stories": {
+   "matin": {
+    "etat": "publie",
+    "segments": 4,
+    "heure": "08:02",
+    "verdict": "success"
+   },
+   "midi": {
+    "etat": "pas publie",
+    "journal": "aucun passage aujourd'hui"
+   },
+   "soir": {
+    "etat": "pas publie",
+    "journal": "aucun passage aujourd'hui"
+   }
+  }
+ },
+ "flash": {
+  "editions": {
+   "matin": {
+    "etat": "depose a la radio",
+    "mots": 309,
+    "validation": "validé",
+    "redige_a": "06:23",
+    "depose_a": "06:53",
+    "relecture_concorde": true,
+    "reproches": 0
+   },
+   "midi": {
+    "etat": "redige, pas valide",
+    "mots": 240,
+    "validation": null,
+    "redige_a": "10:53",
+    "depose_a": null,
+    "relecture_concorde": null,
+    "reproches": 0
+   },
+   "soir": {
+    "etat": "pas redige"
+   }
+  },
+  "validations_refusees": 2,
+  "alertes_envoyees": [
+   {
+    "edition": "2026-12-22 matin",
+    "cause": "validation-refusee",
+    "heure": "06:34"
+   }
+  ]
+ },
+ "radio": {
+  "lignes": 55,
+  "lectures": 55,
+  "lectures_incompletes": 0,
+  "erreurs": 0,
+  "deconnexions": 0,
+  "plus_grand_ecart": {
+   "secondes": 1,
+   "a": "00:02:01"
+  },
+  "derniere_lecture_finie_a": "11:01",
+  "dernier_flash": {
+   "joue_a": "10:59",
+   "fabrique_le": "2026-12-22 10:48",
+   "complet": true
+  },
+  "silences": [
+   {
+    "fin": "02:45:09",
+    "duree": "2 min 15 s"
+   }
+  ]
+ },
+ "disques": {
+  "ssd": {
+   "libre_go": 346,
+   "total_go": 2000
+  },
+  "mini": {
+   "libre_go": 266,
+   "total_go": 494
+  }
+ }
+}
