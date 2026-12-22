@@ -188,7 +188,11 @@ struct HeroVideo: UIViewRepresentable {
             // Analyse : tout de suite sur la premiere image d'un plan, puis
             // regulierement.
             // Plan pas encore cadre : on reessaie a chaque image possible.
-            let intervalle = decides.contains(planCourant) ? 0.25 : 0.08
+            #if targetEnvironment(simulator)
+            let intervalle = 0.6   // le simulateur n'a pas de puce neuronale
+            #else
+            let intervalle = decides.contains(planCourant) ? 0.3 : 0.12
+            #endif
             if coupe || quand - dernierAnalyse >= intervalle {
                 analyser(pb, plan: planCourant, n: numero, quand: quand, prioritaire: coupe)
             }
@@ -316,9 +320,8 @@ struct HeroVideo: UIViewRepresentable {
 
         static func chercher(_ pb: CVPixelBuffer, partVisible: Double) -> Mode? {
             let req = VNDetectFaceRectanglesRequest()
-            let corps = VNDetectHumanRectanglesRequest()
-            corps.upperBodyOnly = true
-            try? VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up, options: [:]).perform([req, corps])
+            let gestion = VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up, options: [:])
+            try? gestion.perform([req])
             // On ignore les tout petits visages (public, photos au mur, et
             // les visages dessines des logos d'emission, ex. Tel Aviv-New
             // York) : seuls comptent ceux d'au moins 45 % du plus grand.
@@ -327,7 +330,14 @@ struct HeroVideo: UIViewRepresentable {
             var visages = tous.filter { $0.width >= grand * 0.45 }
             // Visage manque (webcam floue, profil) : on se sert des bustes,
             // reduits a leur milieu.
-            let bustes = (corps.results ?? []).map(\.boundingBox).filter { $0.width > 0.08 && $0.height > 0.2 }
+            // (Les bustes ne sont cherches que si moins de 2 visages : moins de calcul.)
+            var bustes: [CGRect] = []
+            if visages.count < 2 {
+                let corps = VNDetectHumanRectanglesRequest()
+                corps.upperBodyOnly = true
+                try? gestion.perform([corps])
+                bustes = (corps.results ?? []).map(\.boundingBox).filter { $0.width > 0.08 && $0.height > 0.2 }
+            }
             if bustes.count > visages.count {
                 visages = bustes.map { b in
                     CGRect(x: b.midX - b.width * 0.2, y: b.minY, width: b.width * 0.4, height: b.height)
