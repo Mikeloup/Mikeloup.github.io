@@ -1,0 +1,28 @@
+name: Droits du jeton Facebook (lecture seule)
+
+# LECTURE SEULE. Dit ce que le jeton de la Page a le droit de faire, sans rien
+# publier et sans jamais afficher le jeton. Sert a savoir si le premier
+# commentaire et les statistiques de vues sont possibles avant d'en dependre.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-vuuuzv]
+    paths: ['.github/workflows/facebook-droits.yml', 'tools/facebook-droits.mjs']
+
+permissions:
+  contents: read
+
+jobs:
+  droits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Lire les droits
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+        run: node tools/facebook-droits.mjs
