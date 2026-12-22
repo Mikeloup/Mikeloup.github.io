@@ -58,6 +58,7 @@ jobs:
         env:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
           EXTRAIT: ${{ inputs.extrait }}
           A_LA_MAIN: ${{ github.event_name == 'workflow_dispatch' && 'oui' || 'non' }}
           PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}

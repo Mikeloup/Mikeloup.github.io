@@ -9,6 +9,7 @@
 //   PUBLIER absent ou différent de « oui » : montre tout, n'envoie rien.
 //   PUBLIER=oui : publie, si le jour, l'heure et le journal le permettent.
 //   A_LA_MAIN=oui : ignore l'interrupteur et l'heure, jamais les doublons.
+//   Une émission récente passe avant la liste : voir nouveautes().
 //   EXTRAIT=TTV0000xxxx : cet extrait-là plutôt que le suivant de la liste.
 // -----------------------------------------------------------------------------
 
@@ -41,10 +42,39 @@ if (publier) {
   if (frein) { console.log(`Rien à publier : ${frein}.`); process.exit(0); }
 }
 
+// LES NOUVEAUTES D'ABORD (Michael, 22/12/2026), puis le stock. Si GitHub ou le
+// site ne répond pas, le stock suffit : jamais un jour vide pour cela.
+async function lireNouveautes() {
+  const lire = async (url, entetes = {}) => {
+    const r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status} sur ${url}`);
+    return r.json();
+  };
+  const gh = env('GITHUB_TOKEN') ? { authorization: `Bearer ${env('GITHUB_TOKEN')}` } : {};
+  const depot = 'https://api.github.com/repos/mikeloup/mikeloup.github.io/releases';
+  try {
+    const { id } = await lire(`${depot}/tags/reels`, gh);
+    const fichiers = [];
+    for (let page = 1; page <= 10; page += 1) {
+      const lot = await lire(`${depot}/${id}/assets?per_page=100&page=${page}`, gh);
+      fichiers.push(...lot);
+      if (lot.length < 100) break;
+    }
+    const catalogue = await lire('https://www.tandemtv.net/search.json');
+    return reels.nouveautes({ fichiers, catalogue, reglages });
+  } catch (e) {
+    console.log(`::warning title=Nouveautés illisibles::${e.message}. On prend dans le stock.`);
+    return [];
+  }
+}
+const nouvelles = await lireNouveautes();
+console.log(`Nouveautés  : ${nouvelles.map((e) => `${e.id} (${e.titre})`).join(' ; ') || 'aucune'}`);
+const file = [...nouvelles, ...reglages.extraits];
+
 const voulu = env('EXTRAIT');
 const extrait = voulu
-  ? reglages.extraits.find((e) => e.id === voulu)
-  : reels.prochain(reglages.extraits, lignes);
+  ? file.find((e) => e.id === voulu)
+  : reels.prochain(file, lignes);
 if (!extrait) {
   if (voulu) { console.error(`ECHEC : ${voulu} n'est pas dans la liste.`); process.exit(1); }
   console.log('Rien à publier : toute la liste est passée.');

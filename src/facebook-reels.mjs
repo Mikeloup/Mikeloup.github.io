@@ -126,3 +126,55 @@ export async function commenter({ token, objetId, message }) {
     return { ok: false, erreur: e.message };
   }
 }
+
+// --- Les nouveautés -----------------------------------------------------------
+
+/** Au-delà, une émission n'est plus une nouveauté : le stock reprend la main. */
+export const JOURS_NOUVEAUTE = 21;
+
+/** Le nom à afficher quand la rubrique du site porte aussi celui de l'auteur. */
+const NOMS = { "Les Passions d'un Hébreu - Rony Akrich": "Les passions d'un Hébreu" };
+
+const clef = (t) => String(t || '').normalize('NFKC').replace(/[’‘]/g, "'")
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * L'étiquette que la fabrique des Reels pose sur chaque fichier de la release :
+ * « yt=ID1,ID2 | titre de l'émission ». Rend null si elle n'y est pas.
+ */
+export function lireEtiquette(label) {
+  const m = /^yt=([\w,-]*) \| (.+)$/.exec(String(label || '').trim());
+  return m ? { ids: m[1].split(',').filter(Boolean), titre: m[2] } : null;
+}
+
+/**
+ * Les extraits des émissions sorties récemment, la plus récente d'abord.
+ *
+ * `fichiers` : ceux de la release ; `catalogue` : search.json du site, qui ne
+ * porte que les vidéos PUBLIQUES DE TANDEM TV. Une émission de partenaire n'y
+ * est pas : elle est donc écartée d'elle-même. AU MOINDRE DOUTE, RIEN : un
+ * extrait qui renvoie à la mauvaise émission coûte plus qu'un extrait manquant.
+ */
+export function nouveautes({ fichiers, catalogue, reglages, quand = new Date() }) {
+  const connus = new Set([...(reglages?.extraits || []), ...(reglages?.ecartes || [])].map((e) => e.id));
+  const videosConnues = new Set((reglages?.extraits || []).map((e) => e.youtube));
+  const parId = new Map((catalogue || []).map((v) => [v.i, v]));
+  const limite = new Date(quand).getTime() - JOURS_NOUVEAUTE * 86400000;
+  const trouves = [];
+  for (const f of fichiers || []) {
+    const id = /^(TTV\d{8})\.mp4$/.exec(f?.name || '')?.[1];
+    const e = lireEtiquette(f?.label);
+    if (!id || !e || connus.has(id)) continue;
+    let v = e.ids.map((i) => parId.get(i)).find(Boolean);
+    if (!v) {
+      const memes = (catalogue || []).filter((x) => clef(x.t) === clef(e.titre));
+      if (memes.length === 1) [v] = memes;
+    }
+    if (!v || !v.c || videosConnues.has(v.i)) continue;
+    if (!(new Date(v.p).getTime() >= limite)) continue;
+    trouves.push({ id, youtube: v.i, titre: v.t, emission: (NOMS[v.c] || v.c).replace(/’/g, "'"), sortie: v.p });
+  }
+  return trouves
+    .sort((a, b) => new Date(b.sortie) - new Date(a.sortie))
+    .filter((x, i, t) => t.findIndex((y) => y.youtube === x.youtube) === i);
+}

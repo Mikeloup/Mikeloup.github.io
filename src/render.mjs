@@ -1843,6 +1843,8 @@ export function videoPage({
       <a class="right" href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">Voir sur YouTube ↗</a>
     </div>
 
+    ${config.social?.facebookPage ? `<p class="suivre-facebook small">Retrouvez aussi nos extraits sur Facebook : <a href="${escapeHtml(config.social.facebookPage)}" target="_blank" rel="noopener">suivre la Page Tandem TV</a></p>` : ''}
+
     <!-- APPEL AUX DONS, SUR CHAQUE PAGE VIDEO (01/10/2026, demande de Michael).
          Place juste sous le lecteur et la barre de partage : c'est la zone que
          le visiteur regarde apres avoir lance la video, et la seule qu'il voie
@@ -2081,6 +2083,14 @@ export function followPage({ config, categories, nav, buildTime }) {
     <a class="btn btn-yt" href="${escapeHtml(config.channelUrl)}" target="_blank" rel="noopener">S'abonner sur YouTube</a>
   </section>
 
+  ${config.social?.facebookPage ? `
+  <section class="follow-card" id="facebook">
+    <h2>La Page Facebook</h2>
+    <p>Des extraits courts de nos interviews et le Flash Info du soir, dans votre fil Facebook. Vous pouvez les commenter et les partager à vos proches.</p>
+    <p class="muted small">Nécessite un compte Facebook</p>
+    <a class="btn" href="${escapeHtml(config.social.facebookPage)}" target="_blank" rel="noopener">Suivre la Page Facebook</a>
+  </section>` : ''}
+
   <section class="follow-card" id="alertes">
     <h2>Les alertes du navigateur</h2>
     <p>Une notification sur votre appareil dès la mise en ligne d'une vidéo, même quand vous n'êtes pas sur le site. Aucun compte, aucune adresse e-mail à donner, et vous pouvez vous désabonner d'un clic.</p>
@@ -2135,7 +2145,7 @@ export function thanksPage({ config, categories, nav, latest = [], buildTime }) 
     <p class="kicker">Inscription enregistrée</p>
     <h1>Merci, vous êtes des nôtres</h1>
     <p class="lede">Vous recevrez un message à chaque nouvelle vidéo — rien d'autre. Pour vous désinscrire, un lien est présent au bas de chaque envoi.</p>
-    <p><a class="btn btn-primary" href="/">Voir les dernières vidéos</a> <a class="btn" href="${escapeHtml(config.channelUrl)}" target="_blank" rel="noopener">S'abonner sur YouTube</a></p>
+    <p><a class="btn btn-primary" href="/">Voir les dernières vidéos</a> <a class="btn" href="${escapeHtml(config.channelUrl)}" target="_blank" rel="noopener">S'abonner sur YouTube</a>${config.social?.facebookPage ? ` <a class="btn" href="${escapeHtml(config.social.facebookPage)}" target="_blank" rel="noopener">Suivre la Page Facebook</a>` : ''}</p>
   </header>
 
   ${config.tv?.enabled && config.tv?.channelNumber ? `
@@ -3641,6 +3651,10 @@ export function lettreHebdo(config, {
   ${bloc('Aussi cette semaine', autres)}
   ${blocFlash(flash)}
   ${bloc('À revoir', aRevoir)}
+  ${config.social?.facebookPage ? `<p style="margin:32px 0 0;font-size:16px;line-height:1.55;color:#1a1a1a;">
+    Des extraits de nos interviews sont aussi sur Facebook :
+    <a href="${escapeHtml(config.social.facebookPage)}" style="color:${MARINE};font-weight:bold;">suivez la Page Tandem TV</a>.
+  </p>` : ''}
   <p style="margin:32px 0 8px;font-size:14px;line-height:1.5;color:#555;border-top:1px solid #e4dfd3;padding-top:18px;">
     Vous recevez cette lettre parce que vous vous êtes inscrit sur ${escapeHtml(config.siteName)}.
     ${config.tv?.channelNumber ? `Retrouvez-nous aussi à la télévision, canal ${escapeHtml(config.tv.channelNumber)} du bouquet ${escapeHtml(config.tv.operator || 'Annatel TV')}.` : ''}

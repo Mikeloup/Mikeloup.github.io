@@ -1,9 +1,10 @@
 {
-  "_comment": "Extraits verticaux d'interviews publiés en Reels sur la Page Facebook. Test décidé par Michael le 22/12/2026 : six par semaine du 27/12 au 23/01, bilan le 25/01. Lu par tools/facebook-reels.mjs, qui prend le premier extrait de la liste absent du journal. 'actif' à false : rien ne part en automatique. 'debut' et 'fin' sont des dates d'Israël incluses. 'fenetre' : heures d'Israël où un extrait peut partir, le vendredi plus tôt ; rien le samedi. 'id' est le fichier de la release GitHub « reels » ; 'youtube' est l'interview entière. NE PAS RETOUCHER un 'titre' déjà publié : il sert à reconnaître la publication sur la Page. Ne mettre ici un extrait de partenaire que s'il a été refait avec son logo.",
+  "_comment": "Extraits verticaux d'interviews publiés en Reels sur la Page Facebook. Test décidé par Michael le 22/12/2026 : six par semaine du 27/12 au 23/01, bilan le 25/01. Lu par tools/facebook-reels.mjs, qui prend le premier extrait de la liste absent du journal. 'actif' à false : rien ne part en automatique. 'debut' et 'fin' sont des dates d'Israël incluses. 'fenetre' : heures d'Israël où un extrait peut partir, le vendredi plus tôt ; rien le samedi. 'id' est le fichier de la release GitHub « reels » ; 'youtube' est l'interview entière. NE PAS RETOUCHER un 'titre' déjà publié : il sert à reconnaître la publication sur la Page. Les émissions récentes passent toutes seules avant cette liste ; pour en retenir une, mettre { 'id': 'TTV0000xxxx' } dans 'ecartes'. Ne mettre ici un extrait de partenaire que s'il a été refait avec son logo.",
   "actif": true,
   "debut": "2026-12-27",
   "fin": "2027-01-23",
   "fenetre": { "semaine": [12, 18], "vendredi": [11, 14] },
+  "ecartes": [{ "id": "TTV00001048" }],
   "extraits": [
     { "id": "TTV00001254", "youtube": "Z3qcfKZasgY", "titre": "Pourquoi la France perd son influence en Afrique | Ferhat Mehenni", "emission": "L'interview de William Zerbib" },
     { "id": "TTV00001335", "youtube": "A_hb_LcDvak", "titre": "Défendre Israël m'a fait perdre des amis | Amine El Khatmi", "emission": "L'interview de William Zerbib" },
