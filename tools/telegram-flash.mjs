@@ -34,6 +34,10 @@ const JETON = process.env.TELEGRAM_BOT_TOKEN || '';
 const DESTINATION = process.env.TELEGRAM_DESTINATION || '@tandem_tv';
 const SITE = process.env.SITE_URL || 'https://www.tandemtv.net';
 const VOULUE = (process.env.EDITION || '').trim();
+// A LA MAIN SEULEMENT, pour une édition nommée : une autre vidéo que celle de la
+// fiche, et le renvoi d'une édition dont le message a été supprimé.
+const VIDEO = (process.env.VIDEO || '').trim();
+const REMPLACER = (process.env.REMPLACER || '').trim().toLowerCase() === 'oui';
 const PUBLIER = (process.env.PUBLIER || 'non').trim().toLowerCase() === 'oui';
 
 // NODE N'ATTEND QUE 250 ms PAR ADRESSE quand un nom en a plusieurs. Une
@@ -57,7 +61,7 @@ async function poidsDe(url) {
   }
 }
 
-async function envoyer(corps) {
+async function envoyer(corps, octets = null) {
   // L'adresse contient le jeton : elle ne doit apparaître dans AUCUNE trace.
   const adresse = `https://api.telegram.org/bot${JETON}/sendVideo`;
   return T.envoyerAvecReprise({
@@ -65,8 +69,9 @@ async function envoyer(corps) {
     poster: async () => {
       const r = await fetch(adresse, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(corps),
+        ...(octets
+          ? { body: T.formulaireSendVideo(corps, octets) }
+          : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }),
       });
       return { http: r.status, corps: await r.text() };
     },
@@ -83,6 +88,15 @@ async function main() {
 
   if (!JETON) {
     dire('ARRET : TELEGRAM_BOT_TOKEN absent. Rien n\'a été tenté.');
+    return 1;
+  }
+
+  if ((VIDEO || REMPLACER) && !VOULUE) {
+    dire('ARRET : VIDEO et REMPLACER demandent une édition nommée.');
+    return 1;
+  }
+  if (VIDEO && !/^https:\/\//.test(VIDEO)) {
+    dire('ARRET : VIDEO doit être une adresse https.');
     return 1;
   }
 
@@ -131,7 +145,7 @@ async function main() {
   dire(`journal     : ${lignes.length} ligne(s) — cette édition : ${deja ? 'DÉJÀ PARTIE' : 'jamais partie'}`);
 
   // --- 4. la vidéo -----------------------------------------------------------
-  const video = T.videoDe(fiche);
+  const video = VIDEO || T.videoDe(fiche);
   let voie = T.POIDS_INCONNU;
   if (video) {
     const p = await poidsDe(video);
@@ -148,7 +162,7 @@ async function main() {
 
   // --- 6. faut-il envoyer ? --------------------------------------------------
   const verdict = T.faut_il_envoyer({
-    fiche, dejaPublie: deja, fraicheur, legende_longueur: L.texte.length,
+    fiche, dejaPublie: deja && !REMPLACER, fraicheur, legende_longueur: L.texte.length,
   });
   dire('');
   dire('--- ce qui partirait, mot pour mot -----------------------------------');
@@ -172,12 +186,6 @@ async function main() {
     dire('        dont on ignore s\'il peut aboutir — on ne devine pas.');
     return 1;
   }
-  if (voie === T.PAR_TELEVERSEMENT) {
-    dire('ARRET : au-delà de 20 Mo, Telegram ne va pas chercher la vidéo lui-même.');
-    dire('        Le téléversement n\'est pas encore posé : il le sera le jour où');
-    dire('        une édition dépassera, et pas avant.');
-    return 1;
-  }
 
   if (!PUBLIER) {
     dire('');
@@ -189,9 +197,20 @@ async function main() {
   // --- 7. l'envoi ------------------------------------------------------------
   dire('');
   dire('envoi…');
+  // AU-DELÀ DE 20 Mo, Telegram ne va pas chercher la vidéo : on lui envoie le
+  // fichier. C'est le cas des vidéos illustrées, à partir du 22 décembre.
+  let octets = null;
+  if (voie === T.PAR_TELEVERSEMENT) {
+    const f = await fetch(video);
+    if (!f.ok) {
+      dire(`ARRET : vidéo illisible (HTTP ${f.status}). Rien n'est envoyé.`);
+      return 1;
+    }
+    octets = await f.arrayBuffer();
+  }
   const r = await envoyer(T.corpsSendVideo({
     destination: DESTINATION, video, legende: L.texte,
-  }));
+  }), octets);
   const adresse = r.ok ? T.adresseDuMessage(DESTINATION, r.id) : '';
   dire(r.ok
     ? `PUBLIE : message ${r.id}${adresse ? ` — ${adresse}` : ''}`

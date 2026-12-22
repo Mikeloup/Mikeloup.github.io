@@ -31,6 +31,10 @@ on:
         description: "Edition (ex. 2026-12-06-soir ; vide = la plus recente du soir)"
         required: false
         default: ""
+      video:
+        description: "Autre video a publier (https ; vide = celle de la fiche)"
+        required: false
+        default: ""
       publier:
         description: "Publier reellement ? (non = simple apercu)"
         required: true
@@ -68,6 +72,7 @@ jobs:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           EDITION: ${{ inputs.edition }}
+          VIDEO: ${{ inputs.video }}
           MOMENT: soir
           PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
         run: node tools/facebook-flash.mjs

@@ -211,6 +211,24 @@ export function corpsSendVideo({ destination, video, legende: texte }) {
   };
 }
 
+/** Les dimensions, lues dans le nom du fichier. Sans elles, un envoi du fichier
+ * lui-même peut s'afficher déformé. */
+export function dimensions(url) {
+  if (/9x16[^/]*\.mp4$/.test(String(url))) return { width: 1080, height: 1920 };
+  if (/16x9[^/]*\.mp4$/.test(String(url))) return { width: 1920, height: 1080 };
+  return {};
+}
+
+/** Le même envoi que `corpsSendVideo`, avec le fichier à la place de l'adresse. */
+export function formulaireSendVideo(corps, octets) {
+  const f = new FormData();
+  for (const [cle, valeur] of Object.entries({ ...corps, ...dimensions(corps.video) })) {
+    if (cle !== 'video') f.set(cle, String(valeur));
+  }
+  f.set('video', new Blob([octets], { type: 'video/mp4' }), 'flash.mp4');
+  return f;
+}
+
 /**
  * Que dit Telegram de sa réponse ?
  *

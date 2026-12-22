@@ -259,6 +259,20 @@ ep('UN GROUPE PRIVE N\'A PAS D\'ADRESSE PUBLIQUE : on n\'en invente pas', () => 
   assert.equal(T.adresseDuMessage('@tandem_tv', ''), '');
 });
 
+// --- l'envoi du fichier lui-même ----------------------------------------------
+ep('au-delà de 20 Mo, le formulaire porte le fichier, ses dimensions et la légende', () => {
+  const f = T.formulaireSendVideo(T.corpsSendVideo({
+    destination: '@tandem_tv', video: `${R2}/flash-2026-12-22-soir-9x16.mp4`, legende: 'bonjour',
+  }), new Uint8Array([1, 2, 3]));
+  assert.equal(f.get('chat_id'), '@tandem_tv');
+  assert.equal(f.get('caption'), 'bonjour');
+  assert.equal(f.get('parse_mode'), 'HTML');
+  assert.equal(f.get('width'), '1080');
+  assert.equal(f.get('height'), '1920');
+  assert.equal(f.get('video').size, 3);
+  assert.equal(f.get('video').type, 'video/mp4');
+});
+
 // --- la reprise quand Telegram est injoignable --------------------------------
 const panne = (...causes) => Object.assign(new TypeError('fetch failed'), {
   cause: causes.length > 1 ? Object.assign(new AggregateError(causes), { code: causes[0].code }) : causes[0],
