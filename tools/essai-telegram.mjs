@@ -259,5 +259,59 @@ ep('UN GROUPE PRIVE N\'A PAS D\'ADRESSE PUBLIQUE : on n\'en invente pas', () => 
   assert.equal(T.adresseDuMessage('@tandem_tv', ''), '');
 });
 
+// --- la reprise quand Telegram est injoignable --------------------------------
+const panne = (...causes) => Object.assign(new TypeError('fetch failed'), {
+  cause: causes.length > 1 ? Object.assign(new AggregateError(causes), { code: causes[0].code }) : causes[0],
+});
+const connexion = (code) => Object.assign(new Error(code), { code, syscall: 'connect' });
+const BON = { http: 200, corps: { ok: true, result: { message_id: 7 } } };
+/** Joue une suite de réponses ; rend le verdict, les essais et les attentes. */
+async function jouer(suite) {
+  let essais = 0;
+  const attentes = [];
+  const v = await T.envoyerAvecReprise({
+    poster: async () => {
+      const r = suite[Math.min(essais, suite.length - 1)];
+      essais += 1;
+      if (r instanceof Error) throw r;
+      return r;
+    },
+    attendre: async (ms) => { attentes.push(ms); },
+  });
+  return { v, essais, attentes };
+}
+const lente = panne(connexion('ETIMEDOUT'), connexion('ENETUNREACH'));
+const reprise = await jouer([lente, BON]);
+const rompue = await jouer([panne(Object.assign(new Error('x'), { code: 'UND_ERR_SOCKET' })), BON]);
+const lue = await jouer([panne(Object.assign(new Error('x'), { code: 'ETIMEDOUT', syscall: 'read' })), BON]);
+const refus = await jouer([{ http: 400, corps: { ok: false, description: 'non' } }, BON]);
+const morte = await jouer([lente]);
+
+ep('une connexion jamais ouverte est reprise au bout de 5 s', () => {
+  assert.equal(reprise.v.ok, true);
+  assert.equal(reprise.v.id, '7');
+  assert.equal(reprise.essais, 2);
+  assert.deepEqual(reprise.attentes, [5000]);
+  assert.match(reprise.v.detail, /essai 2/);
+});
+ep('UNE CONNEXION COUPEE APRES L\'ENVOI N\'EST JAMAIS REPRISE : risque de doublon', () => {
+  for (const c of [rompue, lue]) {
+    assert.equal(c.v.ok, false);
+    assert.equal(c.essais, 1);
+  }
+});
+ep('un refus de Telegram n\'est pas repris', () => {
+  assert.equal(refus.v.ok, false);
+  assert.equal(refus.essais, 1);
+});
+ep('une panne durable s\'arrête, et dit pourquoi', () => {
+  assert.equal(morte.v.ok, false);
+  assert.equal(morte.essais, T.REPRISES.length + 1);
+  assert.match(morte.v.detail, /ETIMEDOUT, ENETUNREACH/);
+});
+ep('sans cause connue, on ne conclut pas que rien n\'est parti', () => {
+  assert.equal(T.jamaisPartie(new TypeError('fetch failed')), false);
+});
+
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);
