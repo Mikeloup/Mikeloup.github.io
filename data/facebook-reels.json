@@ -1,0 +1,33 @@
+{
+  "_comment": "Extraits verticaux d'interviews publiés en Reels sur la Page Facebook. Test décidé par Michael le 22/12/2026 : six par semaine du 27/12 au 23/01, bilan le 25/01. Lu par tools/facebook-reels.mjs, qui prend le premier extrait de la liste absent du journal. 'actif' à false : rien ne part en automatique. 'debut' et 'fin' sont des dates d'Israël incluses. 'fenetre' : heures d'Israël où un extrait peut partir, le vendredi plus tôt ; rien le samedi. 'id' est le fichier de la release GitHub « reels » ; 'youtube' est l'interview entière. NE PAS RETOUCHER un 'titre' déjà publié : il sert à reconnaître la publication sur la Page. Ne mettre ici un extrait de partenaire que s'il a été refait avec son logo.",
+  "actif": true,
+  "debut": "2026-12-27",
+  "fin": "2027-01-23",
+  "fenetre": { "semaine": [12, 18], "vendredi": [11, 14] },
+  "extraits": [
+    { "id": "TTV00001254", "youtube": "Z3qcfKZasgY", "titre": "Pourquoi la France perd son influence en Afrique | Ferhat Mehenni", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001335", "youtube": "A_hb_LcDvak", "titre": "Défendre Israël m'a fait perdre des amis | Amine El Khatmi", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001376", "youtube": "5-qpSaIt2Jc", "titre": "Iran–Israël : le Hezbollah prépare-t-il la guerre ? | Stéphane Goldin", "emission": "L'édito de Stéphane Goldin" },
+    { "id": "TTV00001330", "youtube": "XCPvxfREoGc", "titre": "Du monastère au judaïsme : le jour où tout a basculé | Didier Meïr Long", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001280", "youtube": "n_76cUSXgn8", "titre": "Mélenchon : « Il n'est plus Gandhi, il est Arafat » | Paul Amar", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001334", "youtube": "27zf5NRgxsA", "titre": "Plus de brit, plus de Juifs ! | Frank Tapiro", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001186", "youtube": "xvopbmETzRE", "titre": "Arabe, chrétien et sioniste : pourquoi je soutiens Israël | Mehdi André", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001332", "youtube": "-sh5V6QvNik", "titre": "Le génocide des Tsiganes : pourquoi en parle-t-on si peu ? | Melchior Munoz", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001273", "youtube": "2YweIT5zo1s", "titre": "Foie haché, gefilte fish, gâteau au fromage : à table avec Karine Lindenbaum", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00000840", "youtube": "DOH1kH4Nn0E", "titre": "Les Français juifs sont les canaris dans la mine | Sabrina Medjebeur", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001326", "youtube": "3Vr1pr8wLP8", "titre": "Pourquoi prier si Dieu ne répond pas ? | Rony Akrich", "emission": "Les passions d'un Hébreu" },
+    { "id": "TTV00001274", "youtube": "PnQJpoOd-eQ", "titre": "Béziers, la « petite Jérusalem » : l'histoire oubliée des Juifs | Chantal Viotte-Rabinovitch", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001375", "youtube": "AAslhGTK0ys", "titre": "Le corps ne ment jamais : Michel Sultan décrypte nos douleurs", "emission": "Studio 420" },
+    { "id": "TTV00000813", "youtube": "IIua4MhoQFk", "titre": "Iran : répression, exécutions et révolte contre le régime | Marjan Abadie", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001073", "youtube": "8C1TIx-MffM", "titre": "De commissaire-priseur à rabbin : le choix de la transmission | Stéphanie Van Tittelboom", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001272", "youtube": "W8UjXICKze8", "titre": "Juifs de France : le cri d'alarme venu d'Israël | Rony Hayot", "emission": "L'édito de Rony Hayot" },
+    { "id": "TTV00001343", "youtube": "3LUILhB_Twk", "titre": "Faut-il choisir entre tradition et liberté ? | Rony Akrich", "emission": "Les passions d'un Hébreu" },
+    { "id": "TTV00001143", "youtube": "igfYpFvMpn8", "titre": "Émeutes : l'État a-t-il perdu le contrôle ? | Pierre Martinet", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00000844", "youtube": "_9XQlhIkf1c", "titre": "Faire son Alya en Israël : les clés pour réussir | Patricia Hassoun", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001281", "youtube": "rFV0rDYl2R0", "titre": "L'écoute de l'âme pour dénouer les fausses croyances | Laurence Bernheim", "emission": "Studio 420" },
+    { "id": "TTV00000894", "youtube": "Uw1sT_ka1cQ", "titre": "Jabotinsky avait-il tout compris ? | Pierre Lurçat", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001055", "youtube": "1WgIhQ8TA0A", "titre": "Israël : pourquoi la vie est-elle si chère ? | Éliane Setbon Lezmy", "emission": "L'interview de Jérôme Haas" },
+    { "id": "TTV00001080", "youtube": "SVeAp_zYnjc", "titre": "La France face au risque de faillite économique | Steve Ohana", "emission": "L'interview de William Zerbib" },
+    { "id": "TTV00001248", "youtube": "7mqjpTyC6As", "titre": "Détruire ne suffit pas : il faut reconstruire | Rony Akrich", "emission": "Les passions d'un Hébreu" }
+  ]
+}

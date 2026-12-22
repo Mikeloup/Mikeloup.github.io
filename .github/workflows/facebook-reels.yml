@@ -1,0 +1,79 @@
+name: Extraits d'interviews sur Facebook
+
+# UN EXTRAIT PAR JOUR, SAUF LE SAMEDI, pendant le test du 27/12/2026 au
+# 23/01/2027. Reveille par chaque deploiement du site (environ toutes les
+# quinze minutes) : l'outil regarde l'heure d'Israel et le journal, et ne fait
+# rien la plupart du temps. Les horloges GitHub ne sont qu'un filet, elles
+# partent parfois avec des heures de retard.
+#
+# L'INTERRUPTEUR est « actif » dans data/facebook-reels.json.
+#
+# UN SEUL A LA FOIS, et jamais d'interruption au milieu d'un envoi.
+
+on:
+  workflow_run:
+    workflows: ["Publier le site Tandem TV"]
+    types: [completed]
+  schedule:
+    - cron: '23 11 * * 0-5'
+  workflow_dispatch:
+    inputs:
+      extrait:
+        description: "Identifiant TTV0000xxxx (vide = le suivant de la liste)"
+        required: false
+        default: ""
+      publier:
+        description: "Publier reellement ? (non = simple apercu)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+concurrency:
+  group: facebook-reels
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  extrait:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Le journal le plus frais : un passage en attente a pu etre double.
+          ref: main
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Les epreuves, avant tout
+        run: node tools/essai-facebook-reels.mjs
+
+      - name: Extrait
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          EXTRAIT: ${{ inputs.extrait }}
+          A_LA_MAIN: ${{ github.event_name == 'workflow_dispatch' && 'oui' || 'non' }}
+          PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
+        run: node tools/facebook-reels.mjs
+
+      - name: Inscrire la preuve au depot
+        if: always()
+        run: |
+          git diff --quiet -- data/journal-facebook.jsonl && {
+            echo "journal inchange : rien a enregistrer."; exit 0; }
+          git config user.name  "Tandem 360"
+          git config user.email "tandem360@users.noreply.github.com"
+          git add -- data/journal-facebook.jsonl
+          git commit -m "Journal : extrait d'interview sur Facebook [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push origin HEAD:main && exit 0
+            echo "  nouvelle tentative ($i)"; sleep 5
+          done
+          echo "::warning::le journal n'a pas pu etre pousse ; la publication, elle, a eu lieu"
