@@ -10,7 +10,7 @@ import Vision
 ///   posee sur une copie floue d'elle-meme.
 ///
 /// Build 30 (Michael, 22/12 : « encore des sursauts et des mauvais cadrages ») :
-/// plus de second lecteur. Chaque image du direct est retenue 0,8 s en memoire
+/// plus de second lecteur. Chaque image du direct est retenue 1,5 s (build 31 ; 0,8 s au build 30) en memoire
 /// avant d'etre montree. Pendant ce temps on repere les coupes image par image
 /// et on cherche les visages sur la vraie image (pleine qualite) : quand une
 /// image s'affiche, son cadrage est deja connu. Le recadrage tombe donc
@@ -34,7 +34,7 @@ struct HeroVideo: UIViewRepresentable {
         enum Mode: Equatable { case recadre(Double), flou }   // centre horizontal des visages (0...1)
 
         /// Retard d'affichage : le temps de decider le cadrage d'un nouveau plan.
-        static let retard: CFTimeInterval = 0.8
+        static let retard: CFTimeInterval = 1.5
         static let seuilCoupe = 22.0      // ecart moyen (0-255) entre deux images = coupe
 
         private(set) var player: AVPlayer?
@@ -130,6 +130,9 @@ struct HeroVideo: UIViewRepresentable {
             let s = AVPlayerItemVideoOutput(pixelBufferAttributes: [
                 kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
                 kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+                // 1280 x 720 : net a l'ecran, et 1,5 s d'images tiennent en ~60 Mo.
+                kCVPixelBufferWidthKey as String: 1280,
+                kCVPixelBufferHeightKey as String: 720,
             ])
             item.add(s)
             sortie = s
@@ -140,7 +143,7 @@ struct HeroVideo: UIViewRepresentable {
         }
 
         /// A chaque rafraichissement de l'ecran : prendre la nouvelle image du
-        /// direct, la ranger, et montrer celle qui a 0,8 s.
+        /// direct, la ranger, et montrer celle qui a 1,5 s.
         @objc private func rafraichir(_ l: CADisplayLink) {
             guard let p = player, let item = p.currentItem, item.status == .readyToPlay, window != nil else { return }
             let maintenant = CACurrentMediaTime()
@@ -181,10 +184,12 @@ struct HeroVideo: UIViewRepresentable {
                 }
             }
             tampon.append(Retenue(pb: pb, recue: quand, plan: planCourant, n: numero))
-            if tampon.count > 90 { tampon.removeFirst(tampon.count - 90) }
+            if tampon.count > 120 { tampon.removeFirst(tampon.count - 120) }
             // Analyse : tout de suite sur la premiere image d'un plan, puis
-            // toutes les 0,2 s.
-            if coupe || quand - dernierAnalyse >= 0.2 {
+            // regulierement.
+            // Plan pas encore cadre : on reessaie a chaque image possible.
+            let intervalle = decides.contains(planCourant) ? 0.25 : 0.08
+            if coupe || quand - dernierAnalyse >= intervalle {
                 analyser(pb, plan: planCourant, n: numero, quand: quand, prioritaire: coupe)
             }
         }
