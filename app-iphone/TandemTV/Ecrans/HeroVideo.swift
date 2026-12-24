@@ -305,11 +305,11 @@ struct HeroVideo: UIViewRepresentable {
             dernierAnalyse = quand
             let part = partVisible
             file.async { [weak self] in
-                let voulu = Self.chercher(pb, partVisible: part)
+                let (voulu, etendue) = Self.chercher(pb, partVisible: part)
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.enCours = false
-                    self.proposer(voulu, plan: plan, n: n)
+                    self.proposer(voulu, etendue: etendue, plan: plan, n: n)
                     if let a = self.enAttente {
                         self.enAttente = nil
                         self.analyser(a.pb, plan: a.plan, n: a.n, quand: a.quand, prioritaire: false)
@@ -318,7 +318,8 @@ struct HeroVideo: UIViewRepresentable {
             }
         }
 
-        static func chercher(_ pb: CVPixelBuffer, partVisible: Double) -> Mode? {
+        /// Le cadrage voulu, et l'etendue horizontale des visages (gauche, droite).
+        static func chercher(_ pb: CVPixelBuffer, partVisible: Double) -> (Mode?, (Double, Double)?) {
             let req = VNDetectFaceRectanglesRequest()
             let gestion = VNImageRequestHandler(cvPixelBuffer: pb, orientation: .up, options: [:])
             try? gestion.perform([req])
@@ -343,7 +344,9 @@ struct HeroVideo: UIViewRepresentable {
                     CGRect(x: b.midX - b.width * 0.2, y: b.minY, width: b.width * 0.4, height: b.height)
                 }
             }
-            return decider(visages, partVisible: partVisible)
+            let etendue = visages.isEmpty ? nil
+                : (Double(visages.map(\.minX).min() ?? 0), Double(visages.map(\.maxX).max() ?? 1))
+            return (decider(visages, partVisible: partVisible), etendue)
         }
 
         /// Recadrer si les visages tiennent dans la partie visible ; sinon
@@ -362,20 +365,35 @@ struct HeroVideo: UIViewRepresentable {
         }
 
         /// Une analyse, pour l'image n du plan donne.
-        private func proposer(_ trouve: Mode?, plan: Int, n: Int) {
+        /// Les visages tiennent-ils, avec de la marge, dans le cadre centre sur c ?
+        private func tient(_ c: Double, _ e: (Double, Double)) -> Bool {
+            let part = partVisible
+            let lo = min(max(c - part / 2, 0), max(0, 1 - part))
+            let marge = part * 0.06
+            return e.0 >= lo + marge && e.1 <= lo + part - marge
+        }
+
+        private func proposer(_ trouve: Mode?, etendue: (Double, Double)?, plan: Int, n: Int) {
             if trouve == nil { sansVisage += 1 } else { sansVisage = 0 }
             let liste = cadrages[plan] ?? []
             // Aucune image du plan n'est encore a l'ecran : le cadrage vaut
             // pour tout le plan, des sa premiere image (correction « en amont »).
             let pasEncoreMontre = plan > dernierPlanMontre
-            // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre.
-            guard let voulu = trouve ?? (sansVisage >= 50 ? .recadre(0.5) : nil) else {
+            // Sans visage : on garde le cadrage ; au bout de 10 s, on recentre,
+            // mais seulement sur un plan pas encore affiche (jamais en cours de plan).
+            guard let voulu = trouve ?? (sansVisage >= 50 && pasEncoreMontre ? .recadre(0.5) : nil) else {
                 if liste.isEmpty { cadrages[plan] = [(0, derniere)] }
                 return
             }
             let base = liste.last?.mode ?? derniere
             var retenu: Mode?
-            if !decides.contains(plan) {
+            // Build 32 (Michael, 24/12 : « encore de temps en temps un leger
+            // sursaut ») : tant que les visages tiennent bien dans le cadre
+            // actuel, on ne bouge pas, ni a une coupe ni dans un plan. Les
+            // petits recentrages etaient les derniers sursauts.
+            if case .recadre(let c) = base, case .recadre = voulu, let e = etendue, tient(c, e) {
+                if !decides.contains(plan) { retenu = base } else { candidat = nil }
+            } else if !decides.contains(plan) {
                 // Premiere vraie analyse du plan : cadrage exact.
                 retenu = voulu
             } else {
