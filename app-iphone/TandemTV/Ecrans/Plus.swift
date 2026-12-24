@@ -37,14 +37,9 @@ struct PlusEcran: View {
                     NavigationLink { AProposEcran() } label: {
                         Tuile(titre: "Qui sommes-nous", detail: "Chaîne, contact, partenaires", icone: "person.2.fill", teinte: .pink)
                     }
-                    Button {
-                        if Notifications.autorisees {
-                            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
-                        } else {
-                            Notifications.demander()
-                        }
-                    } label: {
-                        Tuile(titre: "Notifications", detail: "Flash et vidéos", icone: "bell.fill", teinte: .red)
+                    // Choix des notifications et « À propos de l'app » (24/12).
+                    NavigationLink { ReglagesEcran() } label: {
+                        Tuile(titre: "Notifications et réglages", detail: "Flash, vidéos, version", icone: "bell.fill", teinte: .red)
                     }
                 }
                 .buttonStyle(.plain)

@@ -3,6 +3,7 @@
 // N'appelle AUCUNE API, n'envoie rien : on donne des réponses connues et on
 // vérifie que chacune tombe du bon côté.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as p from '../src/push.mjs';
 
 let n = 0; let rates = 0;
@@ -182,6 +183,33 @@ ep('destinataires rend un objet NEUF a chaque appel', () => {
 });
 ep('la charge s etale proprement : deux cles, pas une de plus', () => {
   assert.deepEqual(Object.keys(p.destinataires()).sort(), ['included_segments', 'target_channel']);
+});
+
+// --- LE CHOIX DANS L APP (24/12) --------------------------------------------
+ep('INTERRUPTEUR ETEINT : le Flash et les videos gardent le segment eprouve', () => {
+  for (const s of ['flash', 'videos']) {
+    assert.deepEqual(p.destinataires(s, { config: {} }), p.destinataires());
+    assert.deepEqual(p.destinataires(s, { config: { push: { respecterChoixApp: 'oui' } } }), p.destinataires(),
+      'seul true allume le filtre');
+  }
+});
+ep('INTERRUPTEUR ALLUME : on vise ceux qui n ont PAS l etiquette', () => {
+  const config = { push: { respecterChoixApp: true } };
+  const f = p.destinataires('flash', { config });
+  assert.equal(f.target_channel, 'push');
+  assert.equal(f.included_segments, undefined, 'OneSignal refuse segment ET filtre ensemble');
+  assert.deepEqual(f.filters, [{ field: 'tag', key: 'sans_flash', relation: 'not_exists' }]);
+  assert.equal(p.destinataires('videos', { config }).filters[0].key, 'sans_videos');
+});
+ep('un sujet inconnu retombe sur tout le monde, jamais sur personne', () => {
+  const config = { push: { respecterChoixApp: true } };
+  assert.deepEqual(p.destinataires('autre', { config }), p.destinataires());
+});
+ep('les etiquettes sont celles que pose l app iPhone', () => {
+  const swift = readFileSync(new URL('../app-iphone/TandemTV/App/Notifications.swift', import.meta.url), 'utf8');
+  assert.match(swift, /"sans_\\\(rawValue\)"/);
+  assert.match(swift, /case flash, videos/);
+  assert.deepEqual(p.ETIQUETTES, { flash: 'sans_flash', videos: 'sans_videos' });
 });
 
 

@@ -16,6 +16,7 @@ enum Notifications {
         OneSignal.setConsentRequired(true)
         if UserDefaults.standard.bool(forKey: cleAccord) { OneSignal.setConsentGiven(true) }
         OneSignal.initialize(appId, withLaunchOptions: options)
+        if UserDefaults.standard.bool(forKey: cleAccord) { resynchroniser() }
         // Ceux qui avaient deja accepte avant cette version (testeurs) gardent leurs alertes.
         UNUserNotificationCenter.current().getNotificationSettings { reglages in
             guard reglages.authorizationStatus == .authorized || reglages.authorizationStatus == .provisional else { return }
@@ -29,6 +30,43 @@ enum Notifications {
         guard !UserDefaults.standard.bool(forKey: cleAccord) else { return }
         UserDefaults.standard.set(true, forKey: cleAccord)
         OneSignal.setConsentGiven(true)
+        resynchroniser()
+    }
+
+    // MARK: Choix des notifications (Michael, 19/12 ; fait le 24/12)
+    //
+    // Par defaut on recoit tout. Couper un sujet pose une etiquette chez
+    // OneSignal (« sans_flash » ou « sans_videos ») ; les envois du site
+    // (tools/notification-flash.mjs, build.mjs via src/push.mjs) visent
+    // ceux qui n'ont PAS l'etiquette. Les abonnes du site n'en ont jamais :
+    // ils continuent de tout recevoir.
+
+    enum Sujet: String, CaseIterable, Identifiable {
+        case flash, videos
+        var id: String { rawValue }
+        var etiquette: String { "sans_\(rawValue)" }
+        var titre: String { self == .flash ? "Flash Info" : "Nouvelles vidéos" }
+        var detail: String {
+            self == .flash ? "Matin, midi et soir, dès qu'une édition est en ligne"
+                : "Quand une émission ou une interview sort"
+        }
+    }
+
+    static func recoit(_ s: Sujet) -> Bool {
+        UserDefaults.standard.object(forKey: "notif-\(s.rawValue)") as? Bool ?? true
+    }
+
+    static func regler(_ s: Sujet, _ oui: Bool) {
+        UserDefaults.standard.set(oui, forKey: "notif-\(s.rawValue)")
+        if oui { OneSignal.User.removeTag(s.etiquette) } else { OneSignal.User.addTag(key: s.etiquette, value: "1") }
+    }
+
+    /// Reecrit les etiquettes d'apres les choix gardes (apres l'accord, ou si
+    /// OneSignal a perdu l'abonnement) : le telephone fait foi.
+    static func resynchroniser() {
+        for s in Sujet.allCases where !recoit(s) {
+            OneSignal.User.addTag(key: s.etiquette, value: "1")
+        }
     }
 
     /// Deja autorise ?

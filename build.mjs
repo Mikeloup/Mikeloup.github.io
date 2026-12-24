@@ -3024,7 +3024,7 @@ async function notifyNewVideos(config, allVideos, known) {
       // dur, et il nommait un segment qui n'existe pas chez OneSignal
       // (« Subscribed Users »). Aucune notification de nouvelle video n'est
       // donc jamais partie non plus. Voir le commentaire de push.SEGMENT.
-      ...push.destinataires(),
+      ...push.destinataires('videos', { config }),
       headings: { en: fill(config.push?.titleTemplate || 'Nouvelle vidéo · {emission}', video) },
       contents: { en: fill(config.push?.bodyTemplate || '{titre}', video) },
       // Navigateur : la page de la video. App iPhone : la video dans l'app.
