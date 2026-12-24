@@ -4670,44 +4670,166 @@ ${references.map(carte).join('\n')}
  * /tandem-radio/.
  *
  * 24 decembre 2026 : Michael vise 25 auditeurs en moyenne au 31 mars, et la
- * campagne de lancement a besoin d'UN lien a donner partout. Jusqu'ici le
- * site n'avait aucun moyen d'ecouter l'antenne (la page disait « La radio en
- * continu : a venir ») : le flux n'etait lisible que dans l'app iPhone.
+ * campagne de lancement a besoin d'UN lien a donner partout. Premiere version
+ * le meme jour (une simple barre audio) ; Michael : « il y a juste une barre
+ * de son, c'est un peu light, il faut illustrer ». D'ou ce lecteur dans le
+ * style de l'app : image de l'emission en cours, titre, avancement, et la
+ * suite du programme.
  *
- * Le flux et le titre en cours viennent de config.app (radioFlux,
- * radioEnDirect), la meme source que l'app : changer d'hebergeur se fait a
- * un seul endroit. preload="none" : rien ne se telecharge tant que le
- * visiteur n'a pas appuye sur lecture. Si le titre en cours ne repond pas,
- * la ligne reste simplement vide.
+ * Sources, toutes deja publiques et deja lues par l'app iPhone :
+ *  - config.app.radioASuivre : le JSON publie par le programmateur du Mac mini
+ *    (en_cours avec debut/fin, prochains) ;
+ *  - config.app.radioEnDirect : le titre en cours chez Radiolize, en secours ;
+ *  - config.app.radioPochettes, puis config.app.radioPortraits (portrait de
+ *    l'animateur, propre au site), puis /app/emissions.json (vignette de la
+ *    derniere video) : l'image de chaque emission.
+ * preload="none" : rien ne se telecharge avant l'appui sur lecture. Si une
+ * source ne repond pas, le lecteur garde ce qu'il a et le son marche quand meme.
  */
 export function lecteurRadio(app = {}) {
   if (!app.radioFlux) return '';
   const nom = escapeHtml(app.radioNom || 'Tandem Radio');
-  const titre = app.radioEnDirect
-    ? `<p class="radio-direct__titre" id="radio-titre" aria-live="polite"></p>
+  const conf = JSON.stringify({
+    flux: app.radioFlux,
+    enDirect: app.radioEnDirect || '',
+    aSuivre: app.radioASuivre || '',
+    pochettes: Object.assign({}, app.radioPortraits || {}, app.radioPochettes || {}),
+  }).replace(/</g, '\\u003c');
+  return `<section class="rl" aria-label="${nom} en direct">
+<style>
+.rl{--rl-bg1:#180058;--rl-bg2:#2c1a7a;margin:1.5rem 0 2rem;border-radius:20px;overflow:hidden;color:#fff;background:linear-gradient(160deg,var(--rl-bg1),var(--rl-bg2));box-shadow:0 18px 40px rgba(24,0,88,.25);font-family:var(--font,system-ui)}
+.rl *{box-sizing:border-box}
+.rl .rl__haut{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:1.6rem;padding:1.6rem;align-items:center}
+.rl .rl__img{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#0f0040 url(/assets/logo.png) center/70% no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.rl .rl__img img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .4s}
+.rl .rl__pastille{display:inline-flex;align-items:center;gap:.45rem;background:#c8102e;color:#fff;font-weight:700;font-size:.78rem;letter-spacing:.06em;padding:.32rem .8rem;border-radius:99px}
+.rl .rl__pastille i{width:.55rem;height:.55rem;border-radius:50%;background:#fff;animation:rl-pouls 1.6s infinite}
+@keyframes rl-pouls{0%,100%{opacity:1}50%{opacity:.25}}
+.rl .rl__marque{margin:.9rem 0 .2rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#68a0f8;font-weight:700}
+.rl .rl__emission{font-family:inherit;margin:0;font-size:1.55rem;line-height:1.2;font-weight:800;color:#fff;border:0;padding:0}
+.rl .rl__titre{margin:.35rem 0 0;font-size:1.02rem;line-height:1.45;color:rgba(255,255,255,.85);min-height:1.45em}
+.rl .rl__barre{margin-top:1rem;height:5px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.rl .rl__barre span{display:block;height:100%;width:0;background:#68a0f8;transition:width 1s linear}
+.rl .rl__heures{display:flex;justify-content:space-between;font-size:.78rem;color:rgba(255,255,255,.6);margin-top:.3rem;min-height:1em}
+.rl .rl__cmd{display:flex;align-items:center;gap:1.1rem;margin-top:1.1rem}
+.rl .rl__play{flex:none;width:68px;height:68px;border-radius:50%;border:0;background:#fff;color:#180058;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.3);transition:transform .15s}
+.rl .rl__play:hover{transform:scale(1.06)}
+.rl .rl__play svg{width:28px;height:28px}
+.rl .rl__play .rl-pause{display:none}
+.rl.joue .rl__play .rl-lire{display:none}
+.rl.joue .rl__play .rl-pause{display:block}
+.rl .rl__ondes{display:flex;align-items:center;gap:4px;height:38px}
+.rl .rl__ondes b{width:5px;height:30%;border-radius:4px;background:#68a0f8;opacity:.55}
+.rl .rl__ondes b:nth-child(even){background:#fff}
+.rl.joue .rl__ondes b{opacity:1;animation:rl-onde 1s ease-in-out infinite}
+.rl.charge .rl__ondes b{animation-duration:2.4s}
+.rl .rl__ondes b:nth-child(2n){animation-delay:-.3s}.rl .rl__ondes b:nth-child(3n){animation-delay:-.6s}.rl .rl__ondes b:nth-child(5n){animation-delay:-.15s}
+@keyframes rl-onde{0%,100%{height:20%}50%{height:100%}}
+.rl .rl__etat{font-size:.85rem;color:rgba(255,255,255,.7)}
+.rl .rl__suite{background:rgba(0,0,0,.18);padding:1.1rem 1.6rem 1.3rem}
+.rl .rl__suite h3{font-family:inherit;margin:0 0 .7rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#68a0f8;border:0;padding:0}
+.rl .rl__suite ol{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.rl .rl__suite li{display:grid;grid-template-columns:3.2rem 56px 1fr;gap:.8rem;align-items:center;margin:0}
+.rl .rl__suite time{font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.rl .rl__suite .rl__mini{width:56px;height:56px;border-radius:9px;object-fit:cover;background:#0f0040 url(/assets/logo.png) center/80% no-repeat}
+.rl .rl__suite li>div{min-width:0}
+.rl .rl__suite strong{display:block;color:#fff;font-size:.95rem;line-height:1.3}
+.rl .rl__suite span{display:block;color:rgba(255,255,255,.7);font-size:.85rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.rl .rl__haut{grid-template-columns:1fr;gap:1.1rem;padding:1.2rem}.rl .rl__img{aspect-ratio:16/9}.rl .rl__emission{font-size:1.3rem}.rl .rl__suite{padding:1rem 1.2rem}.rl .rl__ondes b:nth-child(n+11){display:none}.rl .rl__suite li{grid-template-columns:2.9rem 48px 1fr;gap:.65rem}.rl .rl__suite .rl__mini{width:48px;height:48px}}
+</style>
+<div class="rl__haut">
+  <div class="rl__img"><img id="rl-img" alt="" hidden></div>
+  <div>
+    <span class="rl__pastille"><i></i>EN DIRECT</span>
+    <p class="rl__marque">${nom} · 24 h sur 24</p>
+    <h3 class="rl__emission" id="rl-emission">${nom}</h3>
+    <p class="rl__titre" id="rl-titre" aria-live="polite">Interviews et Flash Info à chaque heure</p>
+    <div class="rl__barre"><span id="rl-avance"></span></div>
+    <div class="rl__heures"><span id="rl-debut"></span><span id="rl-fin"></span></div>
+    <div class="rl__cmd">
+      <button class="rl__play" id="rl-play" type="button" aria-label="Écouter ${nom}">
+        <svg class="rl-lire" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="rl-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <div class="rl__ondes" aria-hidden="true">${'<b></b>'.repeat(16)}</div>
+      <span class="rl__etat" id="rl-etat">Appuyez pour écouter</span>
+    </div>
+  </div>
+</div>
+<div class="rl__suite" id="rl-suite" hidden>
+  <h3>À suivre</h3>
+  <ol id="rl-liste"></ol>
+</div>
+<audio id="rl-audio" preload="none"></audio>
+<noscript><p style="padding:0 1.6rem 1.4rem"><a style="color:#fff" href="${escapeHtml(app.radioFlux)}">Écouter ${nom}</a></p></noscript>
 <script>
 (function () {
-  var el = document.getElementById('radio-titre');
-  function maj() {
-    fetch(${JSON.stringify(app.radioEnDirect)}, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        var s = d && d.now_playing && d.now_playing.song;
-        var t = s && (s.title || s.text);
-        el.textContent = t ? 'En ce moment : ' + t : '';
-      })
-      .catch(function () {});
+  var C = ${conf};
+  var $ = function (id) { return document.getElementById(id); };
+  var bloc = document.querySelector('.rl'), audio = $('rl-audio');
+  var images = {}, enCours = null;
+  function norm(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  Object.keys(C.pochettes).forEach(function (k) { images[norm(k)] = C.pochettes[k]; });
+  function image(emission) {
+    var n = norm(emission);
+    if (images[n]) return images[n];
+    if (/flash/.test(n)) return images[norm('Flash Info')] || '';
+    return '';
   }
-  maj();
-  setInterval(maj, 30000);
+  fetch('/app/emissions.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+    l.forEach(function (e) { var n = norm(e.titre); if (!images[n] && e.image) images[n] = e.image; });
+    if (enCours) afficher(enCours);
+  }).catch(function () {});
+  function hm(d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }); }
+  function poserImage(el, src) { if (src) { if (el.getAttribute('src') !== src) el.src = src; el.hidden = false; } else { el.hidden = true; } }
+  function afficher(e) {
+    enCours = e;
+    $('rl-emission').textContent = e.emission || ${JSON.stringify(app.radioNom || 'Tandem Radio')};
+    $('rl-titre').textContent = e.titre || (e.genre === 'flash' ? 'Le point sur l’actualité' : '');
+    poserImage($('rl-img'), image(e.emission));
+    avancer();
+  }
+  function avancer() {
+    var e = enCours; if (!e || !e.debut || !e.fin) { $('rl-avance').style.width = '0'; $('rl-debut').textContent = ''; $('rl-fin').textContent = ''; return; }
+    var a = Date.parse(e.debut), b = Date.parse(e.fin), p = Math.max(0, Math.min(1, (Date.now() - a) / (b - a)));
+    $('rl-avance').style.width = (p * 100).toFixed(1) + '%';
+    $('rl-debut').textContent = hm(e.debut); $('rl-fin').textContent = hm(e.fin);
+  }
+  function suite(l) {
+    var ol = $('rl-liste'); ol.textContent = '';
+    (l || []).slice(0, 4).forEach(function (x) {
+      var li = document.createElement('li'), t = document.createElement('time'), im = document.createElement('img'), d = document.createElement('div'), s = document.createElement('strong'), sp = document.createElement('span');
+      t.textContent = hm(x.debut); im.className = 'rl__mini'; im.alt = ''; im.loading = 'lazy';
+      var src = image(x.emission); if (src) im.src = src;
+      s.textContent = x.emission || ''; sp.textContent = x.titre || (x.genre === 'flash' ? 'Le point sur l’actualité' : '');
+      d.appendChild(s); d.appendChild(sp); li.appendChild(t); li.appendChild(im); li.appendChild(d); ol.appendChild(li);
+    });
+    $('rl-suite').hidden = !ol.children.length;
+  }
+  function secours() {
+    if (!C.enDirect) return;
+    fetch(C.enDirect, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var s = d && d.now_playing && d.now_playing.song; if (s) afficher({ emission: s.artist, titre: s.title });
+    }).catch(function () {});
+  }
+  function maj() {
+    if (!C.aSuivre) return secours();
+    fetch(C.aSuivre, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.en_cours) return secours();
+      afficher(d.en_cours); suite(d.prochains || (d.a_suivre ? [d.a_suivre] : []));
+    }).catch(secours);
+  }
+  maj(); setInterval(maj, 30000); setInterval(avancer, 5000);
+  function etat(t) { $('rl-etat').textContent = t; }
+  $('rl-play').addEventListener('click', function () {
+    if (!audio.paused) { audio.pause(); audio.removeAttribute('src'); audio.load(); bloc.classList.remove('joue', 'charge'); etat('Appuyez pour écouter'); $('rl-play').setAttribute('aria-label', 'Écouter'); return; }
+    audio.src = C.flux; bloc.classList.add('joue', 'charge'); etat('Connexion…');
+    audio.play().catch(function () { bloc.classList.remove('joue', 'charge'); etat('Lecture impossible, réessayez'); });
+  });
+  audio.addEventListener('playing', function () { bloc.classList.remove('charge'); etat('En écoute'); $('rl-play').setAttribute('aria-label', 'Pause'); });
+  audio.addEventListener('waiting', function () { bloc.classList.add('charge'); etat('Connexion…'); });
+  audio.addEventListener('error', function () { if (audio.getAttribute('src')) { bloc.classList.remove('joue', 'charge'); etat('Flux indisponible, réessayez'); } });
 })();
-</script>`
-    : '';
-  return `<section class="radio-direct" aria-label="${nom} en direct">
-<p class="radio-direct__titre-bloc"><strong>${nom} en direct</strong> : interviews, Flash Info à chaque heure, 24 heures sur 24.</p>
-<audio class="radio-direct__lecteur" controls preload="none" src="${escapeHtml(app.radioFlux)}" style="width:100%;max-width:32rem">
-  <a href="${escapeHtml(app.radioFlux)}">Écouter ${nom}</a>
-</audio>
-${titre}
+</script>
 </section>`;
 }
