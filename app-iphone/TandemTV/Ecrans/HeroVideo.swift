@@ -191,7 +191,11 @@ struct HeroVideo: UIViewRepresentable {
             #if targetEnvironment(simulator)
             let intervalle = 0.6   // le simulateur n'a pas de puce neuronale
             #else
-            let intervalle = decides.contains(planCourant) ? 0.3 : 0.12
+            // Mode economie d'energie ou iPhone chaud : analyses espacees
+            // (les coupes restent analysees tout de suite).
+            let info = ProcessInfo.processInfo
+            let menage = info.isLowPowerModeEnabled || info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+            let intervalle = menage ? 1.0 : (decides.contains(planCourant) ? 0.3 : 0.12)
             #endif
             if coupe || quand - dernierAnalyse >= intervalle {
                 analyser(pb, plan: planCourant, n: numero, quand: quand, prioritaire: coupe)
