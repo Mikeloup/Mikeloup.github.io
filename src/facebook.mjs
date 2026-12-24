@@ -513,7 +513,6 @@ export function legendeFlash(edition, { config = {} } = {}) {
   return morceaux.join('\n\n');
 }
 
-/** L'adresse de la vidéo 16/9 d'une édition, ou '' si elle manque. */
 // -----------------------------------------------------------------------------
 // QUE FAIRE QUAND ON NE SAIT PAS SI C'EST DÉJÀ PUBLIÉ (9 décembre)
 //
@@ -635,9 +634,16 @@ export function adresseComplete(permalink) {
   return `${HOTE}${s.startsWith('/') ? '' : '/'}${s}`;
 }
 
+/**
+ * L'adresse de la vidéo d'une édition pour la Page, ou '' s'il n'y en a pas.
+ *
+ * VERTICALE D'ABORD (24/12/2026). Facebook fait de chaque vidéo un Reel : la
+ * version 16/9 y était coupée à gauche et à droite, titres compris. La 16/9
+ * ne sert plus que si la verticale manque.
+ */
 export function videoDe(edition) {
   const v = edition?.videos || {};
-  return String(v['16x9'] || '').trim();
+  return String(v.whatsapp || v['16x9'] || '').trim();
 }
 
 /**

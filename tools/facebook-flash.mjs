@@ -228,7 +228,7 @@ if (autreVideo && !(voulue && /^https:\/\//.test(autreVideo))) {
 }
 const adresse = autreVideo || fb.videoDe(edition);
 if (!adresse) {
-  console.error('ECHEC : cette édition n\'a pas de vidéo 16/9.');
+  console.error('ECHEC : cette édition n\'a pas de vidéo.');
   process.exit(1);
 }
 const fichier = await fb.verifierAdresse(adresse);

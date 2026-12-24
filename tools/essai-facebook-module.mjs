@@ -318,7 +318,11 @@ await epreuve('SANS TITRES, PAS DE SOMMAIRE VIDE', async () => {
 await epreuve('l\'adresse de la page des editions est dans le texte', async () => {
   assert.ok(fb.legendeFlash(edition, { config }).includes('tandemtv.net/flash-info/'));
 });
-await epreuve('la video 16/9 est trouvee, et son absence rend \'\'', async () => {
+await epreuve('la video verticale passe avant la 16/9', async () => {
+  const deux = { videos: { ...edition.videos, whatsapp: 'https://exemple.invalid/flash/EPREUVE-whatsapp.mp4?v=1' } };
+  assert.match(fb.videoDe(deux), /EPREUVE-whatsapp\.mp4\?v=1$/);
+});
+await epreuve('sans verticale, la video 16/9 est trouvee, et son absence rend \'\'', async () => {
   assert.match(fb.videoDe(edition), /EPREUVE-16x9\.mp4$/);
   assert.equal(fb.videoDe({ videos: {} }), '');
   assert.equal(fb.videoDe({}), '');
