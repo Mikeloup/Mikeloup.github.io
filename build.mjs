@@ -1731,12 +1731,18 @@ async function main() {
       () => R.blocRayonnement(rayPubliables,
         { categories: ray.CATEGORIES, logos: rayLogos }),
     );
-    const html = poserRayonnement(poserVignette(markdownToHtml(md
+    // {{radio-direct}} -- le lecteur de l'antenne en continu (page
+    // tandem-radio). Pose apres la conversion, comme {{rayonnement}}.
+    const poserRadio = (h) => h.replace(
+      /<p>\s*\{\{radio-direct\}\}\s*<\/p>|\{\{radio-direct\}\}/g,
+      () => R.lecteurRadio(config.app || {}),
+    );
+    const html = poserRadio(poserRayonnement(poserVignette(markdownToHtml(md
       .replace(/\{\{rendezvous\}\}/g, rendezVous)
       .replace(/\{\{email\}\}/g, config.contactEmail)
       .replace(/\{\{analytics\}\}/g, analyticsNote)
       .replace(/\{\{push\}\}/g, pushNote)
-      .replace(/\{\{newsletter\}\}/g, newsletterNote))));
+      .replace(/\{\{newsletter\}\}/g, newsletterNote)))));
     if (['confidentialite', 'mentions-legales'].includes(pg.slug)) {
       pagesApp.push({
         slug: pg.slug,

@@ -2,6 +2,12 @@
 
 **En bref.** Les émissions de **Tandem TV** s'écoutent désormais sans l'image. **Tandem Radio**, c'est neuf podcasts et plus de deux cent vingt épisodes — entretiens, éditos, magazines, patrimoine — disponibles sur **Apple Podcasts** et **Spotify**, et bientôt sur Deezer. L'écoute est gratuite et sans inscription.
 
+## Écouter en direct
+
+{{radio-direct}}
+
+---
+
 C'est le même travail que celui du [canal 14](/television-israelienne-francophone/), porté à l'oreille : en voiture, en marchant, en cuisinant. Un entretien de quarante minutes ne demande pas qu'on le regarde — il demande qu'on l'écoute.
 
 ---
@@ -14,7 +20,7 @@ C'est le même travail que celui du [canal 14](/television-israelienne-francopho
 | **Spotify** | les neuf émissions y sont publiées — liens ci-dessous |
 | **Deezer** | en cours de mise en place |
 | **Toute autre application** | chaque émission a son adresse RSS : collez-la dans votre application de podcast, quelle qu'elle soit |
-| **La radio en continu** | à venir |
+| **La radio en continu** | en direct, en haut de cette page, 24 heures sur 24 |
 
 S'abonner à une émission dans votre application suffit : **chaque nouvel épisode y arrive tout seul**, dans l'heure qui suit sa mise en ligne. Rien à surveiller, rien à télécharger.
 
