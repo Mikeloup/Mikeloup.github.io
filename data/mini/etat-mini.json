@@ -1,13 +1,13 @@
 {
  "genere_a": {
-  "israel": "2026-12-24T22:05:03+02:00",
-  "utc": "2026-12-24T20:05:03Z"
+  "israel": "2026-12-24T22:15:03+02:00",
+  "utc": "2026-12-24T20:15:03Z"
  },
  "machine": "Mac mini",
  "jour": "2026-12-24",
  "grille_annatel": {
-  "exported_at": "2026-12-24T21:50:20+02:00",
-  "lignes": 8960,
+  "exported_at": "2026-12-24T22:05:27+02:00",
+  "lignes": 8726,
   "date_min": "2026-12-24",
   "date_max": "2027-01-08"
  },
@@ -85,8 +85,8 @@
   "alertes_envoyees": []
  },
  "radio": {
-  "lignes": 164,
-  "lectures": 164,
+  "lignes": 165,
+  "lectures": 165,
   "lectures_incompletes": 0,
   "erreurs": 0,
   "deconnexions": 0,
@@ -94,7 +94,7 @@
    "secondes": 1,
    "a": "05:48:04"
   },
-  "derniere_lecture_finie_a": "22:01",
+  "derniere_lecture_finie_a": "22:11",
   "dernier_flash": {
    "joue_a": "21:59",
    "fabrique_le": "2026-12-24 18:32",
