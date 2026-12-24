@@ -502,6 +502,12 @@
     "revueDePresse": "https://revue-presse-builder.mikeloup1976.workers.dev/",
     "tvFlux": "http://replay1-il.annatel.tv/tandem/video.m3u8",
     "_comment_pochettes": "Visuel carré par émission pour la radio (écran verrouillé, CarPlay) : \"Nom de l'émission\": \"/assets/radio/fichier.jpg\". Sans visuel, l'app prend l'image de l'émission sur le site.",
+    "_comment_portraits": "Site seulement (lecteur de /tandem-radio/) : portrait de l'animateur affiche quand son emission passe. L'app ne lit pas cette cle.",
+    "radioPortraits": {
+      "L'interview de Jérôme Haas": "/assets/portraits/jerome-haas.jpg",
+      "L'interview de William Zerbib": "/assets/portraits/william-zerbib.jpg",
+      "Les Passions d'un Hébreu": "/assets/portraits/rony-akrich.jpg"
+    },
     "radioPochettes": {
       "Un jour une histoire": "/assets/radio/un-jour-une-histoire.jpg",
       "Breslev Boost": "/assets/radio/breslev-boost.jpg",
