@@ -4664,3 +4664,50 @@ ${references.map(carte).join('\n')}
   </script>
 </section>`;
 }
+
+/**
+ * {{radio-direct}} -- le lecteur de Tandem Radio en continu, sur la page
+ * /tandem-radio/.
+ *
+ * 24 decembre 2026 : Michael vise 25 auditeurs en moyenne au 31 mars, et la
+ * campagne de lancement a besoin d'UN lien a donner partout. Jusqu'ici le
+ * site n'avait aucun moyen d'ecouter l'antenne (la page disait « La radio en
+ * continu : a venir ») : le flux n'etait lisible que dans l'app iPhone.
+ *
+ * Le flux et le titre en cours viennent de config.app (radioFlux,
+ * radioEnDirect), la meme source que l'app : changer d'hebergeur se fait a
+ * un seul endroit. preload="none" : rien ne se telecharge tant que le
+ * visiteur n'a pas appuye sur lecture. Si le titre en cours ne repond pas,
+ * la ligne reste simplement vide.
+ */
+export function lecteurRadio(app = {}) {
+  if (!app.radioFlux) return '';
+  const nom = escapeHtml(app.radioNom || 'Tandem Radio');
+  const titre = app.radioEnDirect
+    ? `<p class="radio-direct__titre" id="radio-titre" aria-live="polite"></p>
+<script>
+(function () {
+  var el = document.getElementById('radio-titre');
+  function maj() {
+    fetch(${JSON.stringify(app.radioEnDirect)}, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var s = d && d.now_playing && d.now_playing.song;
+        var t = s && (s.title || s.text);
+        el.textContent = t ? 'En ce moment : ' + t : '';
+      })
+      .catch(function () {});
+  }
+  maj();
+  setInterval(maj, 30000);
+})();
+</script>`
+    : '';
+  return `<section class="radio-direct" aria-label="${nom} en direct">
+<p class="radio-direct__titre-bloc"><strong>${nom} en direct</strong> : interviews, Flash Info à chaque heure, 24 heures sur 24.</p>
+<audio class="radio-direct__lecteur" controls preload="none" src="${escapeHtml(app.radioFlux)}" style="width:100%;max-width:32rem">
+  <a href="${escapeHtml(app.radioFlux)}">Écouter ${nom}</a>
+</audio>
+${titre}
+</section>`;
+}
