@@ -1156,12 +1156,36 @@
 /* --- Flash Info : envoyer la VIDEO sur WhatsApp (24/12/2026) ----------------
    Michael : la video verticale plutot qu'un lien avec toujours la meme
    vignette. Une page web ne peut joindre un fichier qu'en passant par le menu
-   de partage du telephone. Sur ordinateur, ou si la video manque, le lien du
-   bouton reste celui d'avant.                                               */
+   de partage du telephone. Sur ordinateur, le bouton telecharge la video, a
+   glisser dans WhatsApp. Si la video manque, il envoie le lien d'avant.     */
 (function () {
   var boutons = document.querySelectorAll('.flash-wa[data-video]');
-  if (!boutons.length || !navigator.share || !navigator.canShare || !window.File) return;
-  if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  if (!boutons.length) return;
+  var tactile = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  if (!tactile) {
+    Array.prototype.forEach.call(boutons, function (b) {
+      var chemin = b.getAttribute('data-video');
+      b.textContent = 'Télécharger la vidéo pour WhatsApp';
+      b.title = 'Enregistre la vidéo verticale ; glissez-la ensuite dans WhatsApp';
+      b.href = chemin;
+      b.setAttribute('download', chemin.split('/').pop().split('?')[0]);
+      b.removeAttribute('target');
+      var aide = document.createElement('span');
+      aide.className = 'flash-wa-note';
+      aide.setAttribute('role', 'status');
+      b.parentNode.appendChild(aide);
+      b.addEventListener('click', function () {
+        var fin = 'glissez la vidéo depuis vos téléchargements dans la conversation WhatsApp';
+        aide.textContent = 'Ensuite, ' + fin + '.';
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(b.getAttribute('data-texte')).then(function () {
+          aide.textContent = 'Ensuite, ' + fin + ', puis collez le texte : il est déjà copié.';
+        }, function () { /* le texte est un plus, pas une condition */ });
+      });
+    });
+    return;
+  }
+  if (!navigator.share || !navigator.canShare || !window.File) return;
   try {
     if (!navigator.canShare({ files: [new File(['x'], 'flash.mp4', { type: 'video/mp4' })] })) return;
   } catch (e) { return; }
