@@ -35,8 +35,17 @@ import { ancreEdition } from './push.mjs';
 /** Le canal, tel qu'il s'inscrit au journal. */
 export const CANAL = 'telegram';
 
-/** Le format de vidéo qu'on publie. Le seul fabriqué aujourd'hui. */
-export const FORMAT = '16x9';
+/**
+ * Le format de vidéo qu'on publie, et son repli.
+ *
+ * LA VERTICALE DEPUIS LE 24 DÉCEMBRE 2026. Michael : « sur telegram je préfère
+ * que tu envoies le flash vertical plutôt qu'horizontal ». C'est la version
+ * allégée faite pour WhatsApp (720x1280, moins de 15 Mo) : celle d'origine
+ * dépasse souvent 20 Mo, et Telegram la montre alors avec un aperçu gris.
+ * Si elle manque, l'horizontale part : mieux vaut un Flash couché que rien.
+ */
+export const FORMAT = 'whatsapp';
+export const FORMAT_DE_REPLI = '16x9';
 
 /** « 0-1024 characters after entities parsing » (sendVideo). */
 export const LEGENDE_MAX = 1024;
@@ -68,10 +77,10 @@ export function echapper(texte) {
 }
 
 /** L'adresse de la vidéo, ou null. On ne devine aucun autre format. */
-export function videoDe(fiche, format = FORMAT) {
+export function videoDe(fiche, formats = [FORMAT, FORMAT_DE_REPLI]) {
   const v = (fiche && fiche.videos) || {};
-  const url = v[format];
-  return (typeof url === 'string' && /^https?:\/\//.test(url)) ? url : null;
+  return [].concat(formats).map((f) => v[f])
+    .find((url) => typeof url === 'string' && /^https?:\/\//.test(url)) || null;
 }
 
 /** L'adresse de l'édition sur le site, ancre comprise. */
@@ -186,7 +195,7 @@ export function quoiDire(pourquoi, quoi = '') {
   switch (pourquoi) {
     case ENVOYER: return `prête à partir${ed}`;
     case DEJA_PUBLIEE: return `déjà publiée sur Telegram${ed} — on ne redouble pas`;
-    case SANS_VIDEO: return `aucune vidéo 16x9 dans la fiche${ed} — rien à envoyer`;
+    case SANS_VIDEO: return `aucune vidéo dans la fiche${ed} — rien à envoyer`;
     case PERIMEE: return `édition périmée${ed} — on ne publie pas une actualité d'hier`;
     case AGE_INCONNU: return `âge indéterminable${ed} — on s'abstient plutôt que de deviner`;
     case LEGENDE_TROP_LONGUE: return `légende trop longue${ed} — Telegram la couperait`;
@@ -208,12 +217,15 @@ export function corpsSendVideo({ destination, video, legende: texte }) {
     caption: String(texte || ''),
     parse_mode: 'HTML',
     supports_streaming: true,
+    // Dites à Telegram pour la verticale, qui ne doit pas s'afficher déformée.
+    ...(/whatsapp\.mp4/.test(String(video)) ? dimensions(video) : {}),
   };
 }
 
 /** Les dimensions, lues dans le nom du fichier. Sans elles, un envoi du fichier
  * lui-même peut s'afficher déformé. */
 export function dimensions(url) {
+  if (/whatsapp\.mp4(\?[^/]*)?$/.test(String(url))) return { width: 720, height: 1280 };
   if (/9x16[^/]*\.mp4$/.test(String(url))) return { width: 1080, height: 1920 };
   if (/16x9[^/]*\.mp4$/.test(String(url))) return { width: 1920, height: 1080 };
   return {};
