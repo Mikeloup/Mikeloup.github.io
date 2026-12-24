@@ -4365,7 +4365,7 @@ function enteteEdition(ed) {
   return titreEdition(ed);
 }
 
-function carteFlash(ed, { principal = false, site = '' } = {}) {
+function carteFlash(ed, { principal = false, site = '', partage = {} } = {}) {
   // Ni duree ni nombre de mots sur la carte : Michael, 14/12/2026.
   // LE BOUTON EST DANS LA CARTE, PAS EN BAS DE PAGE (11 décembre 2026).
   // La notification mène sur l'ancre d'UNE édition précise. Un bouton posé
@@ -4379,11 +4379,11 @@ function carteFlash(ed, { principal = false, site = '' } = {}) {
   ${lecteurFlash(ed, { principal })}
   ${sujetsFlash(ed)}
   ${principal ? texteFlash(ed) : ''}
-  <p class="flash-envoyer">${boutonWhatsApp(ed, { site, echapper: escapeHtml })}</p>
+  <p class="flash-envoyer">${boutonWhatsApp(ed, { site, echapper: escapeHtml, video: partage[ed.slug] || '' })}</p>
 </article>`;
 }
 
-export function flashPage({ config, categories, nav, editions = [], buildTime }) {
+export function flashPage({ config, categories, nav, editions = [], videosPartage = {}, buildTime }) {
   const triees = [...editions].sort((a, b) => String(b.slug).localeCompare(String(a.slug)));
   const derniere = triees[0] || null;
   const memeJour = derniere
@@ -4421,7 +4421,7 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
       L’essentiel de l’actualité israélienne en deux minutes et demie.</p>
   </header>
 
-  ${derniere ? carteFlash(derniere, { principal: true, site: config.siteUrl }) : `
+  ${derniere ? carteFlash(derniere, { principal: true, site: config.siteUrl, partage: videosPartage }) : `
   <p class="flash-vide">Aucune édition disponible pour le moment.</p>`}
 
   <section class="flash-section flash-alertes" id="alertes">
@@ -4445,13 +4445,13 @@ export function flashPage({ config, categories, nav, editions = [], buildTime })
   ${memeJour.length ? `
   <section class="flash-section">
     <h2>Les autres éditions du jour</h2>
-    <div class="flash-grille">${memeJour.map((e) => carteFlash(e, { site: config.siteUrl })).join('')}</div>
+    <div class="flash-grille">${memeJour.map((e) => carteFlash(e, { site: config.siteUrl, partage: videosPartage })).join('')}</div>
   </section>` : ''}
 
   ${avant.length ? `
   <section class="flash-section">
     <h2>Les éditions précédentes</h2>
-    <div class="flash-grille">${avant.map((e) => carteFlash(e, { site: config.siteUrl })).join('')}</div>
+    <div class="flash-grille">${avant.map((e) => carteFlash(e, { site: config.siteUrl, partage: videosPartage })).join('')}</div>
   </section>` : ''}
 
   <section class="flash-section flash-suivre">

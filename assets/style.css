@@ -2002,6 +2002,8 @@ a.pied-don { font-weight: 700; }
       font-weight: 700; font-size: 15px; color: #0b5c38;
       background: #e7f6ee; border: 1px solid #b9e3cd; }
     .flash-wa:hover { background: #d9f0e3; }
+    .flash-wa-note { display: block; margin-top: 8px; font-size: 14px; color: var(--muted, #5b6472); }
+    .flash-wa-note:empty { display: none; }
     @media (max-width: 560px) {
       .flash-wa { width: 100%; justify-content: center; }
     }

@@ -1152,3 +1152,96 @@
   maj();
   setInterval(maj, 60000);
 })();
+
+/* --- Flash Info : envoyer la VIDEO sur WhatsApp (24/12/2026) ----------------
+   Michael : la video verticale plutot qu'un lien avec toujours la meme
+   vignette. Une page web ne peut joindre un fichier qu'en passant par le menu
+   de partage du telephone. Sur ordinateur, ou si la video manque, le lien du
+   bouton reste celui d'avant.                                               */
+(function () {
+  var boutons = document.querySelectorAll('.flash-wa[data-video]');
+  if (!boutons.length || !navigator.share || !navigator.canShare || !window.File) return;
+  if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  try {
+    if (!navigator.canShare({ files: [new File(['x'], 'flash.mp4', { type: 'video/mp4' })] })) return;
+  } catch (e) { return; }
+
+  // WhatsApp sur iPhone laisse tomber la video quand un texte l'accompagne :
+  // on n'y envoie que la video, et le texte attend dans le presse-papiers.
+  var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  Array.prototype.forEach.call(boutons, function (b) {
+    var fichier = null;
+    var occupe = false;
+    var dire = function (t) { b.textContent = t; };
+    var PRET = 'Vidéo prête : touchez pour envoyer';
+    dire('Envoyer la vidéo sur WhatsApp');
+    b.title = 'Ouvre le menu de partage avec la vidéo ; vous choisissez WhatsApp, puis le groupe';
+
+    var note = document.createElement('span');
+    note.className = 'flash-wa-note';
+    note.setAttribute('role', 'status');
+    b.parentNode.appendChild(note);
+
+    var copier = function () {
+      if (!iphone || !navigator.clipboard) return;
+      navigator.clipboard.writeText(b.getAttribute('data-texte')).then(function () {
+        note.textContent = 'Le texte du Flash est copié : collez-le comme légende si vous voulez.';
+      }, function () { /* le texte est un plus, pas une condition */ });
+    };
+
+    var partager = function () {
+      var envoi = { files: [fichier] };
+      if (!iphone) envoi.text = b.getAttribute('data-texte');
+      occupe = true;
+      return navigator.share(envoi).then(function () {
+        dire('Envoyer la vidéo sur WhatsApp');
+      }, function () {
+        // Menu referme, ou telechargement trop long : le telephone exige alors
+        // un nouveau toucher. La video est la, il suffit d'un appui.
+        dire(PRET);
+      }).then(function () { occupe = false; });
+    };
+
+    var telecharger = function () {
+      return fetch(b.getAttribute('data-video')).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var total = Number(r.headers.get('content-length')) || 0;
+        if (!total || !r.body || !r.body.getReader) return r.blob();
+        var lecteur = r.body.getReader();
+        var morceaux = [];
+        var recu = 0;
+        var suite = function () {
+          return lecteur.read().then(function (m) {
+            if (m.done) return new Blob(morceaux, { type: 'video/mp4' });
+            morceaux.push(m.value);
+            recu += m.value.length;
+            dire('Préparation de la vidéo… ' + Math.min(99, Math.round(100 * recu / total)) + ' %');
+            return suite();
+          });
+        };
+        return suite();
+      }).then(function (blob) {
+        var nom = b.getAttribute('data-video').split('/').pop().split('?')[0];
+        fichier = new File([blob], nom, { type: 'video/mp4' });
+      });
+    };
+
+    b.addEventListener('click', function (ev) {
+      if (b.getAttribute('data-repli')) return;
+      ev.preventDefault();
+      if (occupe) return;
+      copier();
+      if (fichier) { partager(); return; }
+      occupe = true;
+      dire('Préparation de la vidéo…');
+      telecharger().then(partager, function () {
+        occupe = false;
+        b.setAttribute('data-repli', '1');
+        dire('Envoyer le lien sur WhatsApp');
+        note.textContent = 'La vidéo n’a pas pu être chargée. Le bouton envoie le lien à la place.';
+      });
+    });
+  });
+})();
