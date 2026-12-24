@@ -34,7 +34,15 @@ const fiche = (o = {}) => ({
 });
 
 // --- l'adresse de la vidéo ---------------------------------------------------
-ep('la vidéo 16x9 est trouvée dans la fiche', () => {
+ep('LA VERTICALE PASSE AVANT L\'HORIZONTALE (Michael, 24/12)', () => {
+  const wa = `${R2}/flash-2026-12-11-soir-whatsapp.mp4?v=123`;
+  const f = fiche();
+  f.videos.whatsapp = wa;
+  assert.equal(T.videoDe(f), wa);
+  const c = T.corpsSendVideo({ destination: '@x', video: wa, legende: '' });
+  assert.deepEqual([c.width, c.height], [720, 1280]);
+});
+ep('sans verticale, l\'horizontale part quand même', () => {
   assert.equal(T.videoDe(fiche()), `${R2}/flash-2026-12-11-soir-16x9.mp4`);
 });
 ep('UNE FICHE SANS VIDEO rend null, jamais une adresse inventée', () => {
@@ -42,7 +50,7 @@ ep('UNE FICHE SANS VIDEO rend null, jamais une adresse inventée', () => {
   assert.equal(T.videoDe(fiche({ videos: undefined })), null);
   assert.equal(T.videoDe({}), null);
 });
-ep('un autre format ne passe pas pour du 16x9', () => {
+ep('la 9x16 d\'origine, trop lourde, n\'est jamais prise', () => {
   assert.equal(T.videoDe(fiche({ videos: { '9x16': `${R2}/x.mp4` } })), null);
 });
 ep('ce qui n\'est pas une adresse http n\'est pas une vidéo', () => {

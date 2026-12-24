@@ -151,8 +151,9 @@ async function main() {
     const p = await poidsDe(video);
     voie = T.voieDEnvoi(p.octets);
     dire(`vidéo       : ${p.detail} → envoi par ${voie}`);
+    dire(`              ${video}`);
   } else {
-    dire('vidéo       : AUCUNE en 16x9 dans la fiche');
+    dire('vidéo       : AUCUNE dans la fiche');
   }
 
   // --- 5. la légende ---------------------------------------------------------
