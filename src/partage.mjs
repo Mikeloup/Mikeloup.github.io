@@ -26,7 +26,13 @@
 // machine ne sait si Michael a appuyé. C'est le prix du manuel, et il vaut
 // mieux le nommer que le découvrir.
 //
-// POURQUOI LE LIEN POINTE VERS LA PAGE ET NON VERS LA VIDÉO. Collée dans
+// LA VIDÉO ELLE-MÊME PART, DEPUIS LE 24 DÉCEMBRE 2026. Michael : « dans
+// whatsapp je préfère qu'il y ait la vidéo verticale du flash info plutôt
+// qu'un lien vers le site avec toujours la même vignette ». Sur téléphone, le
+// bouton ouvre le menu de partage avec le FICHIER (assets/app.js). Le lien
+// ci-dessous ne sert plus que de repli : ordinateur, ou vidéo pas encore là.
+//
+// POURQUOI LE LIEN DE REPLI POINTE VERS LA PAGE ET NON VERS LA VIDÉO. Collée dans
 // WhatsApp, l'adresse R2 d'un .mp4 s'affiche en lien nu : personne ne clique.
 // L'adresse de la page, elle, rend une vignette avec le titre — et ramène sur
 // le site, dont les visites sont en recul de 24 % depuis le 2 décembre.
@@ -101,12 +107,42 @@ export function lienWhatsApp(texte) {
   return `https://wa.me/?text=${encodeURIComponent(String(texte || ''))}`;
 }
 
-/** Le bouton, pour la carte d'une édition. `echapper` vient de l'appelant. */
-export function boutonWhatsApp(fiche, { site = '', echapper = (x) => x } = {}) {
+/** Combien d'éditions gardent leur vidéo à partager sur le site. */
+export const VIDEOS_PARTAGEES = 3;
+
+/**
+ * Les vidéos verticales à recopier sur le site : [{ slug, source, chemin }].
+ *
+ * SUR LE SITE, ET NON SUR R2, parce que le navigateur refuse de lire un
+ * fichier pris sur une autre adresse sans autorisation de celle-ci, et que
+ * partager un fichier oblige à le lire. La vidéo est allégée par la chaîne du
+ * Flash (champ `videos.whatsapp`) ; les plus anciennes gardent le lien.
+ */
+export function videosAPartager(editions, { max = VIDEOS_PARTAGEES } = {}) {
+  return [...(Array.isArray(editions) ? editions : [])]
+    .sort((a, b) => String(b.slug).localeCompare(String(a.slug)))
+    .slice(0, max)
+    .filter((e) => /^\d{4}-\d{2}-\d{2}-[a-z]+$/.test(String(e.slug))
+      && /^https:\/\//.test(String((e.videos && e.videos.whatsapp) || '')))
+    .map((e) => ({
+      slug: e.slug,
+      source: e.videos.whatsapp,
+      chemin: `/flash-video/flash-${e.slug}.mp4`,
+      // Une vidéo refaite garde son nom : « ?v= » change, le cache est évité.
+      version: new URL(e.videos.whatsapp).search,
+    }));
+}
+
+/**
+ * Le bouton, pour la carte d'une édition. `echapper` vient de l'appelant.
+ * `video` est l'adresse de la vidéo verticale SUR LE SITE, si elle y est.
+ */
+export function boutonWhatsApp(fiche, { site = '', echapper = (x) => x, video = '' } = {}) {
   const { texte } = legendeWhatsApp(fiche, { site });
   if (!texte.trim()) return '';
   return `<a class="flash-wa" href="${echapper(lienWhatsApp(texte))}"`
     + ' target="_blank" rel="noopener"'
+    + (video ? ` data-video="${echapper(video)}" data-texte="${echapper(texte)}"` : '')
     + ' title="Ouvre WhatsApp avec le message déjà écrit ; vous choisissez le groupe">'
     + 'Envoyer sur WhatsApp</a>';
 }

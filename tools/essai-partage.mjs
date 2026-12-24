@@ -142,5 +142,27 @@ ep('aucun des deux ne dit la durée ni le nombre de mots (Michael, 14/12)', () =
   }
 });
 
+// --- la vidéo elle-même (24/12/2026) -----------------------------------------
+const WA = 'https://pub-x.r2.dev/flash/flash-2026-12-11-soir-whatsapp.mp4?v=123';
+ep('LA VIDEO SUR LE SITE est portée par le bouton, avec le texte', () => {
+  const b = W.boutonWhatsApp(fiche(), { site: SITE, video: '/flash-video/x.mp4' });
+  assert.ok(b.includes('data-video="/flash-video/x.mp4"') && b.includes('data-texte="*vendredi'), b);
+  assert.ok(b.includes('https://wa.me/?text='), 'le lien de repli doit rester');
+});
+ep('sans vidéo, le bouton est celui d\'avant', () => {
+  assert.ok(!W.boutonWhatsApp(fiche(), { site: SITE }).includes('data-video'));
+});
+ep('seules les trois dernières éditions sont recopiées sur le site', () => {
+  const l = ['2026-12-10-soir', '2026-12-11-matin', '2026-12-11-midi', '2026-12-11-soir']
+    .map((slug) => fiche({ slug, videos: { whatsapp: WA } }));
+  assert.deepEqual(W.videosAPartager(l).map((v) => v.slug),
+    ['2026-12-11-soir', '2026-12-11-midi', '2026-12-11-matin']);
+  assert.equal(W.videosAPartager(l)[0].version, '?v=123');
+});
+ep('une édition sans vidéo allégée, ou au nom douteux, n\'est pas recopiée', () => {
+  assert.deepEqual(W.videosAPartager([fiche()]), []);
+  assert.deepEqual(W.videosAPartager([fiche({ slug: '../x', videos: { whatsapp: WA } })]), []);
+});
+
 if (rates) console.log(`ECHEC : ${n} épreuve(s), ${rates} ratée(s).`);
 else console.log(`  ${n} épreuve(s), ${rates} ratée(s).`);

@@ -33,6 +33,7 @@ import {
 } from './src/rendez-vous-quotidien.mjs';
 import * as insta from './src/instagram.mjs';
 import * as push from './src/push.mjs';
+import { videosAPartager } from './src/partage.mjs';
 import { ficheDuSoir } from './tools/ce-soir.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -194,6 +195,32 @@ function mettreEnPageSujet(html, ouverture = '') {
     '$1<ul class="liens-connexes">');
 
   return out;
+}
+
+/**
+ * Recopie sur le site les videos verticales du Flash que le bouton WhatsApp
+ * envoie (24/12/2026). Rend { slug: adresse }. Une video qui manque ne casse
+ * rien : l'edition n'est pas dans la liste, et son bouton envoie le lien.
+ */
+async function copierVideosAPartager(editions) {
+  const copiees = {};
+  for (const v of videosAPartager(editions)) {
+    try {
+      const r = await fetch(v.source, { signal: AbortSignal.timeout(60000) });
+      const octets = Buffer.from(await r.arrayBuffer());
+      if (!r.ok || octets.subarray(4, 8).toString('latin1') !== 'ftyp') {
+        throw new Error(`HTTP ${r.status}, ${octets.length} octets`);
+      }
+      const cible = path.join(DIST, v.chemin);
+      await fs.mkdir(path.dirname(cible), { recursive: true });
+      await fs.writeFile(cible, octets);
+      copiees[v.slug] = `${v.chemin}${v.version}`;
+      log(`Flash Info : vidéo à partager ${v.slug}, ${(octets.length / 1048576).toFixed(1)} Mo`);
+    } catch (e) {
+      warn(`Flash Info : vidéo à partager ${v.slug} absente (${e.message}), le bouton WhatsApp envoie le lien`);
+    }
+  }
+  return copiees;
 }
 
 async function writePage(routePath, html) {
@@ -1882,7 +1909,8 @@ async function main() {
     // que /grille/ et /grille passaient. La page etait donc publiee et
     // bonne : c'est l'adresse qui etait refusee, en amont du site. Le
     // bandeau de l'accueil y envoyait pourtant tous les visiteurs.
-    const pageFlash = R.flashPage({ ...ctx, editions: editionsFlash });
+    const videosPartage = await copierVideosAPartager(editionsFlash);
+    const pageFlash = R.flashPage({ ...ctx, editions: editionsFlash, videosPartage });
     await writePage('/flash-info/', pageFlash);
     urls.push({ loc: '/flash-info/', freq: 'daily', priority: '0.9' });
     // L'ancienne adresse continue d'exister pour les liens deja partages.
