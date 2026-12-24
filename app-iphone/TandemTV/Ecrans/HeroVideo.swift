@@ -146,6 +146,15 @@ struct HeroVideo: UIViewRepresentable {
         /// direct, la ranger, et montrer celle qui a 1,5 s.
         @objc private func rafraichir(_ l: CADisplayLink) {
             guard let p = player, let item = p.currentItem, item.status == .readyToPlay, window != nil else { return }
+            #if targetEnvironment(simulator)
+            // Simulateur (captures du Mac GitHub) : sans puce video, retenir
+            // les images bloquait l'ecran. Image directe, centree.
+            if !pret { reveler() }
+            direct.opacity = 1
+            devant.isHidden = true
+            fond.isHidden = true
+            return
+            #endif
             let maintenant = CACurrentMediaTime()
             let s = sortiePour(item)
             let t = s.itemTime(forHostTime: maintenant)
