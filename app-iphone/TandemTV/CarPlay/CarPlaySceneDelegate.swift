@@ -65,7 +65,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let direct = CPListItem(
             text: Contenu.shared.config.radio.nom,
             // Comme sur l'iPhone : ce qui passe a l'antenne, meme sans l'ecouter.
-            detailText: lecteur.titreEnCours.isEmpty ? "À l'antenne" : lecteur.titreEnCours,
+            // Le sujet de l'episode, sans le nom de l'emission en double (25/12).
+            detailText: lecteur.titreEnCours.isEmpty ? "À l'antenne" : lecteur.morceauxTitre.sujet,
             image: lecteur.visuelEmission ?? pochette
         )
         direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
@@ -75,23 +76,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             fini()
         }
 
-        // La TV en direct, en son seul (Michael, 18/12 : « proposer aussi la TV »).
-        var tv: CPListItem?
-        if !Contenu.shared.config.tv.flux.isEmpty {
-            let programme = lecteur.programmeTV
-            let item = CPListItem(
-                text: "Tandem TV",
-                detailText: programme.isEmpty ? "Le son de la chaîne" : "Le son · \(programme)",
-                image: lecteur.visuelTV ?? LecteurAudio.pochetteTV
-            )
-            item.isPlaying = lecteur.source == .tvSon && lecteur.enLecture
-            item.handler = { [weak self] _, fini in
-                LecteurAudio.shared.ecouterTV()
-                self?.montrerALEcoute()
-                fini()
-            }
-            tv = item
-        }
+        // Plus de ligne « Tandem TV » (le son) : la radio suffit dans la
+        // voiture (Michael, 25/12). La TV reste entiere dans l'app iPhone.
 
         let flashs: [CPListItem] = Contenu.shared.flashs.prefix(8).map { f in
             let item = CPListItem(
@@ -108,7 +94,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        var s = [CPListSection(items: [direct] + (tv.map { [$0] } ?? []), header: "À l'antenne", sectionIndexTitle: nil)]
+        var s = [CPListSection(items: [direct], header: "À l'antenne", sectionIndexTitle: nil)]
         if !flashs.isEmpty {
             s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
         }

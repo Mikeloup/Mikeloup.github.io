@@ -146,8 +146,19 @@ struct EditionFlash: Decodable, Identifiable, Hashable {
 
     /// « Flash du soir — mercredi 16 décembre »
     var intitule: String {
-        let jour = date.map { Formats.jour.string(from: $0) } ?? edition
-        let m = moment.isEmpty ? "" : " du \(moment)"
+        // « Flash de midi · aujourd'hui » (Michael, 25/12, vu dans CarPlay).
+        var jour = date.map { Formats.jour.string(from: $0) } ?? edition
+        if let d = date {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+            if cal.isDateInToday(d) { jour = "aujourd'hui" } else if cal.isDateInYesterday(d) { jour = "hier" }
+        }
+        let m: String
+        switch moment {
+        case "": m = ""
+        case "midi": m = " de midi"
+        default: m = " du \(moment)"
+        }
         return "Flash\(m) · \(jour)"
     }
 

@@ -21,6 +21,8 @@ final class LecteurAudio: ObservableObject {
     @Published private(set) var enLecture = false
     @Published private(set) var enAttente = false
     @Published private(set) var titreEnCours = ""
+    /// Quand l'app a vu commencer l'emission en cours (nil si deja commencee).
+    private var debutTitre: Date?
     /// Visuel de l'emission en cours (direct) ; nil = logo de la radio.
     @Published private(set) var visuelEmission: UIImage?
     private var adresseVisuel: URL?
@@ -107,6 +109,16 @@ final class LecteurAudio: ObservableObject {
         case .tvSon: return "Tandem TV"
         case nil: return ""
         }
+    }
+
+    /// « Emission — sujet » publie par la radio, en deux morceaux. Sans
+    /// tiret : tout est le sujet, l'emission reste le nom de la radio.
+    var morceauxTitre: (emission: String, sujet: String) {
+        let parts = titreEnCours.components(separatedBy: " — ")
+        guard parts.count >= 2 else { return (nomRadio, titreEnCours) }
+        let e = parts[0].trimmingCharacters(in: .whitespaces)
+        let t = parts.dropFirst().joined(separator: " — ").trimmingCharacters(in: .whitespaces)
+        return (e.isEmpty ? nomRadio : e, t.isEmpty ? e : t)
     }
 
     /// Ce qui passe a la TV maintenant, d'apres la grille.
@@ -318,14 +330,23 @@ final class LecteurAudio: ObservableObject {
     /// Ecran verrouille, Centre de controle et CarPlay lisent ces infos.
     private func majInfos() {
         guard source != nil else { return }
+        // Radio : le sujet de l'episode en grand, l'emission dessous (25/12).
+        let m = morceauxTitre
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? titreEnCours
+            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? m.sujet
                 : (source == .tvSon ? sousTitreAffiche : titreAffiche),
-            MPMediaItemPropertyArtist: source == .direct ? nomRadio
+            MPMediaItemPropertyArtist: source == .direct ? (titreEnCours.isEmpty ? nomRadio : m.emission)
                 : (source == .tvSon ? "Tandem TV" : "Flash Info · Tandem TV"),
             MPNowPlayingInfoPropertyPlaybackRate: enLecture ? 1.0 : 0.0,
         ]
-        if source == .direct || source == .tvSon {
+        if source == .direct, let debut = debutTitre, let fin = aSuivre?.debut,
+           fin > Date(), fin.timeIntervalSince(debut) > 60 {
+            // Debut vu par l'app et fin annoncee par le programmateur : une
+            // barre avec le temps de l'emission au lieu de « EN DIRECT ».
+            info[MPNowPlayingInfoPropertyIsLiveStream] = false
+            info[MPMediaItemPropertyPlaybackDuration] = fin.timeIntervalSince(debut)
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Date().timeIntervalSince(debut)
+        } else if source == .direct || source == .tvSon {
             info[MPNowPlayingInfoPropertyIsLiveStream] = true
         } else if let item = player.currentItem {
             let d = item.duration.seconds
@@ -391,6 +412,9 @@ final class LecteurAudio: ObservableObject {
                     await MainActor.run {
                         guard let self else { return }
                         if self.titreEnCours != texte {
+                            // Un changement vu en direct = le debut de l'emission.
+                            // Le premier releve ne dit pas quand elle a commence.
+                            self.debutTitre = self.titreEnCours.isEmpty ? nil : Date()
                             self.titreEnCours = texte
                             self.majInfos()
                         }
@@ -542,57 +566,31 @@ final class LecteurAudio: ObservableObject {
     /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image
     /// entiere sur un fond flou tire d'elle-meme, le nom de l'emission dessous.
     nonisolated private static func pochette(_ image: UIImage, nom: String, sous texteSous: String = "sur Tandem Radio") -> UIImage {
+        // Carre bleu Tandem, l'image entiere au milieu, sans petit texte
+        // (Michael, 25/12 : bandes noires et texte coupe dans CarPlay).
         let c: CGFloat = 1000
         let w = image.size.width, h = image.size.height
         guard w > 0, h > 0 else { return image }
-        // Fond : l'image agrandie pour remplir, floutee et assombrie.
-        var fond: UIImage?
-        if let ci = CIImage(image: image) {
-            let k = max(c / w, c / h)
-            let agrandie = ci.transformed(by: CGAffineTransform(scaleX: k, y: k))
-            let floue = agrandie.clampedToExtent()
-                .applyingGaussianBlur(sigma: 40)
-                .cropped(to: agrandie.extent)
-            let ctx = CIContext()
-            if let cg = ctx.createCGImage(floue, from: floue.extent) { fond = UIImage(cgImage: cg) }
-        }
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { r in
             let g = r.cgContext
-            UIColor(red: 0.04, green: 0.03, blue: 0.12, alpha: 1).setFill()
-            g.fill(CGRect(x: 0, y: 0, width: c, height: c))
-            if let fond {
-                let k = max(c / fond.size.width, c / fond.size.height)
-                let fw = fond.size.width * k, fh = fond.size.height * k
-                fond.draw(in: CGRect(x: (c - fw) / 2, y: (c - fh) / 2, width: fw, height: fh))
-                UIColor.black.withAlphaComponent(0.45).setFill()
-                g.fill(CGRect(x: 0, y: 0, width: c, height: c))
+            let haut = UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1).cgColor
+            let bas = UIColor(red: 0x16 / 255, green: 0, blue: 0x59 / 255, alpha: 1).cgColor
+            if let degrade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [haut, bas] as CFArray, locations: [0, 1]) {
+                g.drawLinearGradient(degrade, start: .zero, end: CGPoint(x: 0, y: c), options: [])
             }
-            // Image entiere, coins arrondis, ombre.
-            let iw = c, ih = min(c * 0.72, h * c / w)
-            let cadre = CGRect(x: (c - iw) / 2, y: (c - ih) / 2 - 60, width: iw, height: ih)
-            let chemin = UIBezierPath(roundedRect: cadre, cornerRadius: 28)
+            let marge: CGFloat = 40
+            let iw = c - 2 * marge, ih = min(c - 2 * marge, h * iw / w)
+            let cadre = CGRect(x: marge, y: (c - ih) / 2, width: iw, height: ih)
+            let chemin = UIBezierPath(roundedRect: cadre, cornerRadius: 24)
             g.saveGState()
-            g.setShadow(offset: CGSize(width: 0, height: 20), blur: 40, color: UIColor.black.withAlphaComponent(0.55).cgColor)
+            g.setShadow(offset: CGSize(width: 0, height: 16), blur: 36, color: UIColor.black.withAlphaComponent(0.5).cgColor)
             UIColor.black.setFill(); chemin.fill()
             g.restoreGState()
             g.saveGState(); chemin.addClip()
             let k = max(iw / w, ih / h)
             image.draw(in: CGRect(x: cadre.midX - w * k / 2, y: cadre.midY - h * k / 2, width: w * k, height: h * k))
             g.restoreGState()
-            // Nom de l'emission.
-            let centre = NSMutableParagraphStyle(); centre.alignment = .center
-            let titre = NSAttributedString(string: nom.uppercased(), attributes: [
-                .font: UIFont.systemFont(ofSize: 72, weight: .heavy),
-                .foregroundColor: UIColor.white, .paragraphStyle: centre,
-            ])
-            let sous = NSAttributedString(string: texteSous, attributes: [
-                .font: UIFont.systemFont(ofSize: 40, weight: .medium),
-                .foregroundColor: UIColor(red: 0.82, green: 0.84, blue: 1, alpha: 1), .paragraphStyle: centre,
-            ])
-            let y = cadre.maxY + 40
-            titre.draw(with: CGRect(x: 40, y: y, width: c - 80, height: 90), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
-            sous.draw(with: CGRect(x: 40, y: y + 95, width: c - 80, height: 55), options: .usesLineFragmentOrigin, context: nil)
         }
     }
 }
