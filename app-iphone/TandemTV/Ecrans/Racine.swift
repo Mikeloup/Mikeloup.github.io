@@ -12,6 +12,15 @@ struct Racine: View {
 
     @State private var cheminAccueil = NavigationPath()
     @State private var apercuWidgets = false
+    // Accueil au premier lancement (25/12), une seule fois. Pas pendant les
+    // captures du Mac GitHub (lancees avec -onglet ou -ouvrir), sauf -bienvenue.
+    @AppStorage("bienvenueVue") private var bienvenueVue = false
+    @AppStorage("invitationNotifVue") private var invitationNotifVue = false
+    @State private var bienvenue: Bool = {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "bienvenue") { return true }
+        return !d.bool(forKey: "bienvenueVue") && d.string(forKey: "onglet") == nil && d.string(forKey: "ouvrir") == nil
+    }()
 
     var body: some View {
         TabView(selection: $onglet) {
@@ -53,6 +62,13 @@ struct Racine: View {
             ouvrir(url)
         }
         .fullScreenCover(isPresented: $apercuWidgets) { ApercuWidgets() }
+        .fullScreenCover(isPresented: $bienvenue) {
+            Bienvenue {
+                bienvenueVue = true
+                invitationNotifVue = true   // pas de seconde invitation sur l'accueil
+                bienvenue = false
+            }
+        }
         .task {
             await contenu.chargerSiBesoin()
             // « -lecture direct » au lancement : demarre la radio (captures, essais).
