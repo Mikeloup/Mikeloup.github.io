@@ -127,8 +127,8 @@ struct HeroDirect: View {
         let nomEmission: String = p?.emission ?? ""
         let avant: String = suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? ""
         // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
-        var jusqua: String = ""
-        if ant.enCours != nil, let f = ant.fin { jusqua = " · jusqu'à \(Formats.heureH.string(from: f))" }
+        let fin: Date? = ant.enCours == nil ? nil : ant.fin
+        let jusqua: String = fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? ""
         let emission: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
         let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
 
