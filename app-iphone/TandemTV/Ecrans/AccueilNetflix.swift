@@ -124,9 +124,12 @@ struct HeroDirect: View {
         // Choix de Michael (19/12) : TANDEM TV en grand, puis en petit,
         // sur deux lignes, le sujet puis le nom de l'emission.
         let titre = contenu.config.tv.nom.uppercased()
-        let emission = (p?.emission ?? "").isEmpty ? "" : (suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? "") + (p?.emission ?? "")
-            // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
-            + ((ant.enCours != nil && !(p?.emission ?? "").isEmpty) ? (ant.fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? "") : "")
+        let nomEmission: String = p?.emission ?? ""
+        let avant: String = suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? ""
+        // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
+        var jusqua: String = ""
+        if ant.enCours != nil, let f = ant.fin { jusqua = " · jusqu'à \(Formats.heureH.string(from: f))" }
+        let emission: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
         let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
 
         ZStack(alignment: .bottom) {
