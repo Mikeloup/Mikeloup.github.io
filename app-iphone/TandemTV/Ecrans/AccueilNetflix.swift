@@ -584,7 +584,14 @@ struct CarteFlashNetflix: View {
                         .foregroundStyle(.white)
                 }
             }
-            Text(edition).font(Police.titre(18)).foregroundStyle(.white)
+            // Le bouton lecture a cote du titre de l'edition : en bas, il
+            // cachait un mot du premier sujet (Michael, 25/12).
+            HStack(alignment: .center, spacing: 6) {
+                Text(edition).font(Police.titre(18)).foregroundStyle(.white).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "play.circle.fill").font(.title2)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
             Text(detail).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
             Spacer(minLength: 2)
             if let t = flash.titres.first {
@@ -604,10 +611,6 @@ struct CarteFlashNetflix: View {
             Rectangle().fill(Color("Rouge")).frame(width: 4)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10))
         }
-        .overlay(alignment: .bottomTrailing) {
-            Image(systemName: "play.circle.fill").font(.system(size: 26))
-                .foregroundStyle(.white.opacity(0.9)).padding(10)
-        }
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(nouveau ? Color.tandemCiel.opacity(0.8) : Color.white.opacity(0.08), lineWidth: nouveau ? 1.5 : 1)
@@ -621,16 +624,26 @@ struct TitreTop10: View {
     /// Les videos du Top 10, pour « Voir tout » (Michael, 20/12).
     var videos: [Video] = []
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        // « Voir tout » sur la meme ligne que le titre, comme les autres
+        // rangees (Michael, 25/12 : il etait decale, avec un vide dessous).
+        // Sans la place, « du moment » s'efface.
+        ViewThatFits(in: .horizontal) {
+            ligne(duMoment: true)
+            ligne(duMoment: false)
+        }
+        .padding(.horizontal)
+    }
+
+    private func ligne(duMoment: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
             Text("TOP 10").taille(26, .black, relativeTo: .title).tracking(1)
                 .foregroundStyle(.white).lineLimit(1).fixedSize()
-            Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-            // « Voir tout » sur sa propre ligne (Michael, 20/12).
+            if duMoment {
+                Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
+                    .lineLimit(1).fixedSize()
+            }
+            Spacer(minLength: 8)
             if !videos.isEmpty {
                 NavigationLink { Top10Ecran(videos: videos) } label: {
                     HStack(spacing: 2) {
@@ -639,10 +652,10 @@ struct TitreTop10: View {
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.tandemCiel)
+                    .fixedSize()
                 }
             }
         }
-        .padding(.horizontal)
     }
 }
 

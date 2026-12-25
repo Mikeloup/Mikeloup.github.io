@@ -123,10 +123,12 @@ struct OuNousRegarder: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Où nous regarder").font(Police.titre(21)).foregroundStyle(.white)
+            Text("Où nous regarder et nous écouter").font(Police.titre(21)).foregroundStyle(.white)
+                .lineLimit(2)
             ligne("tv", "À la télé", "Annatel, canal 14", action: ouvrirTV)
-            ligne("iphone", "Dans l'app", "Ici, et dans la voiture avec CarPlay", action: nil)
             ligne("dot.radiowaves.left.and.right", "À la radio", "Tandem Radio, en continu", action: ouvrirRadio)
+            ligne("car.fill", "En voiture", "Tandem TV sur l'écran CarPlay", action: nil)
+            ligne("mic.fill", "Avec Siri", "« Dis Siri, écoute Tandem TV »", action: nil)
             if let u = URL(string: contenu.config.liens.youtube.isEmpty ? "https://www.youtube.com/@tandem_tv" : contenu.config.liens.youtube) {
                 lienWeb("play.rectangle.fill", "Sur YouTube", "@tandem_tv", u)
             }
