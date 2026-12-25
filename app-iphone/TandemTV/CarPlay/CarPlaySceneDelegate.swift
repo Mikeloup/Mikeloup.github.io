@@ -28,6 +28,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func connecter(_ interfaceController: CPInterfaceController) {
         interface = interfaceController
         let modele = CPListTemplate(title: "Tandem Radio", sections: sections())
+        if #available(iOS 26.4, *) { modele.listHeader = enTete() }
         modele.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
         liste = modele
         interfaceController.setRootTemplate(modele, animated: false, completion: nil)
@@ -55,7 +56,31 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     private func rafraichir() {
+        if #available(iOS 26.4, *) { liste?.listHeader = enTete() }
         liste?.updateSections(sections())
+    }
+
+    /// La radio en grand en haut de la liste (Michael, 25/12) : grande image,
+    /// emission, sujet, bouton « Ecouter ». iOS 26.4 et plus ; avant, la
+    /// radio reste une ligne de la liste.
+    @available(iOS 26.4, *)
+    private func enTete() -> CPListTemplateDetailsHeader {
+        let lecteur = LecteurAudio.shared
+        let m = lecteur.morceauxTitre
+        let image = lecteur.visuelEmission ?? UIImage(named: "RadioPochette") ?? UIImage()
+        let actif = lecteur.source == .direct && lecteur.enLecture
+        let bouton = CPButton(image: UIImage(systemName: actif ? "pause.fill" : "play.fill") ?? UIImage()) { [weak self] _ in
+            if actif { LecteurAudio.shared.pause() } else {
+                LecteurAudio.shared.ecouterDirect()
+                self?.montrerALEcoute()
+            }
+        }
+        bouton.title = actif ? "Pause" : "Écouter"
+        let titre = lecteur.titreEnCours.isEmpty ? Contenu.shared.config.radio.nom : m.emission
+        let sujet = lecteur.titreEnCours.isEmpty ? "À l'antenne" : m.sujet
+        let h = CPListTemplateDetailsHeader(thumbnail: CPThumbnailImage(image: image),
+                                            title: titre, subtitle: sujet, actionButtons: [bouton])
+        return h
     }
 
     private func sections() -> [CPListSection] {
@@ -94,8 +119,35 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        var s = [CPListSection(items: [direct], header: "À l'antenne", sectionIndexTitle: nil)]
-        if !flashs.isEmpty {
+        var s: [CPListSection] = []
+        if #available(iOS 26.4, *) {} else {
+            s.append(CPListSection(items: [direct], header: "À l'antenne", sectionIndexTitle: nil))
+        }
+        // Les 3 derniers Flash cote a cote, en cartes bleues (iOS 26 et plus).
+        if #available(iOS 26.0, *), !Contenu.shared.flashs.isEmpty {
+            let trois = Array(Contenu.shared.flashs.prefix(3))
+            let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
+            let cartes = trois.map { f in
+                let morceaux = f.intitule.components(separatedBy: " · ")
+                return CPListImageRowItemCardElement(
+                    image: image, showsImageFullHeight: false,
+                    title: morceaux.first ?? f.intitule,
+                    subtitle: morceaux.count > 1 ? morceaux[1] : nil,
+                    tintColor: UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1))
+            }
+            let rangee = CPListImageRowItem(text: nil, cardElements: cartes, allowsMultipleLines: false)
+            rangee.listImageRowHandler = { [weak self] _, i, fini in
+                if i < trois.count {
+                    LecteurAudio.shared.ecouter(trois[i])
+                    self?.montrerALEcoute()
+                }
+                fini()
+            }
+            s.append(CPListSection(items: [rangee], header: "Flash Info", sectionIndexTitle: nil))
+            // Les plus anciens restent en lignes dessous.
+            let suite = Array(flashs.dropFirst(3))
+            if !suite.isEmpty { s.append(CPListSection(items: suite, header: nil, sectionIndexTitle: nil)) }
+        } else if !flashs.isEmpty {
             s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
         }
         return s
