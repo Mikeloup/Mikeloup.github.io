@@ -155,6 +155,14 @@ struct HeroDirect: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .shadow(color: .black.opacity(0.5), radius: 8)
+                // Ou nous regarder (Michael, 25/12) : Annatel presque invisible dans l'app.
+                Text("La chaîne francophone d'Israël · canal 14 Annatel")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .shadow(color: .black.opacity(0.5), radius: 6)
                 if !sujet.isEmpty {
                     Text(sujet)
                         .font(.subheadline.weight(.semibold))
