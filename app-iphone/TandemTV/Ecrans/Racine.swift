@@ -42,35 +42,15 @@ struct Racine: View {
         .onChange(of: phase) { _, p in
             if p == .active { Task { await contenu.chargerSiBesoin() } }
         }
+        // Liens universels (25/12) : https://www.tandemtv.net/video/<id>/,
+        // /flash-info/#e-<edition>, /tandem-radio/ ouvrent l'app au bon endroit.
+        // SwiftUI les remet a onOpenURL, comme les liens tandemtv://.
         .onOpenURL { url in
-            let cle = url.pathComponents.dropFirst().first ?? ""
-            switch url.host {
-            case "radio":
-                onglet = .radio
-                if LecteurAudio.shared.source == nil { LecteurAudio.shared.ecouterDirect() }
-            case "flash":
-                Task {
-                    await contenu.chargerSiBesoin()
-                    onglet = .accueil
-                    if let f = contenu.flashs.first(where: { $0.slug == cle }) ?? contenu.dernierFlash {
-                        cheminAccueil.append(f)
-                    }
-                }
-            case "video":
-                Task {
-                    await contenu.chargerSiBesoin()
-                    onglet = .accueil
-                    // Video toute neuve, pas encore dans le catalogue garde en memoire :
-                    // on recharge ; toujours absente, on l'ouvre sur YouTube (audit du 20/12).
-                    if contenu.video(cle) == nil { await contenu.charger() }
-                    if let v = contenu.video(cle) {
-                        cheminAccueil.append(v)
-                    } else if !cle.isEmpty, let u = URL(string: "https://www.youtube.com/watch?v=\(cle)") {
-                        _ = await UIApplication.shared.open(u)
-                    }
-                }
-            default: break
+            if url.scheme == "https" || url.scheme == "http" {
+                if let interne = Self.lienInterne(url) { ouvrir(interne) }
+                return
             }
+            ouvrir(url)
         }
         .fullScreenCover(isPresented: $apercuWidgets) { ApercuWidgets() }
         .task {
@@ -88,6 +68,58 @@ struct Racine: View {
             case "confidentialite": cheminAccueil.append(PageApp.confidentialite)
             default: break
             }
+        }
+    }
+
+    /// Ouvre un lien interne de l'app : tandemtv://radio, tandemtv://flash/<edition>,
+    /// tandemtv://video/<id> (widgets, notifications, liens universels).
+    private func ouvrir(_ url: URL) {
+        let cle = url.pathComponents.dropFirst().first ?? ""
+        switch url.host {
+        case "radio":
+            onglet = .radio
+            if LecteurAudio.shared.source == nil { LecteurAudio.shared.ecouterDirect() }
+        case "flash":
+            Task {
+                await contenu.chargerSiBesoin()
+                onglet = .accueil
+                if let f = contenu.flashs.first(where: { $0.slug == cle }) ?? contenu.dernierFlash {
+                    cheminAccueil.append(f)
+                }
+            }
+        case "video":
+            Task {
+                await contenu.chargerSiBesoin()
+                onglet = .accueil
+                // Video toute neuve, pas encore dans le catalogue garde en memoire :
+                // on recharge ; toujours absente, on l'ouvre sur YouTube (audit du 20/12).
+                if contenu.video(cle) == nil { await contenu.charger() }
+                if let v = contenu.video(cle) {
+                    cheminAccueil.append(v)
+                } else if !cle.isEmpty, let u = URL(string: "https://www.youtube.com/watch?v=\(cle)") {
+                    _ = await UIApplication.shared.open(u)
+                }
+            }
+        default: break
+        }
+    }
+
+    /// Traduit un lien du site en lien interne ; nil = page sans equivalent
+    /// dans l'app (elle s'ouvre alors dans Safari).
+    static func lienInterne(_ web: URL) -> URL? {
+        let parties = web.pathComponents.filter { $0 != "/" }
+        switch parties.first {
+        case "video":
+            guard parties.count > 1 else { return nil }
+            return URL(string: "tandemtv://video/\(parties[1])")
+        case "flash-info", "flash":
+            // Le Flash d'une edition : /flash-info/#e-<edition>
+            if let f = web.fragment, f.hasPrefix("e-") { return URL(string: "tandemtv://flash/\(f.dropFirst(2))") }
+            return URL(string: "tandemtv://flash")
+        case "tandem-radio":
+            return URL(string: "tandemtv://radio")
+        default:
+            return nil
         }
     }
 }

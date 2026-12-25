@@ -2121,6 +2121,24 @@ async function main() {
     + `Sitemap: ${config.siteUrl}/sitemap-news.xml\n`);
   await writeFile('.nojekyll', '');
 
+  // Liens universels de l'app iPhone (Michael, 25/12) : un lien tandemtv.net
+  // vers une video, le Flash ou la radio, touche dans WhatsApp, ouvre l'app
+  // si elle est installee (sinon le site, comme avant). Apple lit ce fichier
+  // a l'installation de l'app. .nojekyll ci-dessus permet de servir .well-known.
+  await writeFile('.well-known/apple-app-site-association', JSON.stringify({
+    applinks: {
+      details: [{
+        appIDs: ['589AX83Q87.net.tandemtv.app'],
+        components: [
+          { '/': '/video/*', comment: 'une video' },
+          { '/': '/flash-info/*', comment: 'le Flash Info' },
+          { '/': '/flash/*', comment: 'ancienne adresse du Flash' },
+          { '/': '/tandem-radio/*', comment: 'la radio' },
+        ],
+      }],
+    },
+  }, null, 2));
+
   // Manifeste : permet l'ajout à l'écran d'accueil (et les notifications sur iOS).
   await writeFile('manifest.webmanifest', JSON.stringify({
     name: config.siteName,
