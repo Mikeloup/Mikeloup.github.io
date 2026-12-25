@@ -8,6 +8,7 @@ struct VideoEcran: View {
 
     @State private var resumeOuvert = false
     @State private var lecteurPret = false
+    @ObservedObject private var memoire = Memoire.shared
 
     private var lienEcrire: URL? {
         let adresse = contenu.config.liens.contact.isEmpty ? "contact@tandemtv.org" : contenu.config.liens.contact
@@ -59,7 +60,11 @@ struct VideoEcran: View {
                     }
                     .font(.footnote).foregroundStyle(.secondary)
 
-                    HStack(spacing: 20) {
+                    HStack(spacing: 8) {
+                        Button { memoire.basculerMaListe(video.id) } label: {
+                            Action(icone: memoire.dansMaListe(video.id) ? "checkmark" : "plus",
+                                   texte: "Ma liste")
+                        }
                         ShareLink(item: video.lienSite) { Action(icone: "square.and.arrow.up", texte: "Partager") }
                         Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
                         Button { LecteurAudio.shared.ecouterDirect() } label: {
@@ -117,8 +122,9 @@ struct Action: View {
             Image(systemName: icone).font(.title3)
                 .frame(width: 48, height: 48)
                 .background(.white.opacity(0.1), in: Circle())
-            Text(texte).font(.caption2)
+            Text(texte).font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
         }
+        .frame(width: 62)
         .foregroundStyle(.white)
     }
 }

@@ -13,6 +13,8 @@ final class Memoire: ObservableObject {
     @Published private(set) var derniere: String?
     /// Emissions suivies (slugs).
     @Published private(set) var suivies: Set<String>
+    /// « Ma liste » (Michael, 25/12) : videos gardees pour plus tard, la plus recente d'abord.
+    @Published private(set) var maListe: [String]
     /// Ville pour l'heure du Chabbat (identifiant GeoNames de Hebcal).
     @Published var ville: Ville {
         didSet { d.set(ville.rawValue, forKey: "ville") }
@@ -22,6 +24,7 @@ final class Memoire: ObservableObject {
         positions = d.dictionary(forKey: "positions") as? [String: Double] ?? [:]
         derniere = d.string(forKey: "derniere")
         suivies = Set(d.stringArray(forKey: "suivies") ?? [])
+        maListe = d.stringArray(forKey: "maListe") ?? []
         ville = Ville(rawValue: d.string(forKey: "ville") ?? "") ?? .jerusalem
     }
 
@@ -98,5 +101,12 @@ struct Chabbat: Equatable {
         }
         guard let bougies else { return nil }
         return Chabbat(bougies: bougies, paracha: paracha)
+    }
+
+    func dansMaListe(_ id: String) -> Bool { maListe.contains(id) }
+
+    func basculerMaListe(_ id: String) {
+        if let i = maListe.firstIndex(of: id) { maListe.remove(at: i) } else { maListe.insert(id, at: 0) }
+        d.set(maListe, forKey: "maListe")
     }
 }

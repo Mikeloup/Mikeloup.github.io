@@ -73,6 +73,17 @@ struct AccueilEcran: View {
                         }
                     }
 
+                    // « Ma liste » (Michael, 25/12), juste apres « Reprendre ».
+                    let liste = memoire.maListe.compactMap { contenu.video($0) }
+                    if !liste.isEmpty {
+                        RangeeTandem(titre: "Ma liste") {
+                            ForEach(liste) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }
+                                    .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
                     if !contenu.flashs.isEmpty {
                         RangeeTandem(titre: "Flash Info", action: { onglet = .flash }) {
                             ForEach(Array(contenu.flashs.prefix(9).enumerated()), id: \.element.id) { i, f in
