@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 enum Onglet: String {
     case accueil, emissions, radio, flash, plus
@@ -7,6 +8,7 @@ enum Onglet: String {
 struct Racine: View {
     @EnvironmentObject private var contenu: Contenu
     @Environment(\.scenePhase) private var phase
+    @Environment(\.requestReview) private var demanderNote
     // « -onglet radio » au lancement ouvre directement un onglet (captures).
     @State private var onglet: Onglet = Onglet(rawValue: UserDefaults.standard.string(forKey: "onglet") ?? "") ?? .accueil
 
@@ -49,7 +51,10 @@ struct Racine: View {
         // Retour dans l'app : on va chercher les nouvelles videos et Flash
         // (Michael, 18/12 : une video de Goldin n'apparaissait pas).
         .onChange(of: phase) { _, p in
-            if p == .active { Task { await contenu.chargerSiBesoin() } }
+            if p == .active {
+                Task { await contenu.chargerSiBesoin() }
+                peutEtreDemanderNote()
+            }
         }
         // Liens universels (25/12) : https://www.tandemtv.net/video/<id>/,
         // /flash-info/#e-<edition>, /tandem-radio/ ouvrent l'app au bon endroit.
@@ -89,6 +94,26 @@ struct Racine: View {
 
     /// Ouvre un lien interne de l'app : tandemtv://radio, tandemtv://flash/<edition>,
     /// tandemtv://video/<id> (widgets, notifications, liens universels).
+    /// Note sur l'App Store (Michael, 25/12) : la fenetre d'Apple, apres
+    /// plusieurs utilisations, jamais au premier lancement ni pendant
+    /// l'accueil, une fois par version au plus (Apple limite a 3 par an).
+    private func peutEtreDemanderNote() {
+        let d = UserDefaults.standard
+        guard d.string(forKey: "onglet") == nil else { return }   // captures du Mac GitHub
+        let n = d.integer(forKey: "nbOuvertures") + 1
+        d.set(n, forKey: "nbOuvertures")
+        if d.object(forKey: "premiereOuverture") == nil { d.set(Date(), forKey: "premiereOuverture") }
+        let premiere = d.object(forKey: "premiereOuverture") as? Date ?? Date()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        guard n >= 6, Date().timeIntervalSince(premiere) > 3 * 86_400,
+              d.string(forKey: "noteDemandeeVersion") != version, !bienvenue else { return }
+        d.set(version, forKey: "noteDemandeeVersion")
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            demanderNote()
+        }
+    }
+
     private func ouvrir(_ url: URL) {
         let cle = url.pathComponents.dropFirst().first ?? ""
         switch url.host {
