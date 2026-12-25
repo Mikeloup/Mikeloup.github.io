@@ -336,6 +336,43 @@ ep('les lignes passent le formateur du journal sans rien perdre', () => {
   }
 });
 
+// --- ne pas crier deux fois ---
+const EDS = 'éditions des 2 derniers jours';
+const DEF = (quoi, detail, quand) => ({ canal: 'site', type: 'defaut', quoi, detail, quand });
+const crier = (mauvais, journal, quand = '2026-12-24T12:00:00Z') => c.defautsACrier({
+  mauvais, journal, maintenant: new Date(quand),
+}).length;
+
+ep('une edition manquante crie une fois, puis se tait', () => {
+  const m = [R(EDS, c.MAUVAIS, '2026-12-23-matin (manquante)')];
+  assert.equal(crier(m, []), 1);
+  assert.equal(crier(m, [DEF(EDS, '2026-12-23-matin (manquante)', '2026-12-23T10:11:00Z')]), 0);
+});
+ep('UNE DEUXIEME EDITION MANQUANTE CRIE, meme a cote d une ancienne', () => {
+  const j = [DEF(EDS, '2026-12-23-matin (manquante)', '2026-12-23T10:11:00Z')];
+  assert.equal(crier([R(EDS, c.MAUVAIS, '2026-12-23-matin (manquante), 2026-12-24-midi (manquante)')], j), 1);
+});
+ep('une edition restante ne recrie pas quand l autre sort de la fenetre', () => {
+  const j = [DEF(EDS, '2026-12-13-soir (manquante), 2026-12-14-matin (manquante)', '2026-12-14T10:06:00Z')];
+  assert.equal(crier([R(EDS, c.MAUVAIS, '2026-12-14-matin (manquante)')], j, '2026-12-15T10:00:00Z'), 0);
+});
+ep('une panne de page est redite toutes les 24 h, meme si on passe chaque heure', () => {
+  const m = [R('accueil', c.MAUVAIS, 'HTTP 500')];
+  const j = [];
+  let cris = 0;
+  for (let h = 0; h < 72; h += 1) {
+    const quand = new Date(Date.parse('2026-12-20T00:00:00Z') + h * 3600000).toISOString();
+    cris += crier(m, j, quand);
+    j.push(DEF('accueil', 'HTTP 500', quand));
+  }
+  assert.equal(cris, 3);
+});
+ep('un autre defaut n est pas couvert par un defaut deja dit', () => {
+  const j = [DEF('accueil', 'HTTP 500', '2026-12-24T11:00:00Z')];
+  assert.equal(crier([R('fil flash-info', c.MAUVAIS, 'HTTP 500')], j), 1);
+  assert.equal(crier([R('accueil', c.MAUVAIS, 'HTTP 404')], j), 1);
+});
+
 ep('LE CONTROLE PART D UN DEPOT, PAS SEULEMENT D UNE HORLOGE (R-19)', () => {
   const y = fs.readFileSync(new URL('../.github/workflows/controle-site.yml', import.meta.url), 'utf8');
   // Les lignes de commentaire ne valent pas verification : le defaut du

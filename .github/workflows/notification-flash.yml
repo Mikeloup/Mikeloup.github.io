@@ -140,5 +140,4 @@ jobs:
             exit 0
           fi
           git commit -m "Journal : notification du Flash [skip ci]"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          bash tools/pousser.sh

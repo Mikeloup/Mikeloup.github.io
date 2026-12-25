@@ -105,8 +105,7 @@ jobs:
             exit 0
           fi
           git commit -m "Veille du rayonnement : journal et file de validation [skip ci]"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          bash tools/pousser.sh
 
       # ALERTE INTERNE -- seulement s'il y a quelque chose a dire. Michael :
       # « je souhaite recevoir uniquement les nouvelles mentions pertinentes,

@@ -78,7 +78,14 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deuxieme.outputs.page_url }}
     steps:
+      # GitHub Pages se bloque de temps en temps (« Timeout reached »). On
+      # recommence une fois avant de declarer l'echec.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Deuxieme essai de mise en ligne
+        id: deuxieme
+        if: ${{ steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v4

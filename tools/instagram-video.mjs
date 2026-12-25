@@ -42,12 +42,29 @@ if (!config.instagram?.enabled) {
   process.exit(0);
 }
 
-// 1. Le manifeste en ligne — celui du site deploye, pas celui d'un dossier local.
-const res = await fetch(`${base}/insta/manifest.json`, { cache: 'no-store' });
-if (!res.ok) {
-  console.error(`ECHEC : manifeste introuvable en ligne (HTTP ${res.status}).`);
+// EN APERCU, UN ECHEC N'EN EST PAS UN. Ce script passe a chaque deploiement en
+// simple apercu : il n'y a rien a publier, donc rien de perdu. Le 5 decembre,
+// un jeton expire a pourtant envoye dix-sept alertes dans la journee, alors
+// que la veille du jeton s'en charge deja. On le dit sans faire echouer.
+function echouer(message) {
+  console.error(`ECHEC : ${message}`);
+  if (!publier) { console.log(`::warning::apercu Instagram impossible — ${message}`); process.exit(0); }
   process.exit(1);
 }
+
+// 1. Le manifeste en ligne — celui du site deploye, pas celui d'un dossier local.
+//    Juste apres un deploiement, GitHub Pages repond parfois 503 : on insiste.
+let res = null;
+let raison = '';
+for (const attente of [0, 10, 20, 40]) {
+  if (attente) await new Promise((r) => setTimeout(r, attente * 1000));
+  try {
+    res = await fetch(`${base}/insta/manifest.json`, { cache: 'no-store' });
+    raison = `HTTP ${res.status}`;
+    if (res.ok || res.status < 500) break;
+  } catch (e) { res = null; raison = e.message; }
+}
+if (!res?.ok) echouer(`manifeste introuvable en ligne (${raison}).`);
 const entrees = await res.json();
 if (!Array.isArray(entrees) || !entrees.length) {
   console.log('Aucune vidéo dans le manifeste. Rien à faire.');
@@ -56,12 +73,9 @@ if (!Array.isArray(entrees) || !entrees.length) {
 
 // 2. Ce qu'Instagram a reellement publie. En cas d'echec de lecture on
 //    s'abstient : republier devant toute l'audience coute plus cher qu'attendre.
-if (!token || !userId) { console.error('ECHEC : jeton ou identifiant absent.'); process.exit(1); }
+if (!token || !userId) echouer('jeton ou identifiant absent.');
 const recentes = await insta.legendesRecentes({ token, userId, limite: 25 });
-if (recentes === null) {
-  console.error("ECHEC : impossible de relire les publications récentes. Rien n'est publié.");
-  process.exit(1);
-}
+if (recentes === null) echouer("impossible de relire les publications récentes. Rien n'est publié.");
 
 // 3. Espacement minimal. Sans ce frein, une reprise de catalogue deverserait
 //    huit publications en quelques minutes.
@@ -187,8 +201,7 @@ const imageUrl = `${base}/insta/${video.id}.jpg`;
 //    l'image soit servie (cache, propagation).
 const essai = await fetch(imageUrl, { headers: { range: 'bytes=0-1' } });
 if (!essai.ok && essai.status !== 206) {
-  console.error(`ECHEC : la vignette n'est pas en ligne (HTTP ${essai.status}) — ${imageUrl}`);
-  process.exit(1);
+  echouer(`la vignette n'est pas en ligne (HTTP ${essai.status}) — ${imageUrl}`);
 }
 try { await essai.body?.cancel(); } catch { /* rien à fermer */ }
 

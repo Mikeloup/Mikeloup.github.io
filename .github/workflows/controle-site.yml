@@ -64,7 +64,12 @@ jobs:
   controle:
     runs-on: ubuntu-latest
     steps:
+      # LA POINTE DE LA BRANCHE, et non le depot qui a declenche : le controle
+      # relit son propre journal pour ne pas crier deux fois le meme defaut, et
+      # le verdict precedent est souvent arrive juste apres ce depot.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22

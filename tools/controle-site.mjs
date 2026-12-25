@@ -317,6 +317,50 @@ export function lignesDuControle({
   return lignes;
 }
 
+/** Au-delà, un défaut toujours présent est redit une fois. */
+export const REDIRE_HEURES = 24;
+
+/**
+ * Parmi les défauts du jour, ceux qui n'ont PAS encore été criés.
+ *
+ * Un échec GitHub envoie une alerte sur le téléphone de Michael. Le contrôle
+ * repart à chaque dépôt : l'édition manquante du 23 décembre au matin l'a fait
+ * sonner quinze fois en deux jours. Une alarme répétée est une alarme qu'on
+ * apprend à ignorer.
+ *   - une édition absente crie UNE fois : elle ne reviendra pas ;
+ *   - tout autre défaut (page, vidéo, fil) crie, puis est redit toutes les
+ *     vingt-quatre heures tant qu'il dure.
+ * Le verdict écrit au journal, lui, reste « mauvais » dans tous les cas.
+ *
+ * `journal` est le journal AVANT d'y inscrire ce passage. Vide ou illisible,
+ * tout est nouveau : dans le doute, on crie.
+ */
+export function defautsACrier({ mauvais = [], journal = [], maintenant = new Date() } = {}) {
+  const absences = (d) => String(d || '')
+    .match(/\d{4}-\d{2}-\d{2}-(?:matin|midi|soir) \([^)]*\)/g) || [];
+  const estEditions = (quoi) => /^éditions des /.test(String(quoi || ''));
+  const passes = journal.filter((l) => l && l.canal === CANAL && l.type === 'defaut');
+  const editionsDites = new Set(passes.filter((l) => estEditions(l.quoi))
+    .flatMap((l) => absences(l.detail)));
+
+  return mauvais.filter((m) => {
+    if (estEditions(m.quoi)) {
+      const ici = absences(m.detail);
+      return !ici.length || ici.some((a) => !editionsDites.has(a));
+    }
+    // On remonte au dernier passage où ce défaut a fait échouer le contrôle :
+    // compter depuis la dernière simple mention le tairait pour toujours.
+    let dernierCri = null;
+    for (const l of passes) {
+      if (l.quoi !== m.quoi || l.detail !== String(m.detail || '')) continue;
+      const t = Date.parse(l.quand);
+      if (Number.isNaN(t)) continue;
+      if (dernierCri === null || t - dernierCri >= REDIRE_HEURES * 3600000) dernierCri = t;
+    }
+    return dernierCri === null || maintenant - dernierCri >= REDIRE_HEURES * 3600000;
+  });
+}
+
 // --- exécution ---------------------------------------------------------------
 if (import.meta.url === `file://${process.argv[1]}`) {
   const config = JSON.parse(await fs.readFile(path.join(ROOT, 'site.config.json'), 'utf8'));
@@ -516,6 +560,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       : '',
     declencheur: process.env.GITHUB_EVENT_NAME || 'a la main',
   });
+  const aCrier = defautsACrier({
+    mauvais, journal: await jrn.lire(ROOT, { fichier: jrn.FICHIER_CONTROLE }),
+  });
   let inscrites = 0;
   for (const l of lignes) {
     const e = await jrn.inscrire(ROOT, l, {
@@ -526,5 +573,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log(`  journal : ${inscrites}/${lignes.length} ligne(s) inscrite(s) dans ${jrn.FICHIER_CONTROLE}`);
 
-  process.exit(mauvais.length ? 1 : 0);
+  if (mauvais.length && !aCrier.length) {
+    console.log('  déjà signalé : rien de nouveau, donc pas d\'échec cette fois.');
+    console.log(`::warning::defaut deja signale — ${mauvais.map(dire).join(' · ')}`);
+  }
+  process.exit(aCrier.length ? 1 : 0);
 }

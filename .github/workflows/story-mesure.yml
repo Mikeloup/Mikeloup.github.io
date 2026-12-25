@@ -58,5 +58,5 @@ jobs:
             echo "rien de neuf a enregistrer"
           else
             git commit -m "Stories : releve du $(date -u '+%d/%m/%Y %H:%M') UTC [skip ci]"
-            git push
+            bash tools/pousser.sh
           fi
