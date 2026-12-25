@@ -59,7 +59,7 @@ struct VideoEcran: View {
                     }
                     .font(.footnote).foregroundStyle(.secondary)
 
-                    HStack(spacing: 26) {
+                    HStack(spacing: 20) {
                         ShareLink(item: video.lienSite) { Action(icone: "square.and.arrow.up", texte: "Partager") }
                         Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
                         Button { LecteurAudio.shared.ecouterDirect() } label: {
