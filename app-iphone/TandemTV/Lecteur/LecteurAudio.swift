@@ -584,7 +584,9 @@ final class LecteurAudio: ObservableObject {
         // Visages (Vision : coordonnees 0-1, origine en bas a gauche).
         let requete = VNDetectFaceRectanglesRequest()
         try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([requete])
-        var visages = (requete.results ?? []).map { $0.boundingBox }.filter { $0.width * w >= w * 0.05 }
+        // Seulement des visages nets (pas un motif du decor ou du texte).
+        var visages = (requete.results ?? []).filter { $0.confidence >= 0.7 }
+            .map { $0.boundingBox }.filter { $0.width >= 0.07 }
         if let plusGrand = visages.map(\.width).max() { visages = visages.filter { $0.width >= plusGrand * 0.45 } }
         var centreX = w / 2, centreY = h / 2
         var entiere = false
