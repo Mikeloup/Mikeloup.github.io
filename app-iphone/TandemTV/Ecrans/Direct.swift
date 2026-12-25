@@ -126,6 +126,15 @@ struct TVDirectEcran: View {
                         Spacer(minLength: 8)
                         // Sur la tele du salon, bien visible (Michael, 25/12).
                         BoutonAirPlay()
+                        ShareLink(item: URL(string: "https://www.tandemtv.net/")!,
+                                  message: Text("Je regarde Tandem TV")) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 38, height: 38)
+                                .background(Color.white.opacity(0.1), in: Circle())
+                        }
+                        .accessibilityLabel("Partager Tandem TV")
                     }
                 }
                 .padding(.horizontal)

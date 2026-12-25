@@ -74,6 +74,14 @@ struct RadioEcran: View {
                     RoutePicker().frame(width: 44, height: 44)
                 }
 
+                // Partager (Michael, 25/12) : le bouche-a-oreille, souvent par WhatsApp.
+                ShareLink(item: URL(string: "https://www.tandemtv.net/tandem-radio/")!,
+                          message: Text("J'écoute Tandem Radio")) {
+                    Label("Partager", systemImage: "square.and.arrow.up")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.tandemCiel)
+                }
+
                 if let e = lecteur.erreur {
                     Text(e).font(.footnote).foregroundStyle(Color("Rouge"))
                 }
