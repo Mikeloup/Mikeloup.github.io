@@ -107,6 +107,8 @@ struct HeroDirect: View {
         // sur deux lignes, le sujet puis le nom de l'emission.
         let titre = contenu.config.tv.nom.uppercased()
         let emission = (p?.emission ?? "").isEmpty ? "" : (suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? "") + (p?.emission ?? "")
+            // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
+            + ((ant.enCours != nil && !(p?.emission ?? "").isEmpty) ? (ant.fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? "") : "")
         let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
 
         ZStack(alignment: .bottom) {
@@ -129,11 +131,15 @@ struct HeroDirect: View {
             }
             LinearGradient(
                 stops: [
-                    .init(color: .black.opacity(0.6), location: 0),
-                    .init(color: .clear, location: 0.22),
-                    .init(color: .clear, location: 0.45),
-                    .init(color: Color("Nuit").opacity(0.85), location: 0.75),
-                    .init(color: Color("Nuit"), location: 1),
+                    // Haut et bas plus sombres (Michael, 25/12) : le bandeau de la
+                    // chaine passait derriere le logo et la date, et ses sous-titres
+                    // en fantome derriere les boutons (encore visible au build 33).
+                    .init(color: .black.opacity(0.8), location: 0),
+                    .init(color: .black.opacity(0.35), location: 0.14),
+                    .init(color: .clear, location: 0.26),
+                    .init(color: .clear, location: 0.4),
+                    .init(color: Color("Nuit").opacity(0.9), location: 0.68),
+                    .init(color: Color("Nuit"), location: 0.84),
                 ],
                 startPoint: .top, endPoint: .bottom
             )

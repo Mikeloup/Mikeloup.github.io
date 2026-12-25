@@ -49,6 +49,10 @@ struct AccueilEcran: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 6)
 
+                // TV avant radio : les rendez-vous du soir (Michael, 25/12).
+                CeSoirTV()
+                    .padding(.top, 18)
+
                 BandeauRadio(ouvrirRadio: {
                     UserDefaults.standard.set("radio", forKey: "direct")
                     onglet = .radio
@@ -105,6 +109,11 @@ struct AccueilEcran: View {
 
                     // Descendue sous le Top 10 (Michael, 19/12).
                     CarteRadioVoiture()
+                        .padding(.horizontal)
+
+                    OuNousRegarder(
+                        ouvrirTV: { UserDefaults.standard.set("tv", forKey: "direct"); onglet = .radio },
+                        ouvrirRadio: { UserDefaults.standard.set("radio", forKey: "direct"); onglet = .radio })
                         .padding(.horizontal)
 
                     // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :

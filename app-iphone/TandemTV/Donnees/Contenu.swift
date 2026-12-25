@@ -295,14 +295,15 @@ final class Contenu: ObservableObject {
     /// (Michael, 19/12 : titre de l'accueil different de l'image). On repart
     /// donc du dernier rendez-vous fixe et on enchaine les durees reelles des
     /// videos (catalogue) ; un retard repousse la suite.
-    func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?) {
+    func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?, fin: Date?) {
         let liste = JourGrille.horaires(grille)
         guard let a = liste.lastIndex(where: { ($0.p.fixe ?? true) && $0.debut <= maintenant }) else {
             let s = liste.first { $0.debut > maintenant }
-            return (nil, s.map { ($0.debut, $0.p) })
+            return (nil, s.map { ($0.debut, $0.p) }, nil)
         }
         var enCours: JourGrille.Programme?
         var ensuite: (Date, JourGrille.Programme)?
+        var finEnCours: Date?
         var finPrecedente = liste[a].debut
         for k in a..<liste.count {
             let x = liste[k]
@@ -313,7 +314,7 @@ final class Contenu: ObservableObject {
             if let d = dureeTV(x.p) { fin = debut.addingTimeInterval(d) }
             else if k + 1 < liste.count { fin = max(debut.addingTimeInterval(60), liste[k + 1].debut) }
             else { fin = debut.addingTimeInterval(30 * 60) }
-            if maintenant < fin { enCours = x.p }
+            if maintenant < fin { enCours = x.p; finEnCours = fin }
             else if enCours == nil, k + 1 < liste.count, (liste[k + 1].p.fixe ?? true), liste[k + 1].debut > maintenant {
                 // Entre la fin d'une video et le rendez-vous fixe suivant : des clips.
                 ensuite = (liste[k + 1].debut, liste[k + 1].p); break
@@ -328,7 +329,10 @@ final class Contenu: ObservableObject {
             }
             finPrecedente = fin
         }
-        return (enCours, ensuite)
+        // Fin de l'emission en cours (« jusqu'a 14h30 », Michael 25/12) : sa
+        // duree reelle, sans depasser le rendez-vous suivant.
+        if let f = finEnCours, let e = ensuite?.0 { finEnCours = min(f, e) }
+        return (enCours, ensuite, finEnCours)
     }
 
     /// La video d'un programme de la grille (id, sinon titre).
