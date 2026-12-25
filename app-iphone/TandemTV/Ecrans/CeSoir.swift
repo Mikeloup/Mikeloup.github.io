@@ -169,3 +169,28 @@ struct OuNousRegarder: View {
         Link(destination: u) { contenuLigne(icone, titre, detail, fleche: true) }.buttonStyle(.plain)
     }
 }
+
+// MARK: - Siri (Michael, 25/12) : l'app repond deja, personne ne le savait.
+
+struct CarteSiri: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "mic.fill")
+                .font(.title3.weight(.semibold)).foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(
+                    LinearGradient(colors: [Color.tandemBleu, Color("Rouge")], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("« Dis Siri, écoute Tandem TV »")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                Text("La radio démarre, même en voiture, sans toucher l'écran.")
+                    .font(.caption).foregroundStyle(.white.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}

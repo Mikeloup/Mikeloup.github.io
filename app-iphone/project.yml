@@ -56,6 +56,9 @@ targets:
       properties:
         CFBundleDisplayName: Tandem TV
         CFBundleDevelopmentRegion: fr
+        # Siri comprend aussi « Tandem Radio » (25/12).
+        INAlternativeAppNames:
+          - INAlternativeAppName: Tandem Radio
         CFBundleLocalizations: [fr]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

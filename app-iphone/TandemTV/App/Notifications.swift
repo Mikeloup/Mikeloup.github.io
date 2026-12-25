@@ -69,6 +69,51 @@ enum Notifications {
         }
     }
 
+    // MARK: Chabbat et fetes (Michael, 25/12), eteint par defaut
+    //
+    // L'iPhone pose chez OneSignal la fenetre du prochain Chabbat ou de la
+    // prochaine fete de la ville choisie (allumage des bougies -> havdala,
+    // Hebcal), en secondes Unix : « silence_debut » et « silence_fin ». Les
+    // envois du site (src/push.mjs) ecartent ceux qui sont dans leur fenetre.
+    // Rafraichi a chaque ouverture de l'app.
+
+    static var silenceChabbat: Bool { UserDefaults.standard.bool(forKey: "silenceChabbat") }
+
+    static func reglerSilenceChabbat(_ oui: Bool, ville: Ville) {
+        UserDefaults.standard.set(oui, forKey: "silenceChabbat")
+        Task { await majSilenceChabbat(ville: ville) }
+    }
+
+    static func majSilenceChabbat(ville: Ville) async {
+        guard silenceChabbat else {
+            OneSignal.User.removeTags(["silence_debut", "silence_fin"])
+            return
+        }
+        guard let f = await prochaineFenetre(ville) else { return }
+        OneSignal.User.addTags([
+            "silence_debut": String(Int(f.debut.timeIntervalSince1970)),
+            "silence_fin": String(Int(f.fin.timeIntervalSince1970)),
+        ])
+    }
+
+    /// Premier allumage des bougies (Chabbat ou fete) et la havdala qui suit.
+    private static func prochaineFenetre(_ ville: Ville) async -> (debut: Date, fin: Date)? {
+        guard let url = URL(string: "https://www.hebcal.com/shabbat?cfg=json&geonameid=\(ville.rawValue)&M=on&lg=fr"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = json["items"] as? [[String: Any]] else { return nil }
+        let iso = ISO8601DateFormatter()
+        func date(_ i: [String: Any]) -> Date? { (i["date"] as? String).flatMap { iso.date(from: $0) } }
+        let bougies = items.filter { $0["category"] as? String == "candles" }.compactMap(date).sorted()
+        let havdalas = items.filter { $0["category"] as? String == "havdalah" }.compactMap(date).sorted()
+        guard let fin = havdalas.first(where: { $0 > Date() }) else { return nil }
+        // Debut : le premier allumage avant cette havdala (fete de deux jours
+        // collee a Chabbat comprise) ; deja passe si on est en plein Chabbat.
+        let debut = bougies.first(where: { $0 < fin && $0 > fin.addingTimeInterval(-4 * 86_400) })
+            ?? fin.addingTimeInterval(-26 * 3600)
+        return (debut, fin)
+    }
+
     /// Deja autorise ?
     static var autorisees: Bool { OneSignal.Notifications.permission }
 

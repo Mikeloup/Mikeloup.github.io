@@ -46,6 +46,13 @@ final class Memoire: ObservableObject {
         if suivies.contains(slug) { suivies.remove(slug) } else { suivies.insert(slug) }
         d.set(Array(suivies), forKey: "suivies")
     }
+
+    func dansMaListe(_ id: String) -> Bool { maListe.contains(id) }
+
+    func basculerMaListe(_ id: String) {
+        if let i = maListe.firstIndex(of: id) { maListe.remove(at: i) } else { maListe.insert(id, at: 0) }
+        d.set(maListe, forKey: "maListe")
+    }
 }
 
 enum Ville: String, CaseIterable, Identifiable {
@@ -101,12 +108,5 @@ struct Chabbat: Equatable {
         }
         guard let bougies else { return nil }
         return Chabbat(bougies: bougies, paracha: paracha)
-    }
-
-    func dansMaListe(_ id: String) -> Bool { maListe.contains(id) }
-
-    func basculerMaListe(_ id: String) {
-        if let i = maListe.firstIndex(of: id) { maListe.remove(at: i) } else { maListe.insert(id, at: 0) }
-        d.set(maListe, forKey: "maListe")
     }
 }

@@ -122,6 +122,9 @@ struct AccueilEcran: View {
                     CarteRadioVoiture()
                         .padding(.horizontal)
 
+                    CarteSiri()
+                        .padding(.horizontal)
+
                     OuNousRegarder(
                         ouvrirTV: { UserDefaults.standard.set("tv", forKey: "direct"); onglet = .radio },
                         ouvrirRadio: { UserDefaults.standard.set("radio", forKey: "direct"); onglet = .radio })
@@ -264,7 +267,10 @@ struct Bienvenue: View {
         .padding(.horizontal)
         .padding(.top, 8)
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
-        .task(id: memoire.ville) { chabbat = await Chabbat.charger(memoire.ville) }
+        .task(id: memoire.ville) {
+            chabbat = await Chabbat.charger(memoire.ville)
+            await Notifications.majSilenceChabbat(ville: memoire.ville)
+        }
     }
 
     private func ligneChabbat(_ c: Chabbat) -> String {

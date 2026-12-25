@@ -206,12 +206,25 @@ export const SEGMENT_FANTOME = 'Subscribed Users';
  * segment dit QUI, le canal dit PAR QUOI. Les séparer, c'est rouvrir la porte
  * à ce qu'un des deux chemins en oublie un.
  */
-export function destinataires(sujet, { config = {} } = {}) {
+export function destinataires(sujet, { config = {}, maintenant = Date.now() } = {}) {
   const etiquette = ETIQUETTES[sujet];
   if (etiquette && config.push?.respecterChoixApp === true) {
+    // Option « Chabbat et fêtes » de l'app (25/12) : l'iPhone pose
+    // silence_debut / silence_fin (secondes Unix) pour le prochain Chabbat ou
+    // la prochaine fête de sa ville. On ne vise que ceux qui ne sont PAS dans
+    // leur fenêtre. OneSignal lit les filtres comme des ET, coupés par des OU :
+    // on répète donc l'étiquette du sujet dans chaque groupe.
+    const t = String(Math.floor(maintenant / 1000));
+    const sujetOk = { field: 'tag', key: etiquette, relation: 'not_exists' };
     return {
       target_channel: 'push',
-      filters: [{ field: 'tag', key: etiquette, relation: 'not_exists' }],
+      filters: [
+        sujetOk, { field: 'tag', key: SILENCE.fin, relation: 'not_exists' },
+        { operator: 'OR' },
+        sujetOk, { field: 'tag', key: SILENCE.fin, relation: '<', value: t },
+        { operator: 'OR' },
+        sujetOk, { field: 'tag', key: SILENCE.debut, relation: '>', value: t },
+      ],
     };
   }
   return { target_channel: 'push', included_segments: [SEGMENT] };
@@ -235,6 +248,9 @@ export function destinataires(sujet, { config = {} } = {}) {
 
 /** Etiquette OneSignal posee par l'app quand on coupe un sujet. */
 export const ETIQUETTES = { flash: 'sans_flash', videos: 'sans_videos' };
+
+/** Fenêtre de silence posée par l'option « Chabbat et fêtes » de l'app (25/12). */
+export const SILENCE = { debut: 'silence_debut', fin: 'silence_fin' };
 
 // -----------------------------------------------------------------------------
 // LE PLAFOND DU JOUR.  POSÉ LE 10 DÉCEMBRE AU SOIR, AVANT D'EN AVOIR BESOIN.

@@ -11,6 +11,8 @@ struct ReglagesEcran: View {
     @State private var choix: [Notifications.Sujet: Bool] = Dictionary(
         uniqueKeysWithValues: Notifications.Sujet.allCases.map { ($0, Notifications.recoit($0)) })
 
+    @State private var silence = Notifications.silenceChabbat
+
     private var autorisees: Bool { autorisation == .authorized || autorisation == .provisional }
 
     var body: some View {
@@ -43,6 +45,22 @@ struct ReglagesEcran: View {
                 Text(autorisees
                      ? "Vous pouvez aussi tout couper dans Réglages, Notifications, Tandem TV."
                      : "Un Flash Info ou une nouvelle vidéo : vous êtes prévenu dès que c'est en ligne.")
+            }
+
+            Section {
+                Toggle(isOn: Binding(
+                    get: { silence },
+                    set: { silence = $0; Notifications.reglerSilenceChabbat($0, ville: Memoire.shared.ville) }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pas de notifications pendant Chabbat et les fêtes")
+                        Text("Selon l'heure des bougies à \(Memoire.shared.ville.nom)")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .tint(Color("Rouge"))
+            } header: {
+                Text("Chabbat et fêtes")
             }
 
             Section("À propos de l'app") {

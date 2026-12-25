@@ -54,6 +54,7 @@ struct Racine: View {
             if p == .active {
                 Task { await contenu.chargerSiBesoin() }
                 peutEtreDemanderNote()
+                Task { await Notifications.majSilenceChabbat(ville: Memoire.shared.ville) }
             }
         }
         // Liens universels (25/12) : https://www.tandemtv.net/video/<id>/,

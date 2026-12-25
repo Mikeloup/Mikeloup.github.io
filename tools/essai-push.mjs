@@ -198,8 +198,37 @@ ep('INTERRUPTEUR ALLUME : on vise ceux qui n ont PAS l etiquette', () => {
   const f = p.destinataires('flash', { config });
   assert.equal(f.target_channel, 'push');
   assert.equal(f.included_segments, undefined, 'OneSignal refuse segment ET filtre ensemble');
-  assert.deepEqual(f.filters, [{ field: 'tag', key: 'sans_flash', relation: 'not_exists' }]);
+  assert.deepEqual(f.filters[0], { field: 'tag', key: 'sans_flash', relation: 'not_exists' });
   assert.equal(p.destinataires('videos', { config }).filters[0].key, 'sans_videos');
+});
+ep('OPTION CHABBAT : on ecarte seulement ceux qui sont dans leur fenetre', () => {
+  const config = { push: { respecterChoixApp: true } };
+  const f = p.destinataires('flash', { config, maintenant: 1_800_000_000_000 }).filters;
+  const groupes = [[]];
+  for (const x of f) { if (x.operator === 'OR') groupes.push([]); else groupes.at(-1).push(x); }
+  assert.equal(groupes.length, 3);
+  for (const g of groupes) assert.deepEqual(g[0], { field: 'tag', key: 'sans_flash', relation: 'not_exists' }, 'le choix du sujet vaut partout');
+  assert.deepEqual(groupes[0][1], { field: 'tag', key: 'silence_fin', relation: 'not_exists' });
+  assert.deepEqual(groupes[1][1], { field: 'tag', key: 'silence_fin', relation: '<', value: '1800000000' });
+  assert.deepEqual(groupes[2][1], { field: 'tag', key: 'silence_debut', relation: '>', value: '1800000000' });
+  // Simulation : qui recoit ?
+  const recoit = (tags) => groupes.some(g => g.every(c => {
+    const v = tags[c.key];
+    if (c.relation === 'not_exists') return v === undefined;
+    if (v === undefined) return false;
+    return c.relation === '<' ? Number(v) < Number(c.value) : Number(v) > Number(c.value);
+  }));
+  const t = 1_800_000_000;
+  assert.equal(recoit({}), true, 'abonne du site');
+  assert.equal(recoit({ sans_flash: '1' }), false);
+  assert.equal(recoit({ silence_debut: String(t - 100), silence_fin: String(t + 100) }), false, 'pendant Chabbat');
+  assert.equal(recoit({ silence_debut: String(t + 100), silence_fin: String(t + 200) }), true, 'avant Chabbat');
+  assert.equal(recoit({ silence_debut: String(t - 200), silence_fin: String(t - 100) }), true, 'apres Chabbat');
+});
+ep('les etiquettes de silence sont celles que pose l app iPhone', () => {
+  const swift = readFileSync(new URL('../app-iphone/TandemTV/App/Notifications.swift', import.meta.url), 'utf8');
+  assert.match(swift, /"silence_debut"/);
+  assert.match(swift, /"silence_fin"/);
 });
 ep('un sujet inconnu retombe sur tout le monde, jamais sur personne', () => {
   const config = { push: { respecterChoixApp: true } };
