@@ -1843,6 +1843,17 @@ export function videoPage({
       <a class="right" href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">Voir sur YouTube ↗</a>
     </div>
 
+    <!-- BOUTON LETTRE SOUS LA VIDEO (25/12/2026, accord de Michael ; action de
+         croissance prevue le 11/01, avancee). Le formulaire existe deja plus
+         bas, mais apres le resume, la description et « Qui est » : beaucoup de
+         visiteurs ne descendent pas jusque-la. Ce bouton, juste sous le lecteur,
+         y mene directement (#lettre). La lettre avait 15 abonnes le 21/12 pour
+         un objectif de 100 au 31/03. -->
+    ${config.newsletter?.formId ? `<p class="suivre-lettre">
+      <span>Recevez chaque vendredi les nouvelles émissions par courriel.</span>
+      <a class="btn btn-primary btn-sm" href="#lettre">Recevoir la lettre</a>
+    </p>` : ''}
+
     ${config.social?.facebookPage ? `<p class="suivre-facebook small">Retrouvez aussi nos extraits sur Facebook : <a href="${escapeHtml(config.social.facebookPage)}" target="_blank" rel="noopener">suivre la Page Tandem TV</a></p>` : ''}
 
     <!-- APPEL AUX DONS, SUR CHAQUE PAGE VIDEO (01/10/2026, demande de Michael).
