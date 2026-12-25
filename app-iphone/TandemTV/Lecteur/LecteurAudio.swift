@@ -569,6 +569,17 @@ final class LecteurAudio: ObservableObject {
         // Carre bleu Tandem, l'image entiere au milieu, sans petit texte
         // (Michael, 25/12 : bandes noires et texte coupe dans CarPlay).
         let c: CGFloat = 1000
+        var image = image
+        // Vignette YouTube « hqdefault » en 4:3 : la video 16:9 y a des bandes
+        // noires en haut et en bas. On les coupe.
+        if image.size.height > 0, abs(image.size.width / image.size.height - 4.0 / 3.0) < 0.03,
+           let cg = image.cgImage {
+            let H = CGFloat(cg.height), W = CGFloat(cg.width)
+            let hauteur = (W * 9 / 16).rounded()
+            if let coupe = cg.cropping(to: CGRect(x: 0, y: ((H - hauteur) / 2).rounded(), width: W, height: hauteur)) {
+                image = UIImage(cgImage: coupe)
+            }
+        }
         let w = image.size.width, h = image.size.height
         guard w > 0, h > 0 else { return image }
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
