@@ -3,6 +3,7 @@ import Combine
 import MediaPlayer
 import CoreImage
 import UIKit
+import Vision
 
 /// Le seul lecteur audio de l'app : le direct de Tandem Radio, ou un Flash
 /// Info. Il sert a la fois l'iPhone, l'ecran verrouille et CarPlay.
@@ -566,42 +567,57 @@ final class LecteurAudio: ObservableObject {
     /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image
     /// entiere sur un fond flou tire d'elle-meme, le nom de l'emission dessous.
     nonisolated private static func pochette(_ image: UIImage, nom: String, sous texteSous: String = "sur Tandem Radio") -> UIImage {
-        // Carre bleu Tandem, l'image entiere au milieu, sans petit texte
-        // (Michael, 25/12 : bandes noires et texte coupe dans CarPlay).
+        // Carre rempli par la photo, recadre sur les visages, sans bandes ni
+        // petit texte (Michael, 25/12). Visages trop ecartes pour un carre
+        // (deux invites aux deux bords) : l'image entiere sur sa propre copie floue.
         let c: CGFloat = 1000
-        var image = image
-        // Vignette YouTube « hqdefault » en 4:3 : la video 16:9 y a des bandes
-        // noires en haut et en bas. On les coupe.
-        if image.size.height > 0, abs(image.size.width / image.size.height - 4.0 / 3.0) < 0.03,
-           let cg = image.cgImage {
-            let H = CGFloat(cg.height), W = CGFloat(cg.width)
+        guard var cg = image.cgImage else { return image }
+        // Vignette YouTube « hqdefault » en 4:3 : bandes noires en haut et en bas.
+        if abs(CGFloat(cg.width) / CGFloat(max(cg.height, 1)) - 4.0 / 3.0) < 0.03 {
+            let W = CGFloat(cg.width), H = CGFloat(cg.height)
             let hauteur = (W * 9 / 16).rounded()
-            if let coupe = cg.cropping(to: CGRect(x: 0, y: ((H - hauteur) / 2).rounded(), width: W, height: hauteur)) {
-                image = UIImage(cgImage: coupe)
-            }
+            if let coupe = cg.cropping(to: CGRect(x: 0, y: ((H - hauteur) / 2).rounded(), width: W, height: hauteur)) { cg = coupe }
         }
-        let w = image.size.width, h = image.size.height
+        let w = CGFloat(cg.width), h = CGFloat(cg.height)
         guard w > 0, h > 0 else { return image }
+        let cote = min(w, h)
+        // Visages (Vision : coordonnees 0-1, origine en bas a gauche).
+        let requete = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([requete])
+        var visages = (requete.results ?? []).map { $0.boundingBox }.filter { $0.width * w >= w * 0.05 }
+        if let plusGrand = visages.map(\.width).max() { visages = visages.filter { $0.width >= plusGrand * 0.45 } }
+        var centreX = w / 2, centreY = h / 2
+        var entiere = false
+        if !visages.isEmpty {
+            let x0 = visages.map(\.minX).min()! * w, x1 = visages.map(\.maxX).max()! * w
+            let y0 = (1 - visages.map(\.maxY).max()!) * h, y1 = (1 - visages.map(\.minY).min()!) * h
+            if x1 - x0 <= cote * 0.9 && y1 - y0 <= cote * 0.9 {
+                centreX = (x0 + x1) / 2
+                centreY = (y0 + y1) / 2
+            } else { entiere = true }
+        }
+        let photo = UIImage(cgImage: cg)
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { r in
-            let g = r.cgContext
-            let haut = UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1).cgColor
-            let bas = UIColor(red: 0x16 / 255, green: 0, blue: 0x59 / 255, alpha: 1).cgColor
-            if let degrade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [haut, bas] as CFArray, locations: [0, 1]) {
-                g.drawLinearGradient(degrade, start: .zero, end: CGPoint(x: 0, y: c), options: [])
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { _ in
+            if entiere {
+                // Fond : la photo agrandie et floutee ; dessus, la photo entiere.
+                if let ci = CIImage(image: photo) {
+                    let k = c / min(w, h)
+                    let floue = ci.transformed(by: CGAffineTransform(scaleX: k, y: k)).clampedToExtent()
+                        .applyingGaussianBlur(sigma: 30).cropped(to: CGRect(x: 0, y: 0, width: w * k, height: h * k))
+                    if let fond = CIContext().createCGImage(floue, from: floue.extent) {
+                        let fw = w * k, fh = h * k
+                        UIImage(cgImage: fond).draw(in: CGRect(x: (c - fw) / 2, y: (c - fh) / 2, width: fw, height: fh))
+                    }
+                }
+                let ih = h * c / w
+                photo.draw(in: CGRect(x: 0, y: (c - ih) / 2, width: c, height: ih))
+            } else {
+                let x = min(max(centreX - cote / 2, 0), w - cote)
+                let y = min(max(centreY - cote / 2, 0), h - cote)
+                let k = c / cote
+                photo.draw(in: CGRect(x: -x * k, y: -y * k, width: w * k, height: h * k))
             }
-            let marge: CGFloat = 40
-            let iw = c - 2 * marge, ih = min(c - 2 * marge, h * iw / w)
-            let cadre = CGRect(x: marge, y: (c - ih) / 2, width: iw, height: ih)
-            let chemin = UIBezierPath(roundedRect: cadre, cornerRadius: 24)
-            g.saveGState()
-            g.setShadow(offset: CGSize(width: 0, height: 16), blur: 36, color: UIColor.black.withAlphaComponent(0.5).cgColor)
-            UIColor.black.setFill(); chemin.fill()
-            g.restoreGState()
-            g.saveGState(); chemin.addClip()
-            let k = max(iw / w, ih / h)
-            image.draw(in: CGRect(x: cadre.midX - w * k / 2, y: cadre.midY - h * k / 2, width: w * k, height: h * k))
-            g.restoreGState()
         }
     }
 }
