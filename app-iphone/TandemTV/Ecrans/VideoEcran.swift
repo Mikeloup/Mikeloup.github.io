@@ -41,7 +41,7 @@ struct VideoEcran: View {
                         .font(.caption.weight(.heavy)).tracking(1)
                         .foregroundStyle(Color("Rouge"))
                     Text(video.titre)
-                        .font(.system(size: 24, weight: .black))
+                        .taille(24, .black, relativeTo: .title2)
                         .foregroundStyle(.white)
                     HStack(spacing: 10) {
                         if let d = video.date { Text(Formats.court.string(from: d)) }

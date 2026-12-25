@@ -309,7 +309,7 @@ struct MotDuJourCarte: View {
             }
             Spacer(minLength: 8)
             Text(m.hebreu)
-                .font(.system(size: 30, weight: .bold))
+                .taille(30, .bold, relativeTo: .title)
                 .foregroundStyle(.white)
                 .environment(\.layoutDirection, .rightToLeft)
         }
@@ -560,7 +560,7 @@ struct TeleALaUne: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Tandem TV").font(.system(size: 26, weight: .black))
+                            Text("Tandem TV").taille(26, .black, relativeTo: .title)
                             if let p = antenne.enCours {
                                 Text(p.emission).font(.subheadline.weight(.semibold)).lineLimit(1)
                             }
@@ -726,7 +726,7 @@ struct ALaUne: View {
                 .foregroundStyle(Color("Rouge"))
                 .lineLimit(1)
             Text(video.titre)
-                .font(.system(size: 26, weight: .black))
+                .taille(26, .black, relativeTo: .title)
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .minimumScaleFactor(0.8)

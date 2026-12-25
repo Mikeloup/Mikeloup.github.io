@@ -63,7 +63,7 @@ struct EmissionEcran: View {
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("ÉMISSION").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
-                            Text(emission.titre).font(.system(size: 28, weight: .black)).foregroundStyle(.white)
+                            Text(emission.titre).taille(28, .black, relativeTo: .title).foregroundStyle(.white)
                             Text("\(videos.count) vidéos").font(.subheadline).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal)

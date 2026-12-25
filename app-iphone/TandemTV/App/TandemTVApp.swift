@@ -13,6 +13,8 @@ struct TandemTVApp: App {
                 .environmentObject(LecteurAudio.shared)
                 // L'identite de l'app : la nuit, aux couleurs de Tandem.
                 .preferredColorScheme(.dark)
+                // Gros caracteres suivis, mais plafonnes pour que rien ne deborde (25/12).
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 }

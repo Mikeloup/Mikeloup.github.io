@@ -17,6 +17,24 @@ enum Police {
     }
 }
 
+/// Texte a taille choisie qui suit quand meme la taille de caracteres
+/// reglee sur l'iPhone (Michael, 25/12 : auditeurs ages).
+struct TailleVariable: ViewModifier {
+    @ScaledMetric private var taille: CGFloat
+    let poids: Font.Weight
+    init(_ taille: CGFloat, _ poids: Font.Weight, _ style: Font.TextStyle) {
+        _taille = ScaledMetric(wrappedValue: taille, relativeTo: style)
+        self.poids = poids
+    }
+    func body(content: Content) -> some View { content.font(.system(size: taille, weight: poids)) }
+}
+
+extension View {
+    func taille(_ t: CGFloat, _ poids: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> some View {
+        modifier(TailleVariable(t, poids, style))
+    }
+}
+
 extension Color {
     static let tandemCiel = Color(red: 0x68 / 255, green: 0xA0 / 255, blue: 0xF8 / 255)
     static let tandemBleu = Color(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255)
@@ -454,7 +472,7 @@ struct BandeauRadio: View {
                     HStack(spacing: 5) {
                         // La radio est nouvelle : on la met en avant (Michael, 19/12).
                         Text("NOUVEAU")
-                            .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                            .taille(9, .heavy, relativeTo: .caption2).tracking(0.5)
                             .padding(.horizontal, 5).padding(.vertical, 2)
                             .lineLimit(1).fixedSize()
                             .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
@@ -557,7 +575,7 @@ struct CarteFlashNetflix: View {
                     .foregroundStyle(.white)
                 Spacer(minLength: 0)
                 if nouveau {
-                    Text("NOUVEAU").font(.system(size: 9, weight: .heavy))
+                    Text("NOUVEAU").taille(9, .heavy, relativeTo: .caption2)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
                         .foregroundStyle(.white)
@@ -603,7 +621,7 @@ struct TitreTop10: View {
         VStack(alignment: .trailing, spacing: 2) {
         HStack(alignment: .center, spacing: 10) {
             Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
-            Text("TOP 10").font(.system(size: 26, weight: .black)).tracking(1)
+            Text("TOP 10").taille(26, .black, relativeTo: .title).tracking(1)
                 .foregroundStyle(.white).lineLimit(1).fixedSize()
             Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
                 .lineLimit(1)
@@ -739,7 +757,7 @@ struct CarteRadioVoiture: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text("NOUVEAU")
-                        .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                        .taille(9, .heavy, relativeTo: .caption2).tracking(0.5)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))

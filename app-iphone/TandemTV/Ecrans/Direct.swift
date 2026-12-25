@@ -121,7 +121,12 @@ struct TVDirectEcran: View {
                         Circle().fill(Color("Rouge")).frame(width: 9, height: 9)
                         Text("À L'ANTENNE").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
                     }
-                    Text(contenu.config.tv.nom).font(.title.bold())
+                    HStack(alignment: .center) {
+                        Text(contenu.config.tv.nom).font(.title.bold())
+                        Spacer(minLength: 8)
+                        // Sur la tele du salon, bien visible (Michael, 25/12).
+                        BoutonAirPlay()
+                    }
                 }
                 .padding(.horizontal)
 
@@ -188,4 +193,33 @@ struct LecteurVideoSysteme: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
         if vc.player !== player { vc.player = player }
     }
+}
+
+/// Bouton AirPlay visible : envoie la TV sur une tele ou une Apple TV.
+struct BoutonAirPlay: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            SelecteurAirPlay().frame(width: 24, height: 24)
+            Text("Sur la télé").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(Color.tandemBleu, in: Capsule())
+        // Toute la pastille ouvre le choix de l'appareil.
+        .overlay(SelecteurAirPlay().opacity(0.02))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Regarder sur la télé avec AirPlay")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct SelecteurAirPlay: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let v = AVRoutePickerView()
+        v.prioritizesVideoDevices = true
+        v.tintColor = .white
+        v.activeTintColor = UIColor(red: 0x68 / 255, green: 0xA0 / 255, blue: 0xF8 / 255, alpha: 1)
+        v.backgroundColor = .clear
+        return v
+    }
+    func updateUIView(_ v: AVRoutePickerView, context: Context) {}
 }
