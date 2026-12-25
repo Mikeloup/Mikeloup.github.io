@@ -7,13 +7,34 @@ struct VideoEcran: View {
     @EnvironmentObject private var lecteur: LecteurAudio
 
     @State private var resumeOuvert = false
+    @State private var lecteurPret = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0)
+                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0, pret: $lecteurPret)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .background(.black)
+                    // La vignette et un bouton lecture le temps que YouTube
+                    // charge, au lieu d'un rectangle noir (Michael, 25/12).
+                    .overlay {
+                        if !lecteurPret {
+                            ZStack {
+                                Color.black
+                                AsyncImage(url: video.vignette) { i in i.resizable().scaledToFill() } placeholder: { Color.black }
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 26, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 64, height: 64)
+                                    .background(Color("Rouge"), in: Circle())
+                                    .shadow(color: .black.opacity(0.4), radius: 8)
+                            }
+                            .clipped()
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.25), value: lecteurPret)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(video.emission.uppercased())
@@ -94,11 +115,21 @@ struct LecteurYouTube: UIViewRepresentable {
     let id: String
     /// Ou reprendre (secondes) : la position notee la derniere fois.
     var depart: Double = 0
+    /// Passe a vrai quand la page de YouTube est chargee (la vignette s'efface).
+    var pret: Binding<Bool>? = nil
 
-    final class Coordinateur {
+    final class Coordinateur: NSObject, WKNavigationDelegate {
         weak var vue: WKWebView?
         var minuteur: Timer?
+        var pret: Binding<Bool>?
         deinit { minuteur?.invalidate() }
+        func montrer() { DispatchQueue.main.async { self.pret?.wrappedValue = true } }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // Le lecteur se dessine un instant apres la fin du chargement.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.montrer() }
+        }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { montrer() }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { montrer() }
     }
 
     func makeCoordinator() -> Coordinateur { Coordinateur() }
@@ -111,7 +142,11 @@ struct LecteurYouTube: UIViewRepresentable {
         w.scrollView.isScrollEnabled = false
         w.isOpaque = false
         w.backgroundColor = .black
+        context.coordinator.pret = pret
+        w.navigationDelegate = context.coordinator
         charger(w)
+        // Filet : jamais plus de 6 s de vignette.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak co = context.coordinator] in co?.montrer() }
         // Toutes les 5 s, on note ou en est la video (pour « Reprendre »).
         context.coordinator.vue = w
         let videoId = id
