@@ -9,6 +9,15 @@ struct VideoEcran: View {
     @State private var resumeOuvert = false
     @State private var lecteurPret = false
 
+    private var lienEcrire: URL? {
+        let adresse = contenu.config.liens.contact.isEmpty ? "contact@tandemtv.org" : contenu.config.liens.contact
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = adresse
+        c.queryItems = [URLQueryItem(name: "subject", value: "\(video.emission) : \(video.titre)")]
+        return c.url
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -55,6 +64,11 @@ struct VideoEcran: View {
                         Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
                         Button { LecteurAudio.shared.ecouterDirect() } label: {
                             Action(icone: "dot.radiowaves.left.and.right", texte: "Radio")
+                        }
+                        // « Nous écrire » (Michael, 25/12) : une question a l'invite ou
+                        // une reaction a l'emission, sur la boite de contact.
+                        if let mail = lienEcrire {
+                            Link(destination: mail) { Action(icone: "envelope.fill", texte: "Nous écrire") }
                         }
                     }
                     .buttonStyle(.plain)

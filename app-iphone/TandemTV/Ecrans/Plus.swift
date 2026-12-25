@@ -52,7 +52,7 @@ struct PlusEcran: View {
                         }
                         Rond(icone: "safari.fill", texte: "Site", url: Site.base)
                         if let mail = URL(string: "mailto:\(contenu.config.liens.contact)") {
-                            Rond(icone: "envelope.fill", texte: "Écrire", url: mail)
+                            Rond(icone: "envelope.fill", texte: "Nous écrire", url: mail)
                         }
                     }
                 }
