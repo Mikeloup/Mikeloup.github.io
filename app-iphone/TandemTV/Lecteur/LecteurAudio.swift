@@ -152,6 +152,29 @@ final class LecteurAudio: ObservableObject {
         demarrer(url: url, source: .flash(flash))
     }
 
+    // MARK: Minuteur (Michael, 25/12) : « arrêter dans 15, 30 ou 60 minutes »
+
+    @Published private(set) var finMinuteur: Date?
+    private var minuteurArret: Timer?
+
+    func minuteur(minutes: Int?) {
+        minuteurArret?.invalidate()
+        minuteurArret = nil
+        guard let minutes else { finMinuteur = nil; return }
+        let fin = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        finMinuteur = fin
+        // Le son garde l'app eveillee en arriere-plan : le minuteur tourne.
+        let t = Timer(fire: fin, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.pause()
+                self?.finMinuteur = nil
+                self?.minuteurArret = nil
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        minuteurArret = t
+    }
+
     func basculer() {
         if enLecture || enAttente { pause() } else { reprendre() }
     }
