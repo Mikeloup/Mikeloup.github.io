@@ -399,6 +399,8 @@ p { margin: 0 0 1em; }
 .share a:hover { color: var(--accent); }
 .share .right { margin-left: auto; color: var(--accent); }
 .suivre-facebook { margin: 1rem 0 0; }
+.suivre-lettre { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: 1rem 0 0; }
+.suivre-lettre span { font-weight: 600; }
 .suivre-facebook a { color: var(--accent); font-weight: 650; }
 
 .tags { margin-top: 1.5rem; color: var(--muted); font-size: .875rem; }
