@@ -3,7 +3,7 @@ import SwiftUI
 /// Accueil au premier lancement (Michael, 25/12) : trois ecrans a faire
 /// glisser, une seule fois. Un nouvel utilisateur comprend tout de suite qui
 /// on est, puis on lui propose les notifications du Flash.
-struct Bienvenue: View {
+struct PremierLancement: View {
     let fini: () -> Void
     @State private var page = 0
 

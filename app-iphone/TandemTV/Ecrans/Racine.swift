@@ -69,7 +69,7 @@ struct Racine: View {
         }
         .fullScreenCover(isPresented: $apercuWidgets) { ApercuWidgets() }
         .fullScreenCover(isPresented: $bienvenue) {
-            Bienvenue {
+            PremierLancement {
                 bienvenueVue = true
                 invitationNotifVue = true   // pas de seconde invitation sur l'accueil
                 bienvenue = false
