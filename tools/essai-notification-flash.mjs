@@ -442,7 +442,10 @@ ep('le workflow ajoute le journal a l index', () => {
 ep('il compare APRES avoir ajoute : un fichier neuf est invisible autrement', () => {
   assert.match(YML, /git diff --cached --quiet -- data\/journal-notifications\.jsonl/);
 });
-ep('il pousse le journal', () => { assert.match(YML, /git push origin/); });
+ep('il pousse le journal, en reessayant si un autre depot passe devant', () => {
+  assert.match(YML, /bash tools\/pousser\.sh/);
+  assert.match(fs.readFileSync(new URL('./pousser.sh', import.meta.url), 'utf8'), /git push origin/);
+});
 ep('IL LE FAIT MEME QUAND L ENVOI A ECHOUE', () => {
   assert.match(YML, /if: always\(\)/);
 });

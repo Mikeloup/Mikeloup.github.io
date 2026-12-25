@@ -62,7 +62,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/statistiques
             git commit -m "Statistiques : relevé du $(date -u +%d/%m/%Y) [skip ci]"
-            git push
+            bash tools/pousser.sh
           else
             echo "  rien de neuf a conserver."
           fi

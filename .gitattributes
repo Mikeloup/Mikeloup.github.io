@@ -1,0 +1,4 @@
+# Les journaux ne font que s'allonger. Quand deux taches y ajoutent une ligne
+# en meme temps, on garde les deux au lieu de declarer un conflit.
+data/journal-*.jsonl merge=union
+data/rayonnement/journal-*.jsonl merge=union

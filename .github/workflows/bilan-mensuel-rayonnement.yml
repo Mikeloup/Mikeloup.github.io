@@ -92,8 +92,7 @@ jobs:
             exit 0
           fi
           git commit -m "Bilan mensuel du rayonnement : journal [skip ci]"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          bash tools/pousser.sh
 
       - name: Déposer le bilan en issue
         if: steps.garde.outputs.passer == 'oui'

@@ -88,5 +88,4 @@ jobs:
           # le registre, donc la page publique doit être reconstruite pour que
           # les copies d'archive y apparaissent.
           git commit -m "Archivage des références du rayonnement"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          bash tools/pousser.sh
