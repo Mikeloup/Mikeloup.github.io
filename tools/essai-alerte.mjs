@@ -14,7 +14,8 @@ const { ONESIGNAL_API_KEY: cleOS, ALERTES_CLE: cle } = process.env;
 if (!cleOS || !cle) { console.log('::error::secret ONESIGNAL_API_KEY ou ALERTES_CLE absent'); process.exit(1); }
 if (testeurs.size === 0) { console.log('Aucun testeur : rien à faire.'); process.exit(0); }
 
-const lire = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(`${u} : HTTP ${r.status}`); return r.json(); };
+const lire = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(`${u} : HTTP ${r.status} ${(await r.text()).slice(0, 200)}`); return r.json(); };
+console.log(`Clé GitHub : ${cle.length} caractères${cle !== cle.trim() ? ', avec des espaces ou un retour à la ligne au bout' : ''}.`);
 const catalogue = await lire(`${site}/search.json`);
 const v = process.env.VIDEO ? catalogue.find((x) => x.i === process.env.VIDEO)
   : [...catalogue].sort((a, b) => String(b.p).localeCompare(String(a.p)))[0];
