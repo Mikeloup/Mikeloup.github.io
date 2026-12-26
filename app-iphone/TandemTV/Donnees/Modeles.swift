@@ -219,6 +219,8 @@ struct JourGrille: Decodable {
         var emission: String = ""
         var titre: String = ""
         var video: String = ""
+        /// Duree reelle en secondes (export Annatel), absente ou 0 si inconnue.
+        var duree: Int? = nil
         /// Rendez-vous a heure fixe (les autres heures de la grille sont estimees).
         var fixe: Bool? = nil
     }

@@ -130,7 +130,9 @@ struct HeroDirect: View {
         let fin: Date? = ant.enCours == nil ? nil : ant.fin
         let jusqua: String = fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? ""
         let emission: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
-        let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
+        // Pendant une annonce « À suivre », pas de sujet : il passait au-dessus
+        // comme s'il etait a l'antenne (Myriam Spira a 7h34, Michael 26/12).
+        let sujet: String = suivante != nil ? "" : ((p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "")
 
         ZStack(alignment: .bottom) {
             Color.black

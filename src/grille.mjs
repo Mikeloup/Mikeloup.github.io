@@ -335,6 +335,8 @@ export function prepareGrille(donnees, {
       type: 'programme',
       heure: arrondirHeure(l.heure_debut || '', arrondi, l.heure_fixe ? 'proche' : 'bas'),
       heureExacte: l.heure_debut || '',
+      // Duree reelle envoyee a Annatel (depuis le 26/12), 0 si inconnue.
+      duree: Number(l.duree_secondes) > 0 ? Math.round(Number(l.duree_secondes)) : 0,
       fixe: Boolean(l.heure_fixe),
       ancre: l.type === 'ANCRE',
       id: l.channel_id || '',

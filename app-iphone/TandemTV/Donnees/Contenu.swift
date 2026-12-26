@@ -352,6 +352,7 @@ final class Contenu: ObservableObject {
 
     /// Duree de la video d'un programme, d'apres le catalogue (id ou titre).
     private func dureeTV(_ p: JourGrille.Programme) -> TimeInterval? {
+        if let d = p.duree, d > 0 { return TimeInterval(d) }
         if !p.video.isEmpty, let v = video(p.video), v.duree > 0 { return TimeInterval(v.duree) }
         let t = Self.simplifier(p.titre)
         guard t.count >= 8 else { return nil }
