@@ -100,7 +100,9 @@
     "Ultra Gauche",
     "Underground Music",
     "VOYAGE DANS L'ESPACE",
-    "Yom HaZikaron"
+    "Yom HaZikaron",
+    "Objectif Entreprendre",
+    "Passerelles Suspendues"
   ],
   "alias": {
     "Alexander Grinberg": "Alexandre Grinberg",
@@ -113,7 +115,12 @@
     "Stephan Zeev Goldin": "Stéphane Goldin",
     "Stephane Goldin": "Stéphane Goldin",
     "Stéphane Zeev Goldin": "Stéphane Goldin",
-    "Sophie Attal": "Sophie Rachel Attal"
+    "Sophie Attal": "Sophie Rachel Attal",
+    "Itw Claude Moniquet": "Claude Moniquet",
+    "Aurelie Valognes": "Aurélie Valognes",
+    "Frederic Bourdillon": "Frédéric Bourdillon",
+    "Valerie Cohen": "Valérie Cohen",
+    "Raphael Jerusalmy": "Raphaël Jerusalmy"
   },
   "inclure": [
     "Samuel Madar",
@@ -132,107 +139,748 @@
   },
   "fiches": {
     "Lucas Moulard": {
-      "role": "Influenceur politique, chaîne Lucas Talk Actu",
-      "texte": "Lucas Moulard anime la chaîne Lucas Talk Actu, où il traite de politique, d'actualité et d'Israël. Il se présente comme écologiste, libéral et républicain, et consacre une part de son travail à la lutte contre l'antisémitisme."
+      "role": "Influenceur politique (Lucas Talk Actu)",
+      "texte": "Lucas Moulard est un influenceur politique suivi par des milliers de jeunes sur TikTok, Instagram et X. Il explique pourquoi il prend la parole sur Israël et l'antisémitisme."
     },
     "Isabelle Nizard": {
-      "role": "Maire adjointe chargée des affaires scolaires, 16e arrondissement de Paris",
-      "texte": "Isabelle Nizard est maire adjointe chargée des affaires scolaires dans le 16e arrondissement de Paris. Sur Tandem TV, elle décrit ce qui a changé dans les écoles de son arrondissement depuis le 7 octobre 2023, jusque dans les classes élémentaires."
+      "role": "Adjointe au maire du 16e arrondissement de Paris, chargée des affaires scolaires",
+      "texte": "Isabelle Nizard est adjointe au maire du 16e arrondissement de Paris, chargée des affaires scolaires, et ancienne présidente d'une fédération de parents d'élèves. Elle parle sur Tandem TV de la lutte contre l'antisémitisme et du soutien de sa mairie à Israël."
     },
     "Samuel Madar": {
       "role": "Auteur de « L'Édito de Madar »",
-      "texte": "Samuel Madar publie sur Instagram L'Édito de Madar, des vidéos de deux à trois minutes consacrées à la défense d'Israël et de la communauté juive de France. Il explique sur Tandem TV ce qui l'a décidé à prendre la parole."
+      "texte": "Samuel Madar est l'auteur de « L'Édito de Madar », des vidéos courtes pour combattre l'antisémitisme chez les jeunes sur les réseaux sociaux."
     },
     "Simon Moos": {
-      "role": "Débatteur, présent sur les plateaux de télévision",
-      "texte": "Simon Moos est l'une des rares voix à défendre Israël et la communauté juive sur les plateaux de télévision français. Sur Tandem TV, il raconte comment il tient dans des débats devenus hostiles depuis le 7 octobre."
+      "role": "Débatteur, fondateur d'un média en ligne",
+      "texte": "Simon Moos est diplômé du King's College de Londres et fondateur d'un média en ligne. Présent sur les plateaux de télévision et les réseaux sociaux, il mène la bataille de l'information contre la désinformation visant Israël."
     },
     "Fadila Tatah": {
-      "role": "Artiste, dessinatrice engagée",
-      "texte": "Fadila Tatah dessine l'engagement depuis toujours — les femmes iraniennes, les femmes afghanes. Après le 7 octobre 2023, elle a peint les portraits des personnes massacrées au festival Nova et s'est engagée pour la libération des otages."
+      "role": "Artiste plasticienne et dessinatrice",
+      "texte": "Fadila Tatah est artiste plasticienne, graphiste et autrice-compositrice. Après le 7 octobre, elle a dessiné les visages des victimes israéliennes, ce qui lui a valu insultes et menaces."
     },
     "William Zerbib": {
-      "photo": "/assets/visages/william-zerbib.jpg"
+      "photo": "/assets/visages/william-zerbib.jpg",
+      "role": "Animateur de « L'interview de William Zerbib »",
+      "texte": "William Zerbib anime sur Tandem TV « L'interview de William Zerbib », son émission d'entretiens. Il y reçoit des personnalités qui parlent d'Israël, de la France et du monde juif, de la politique et de l'antisémitisme mondial."
     },
     "Jérôme Haas": {
-      "photo": "/assets/visages/jerome-haas.jpg"
+      "photo": "/assets/visages/jerome-haas.jpg",
+      "role": "Animateur de « L'interview de Jérôme Haas », guide touristique",
+      "texte": "Jérôme Haas anime sur Tandem TV « L'interview de Jérôme Haas », où il reçoit auteurs, chercheurs et témoins autour de l'histoire, de la mémoire et de l'actualité."
     },
     "Rony Akrich": {
       "photo": "/assets/visages/rony-akrich.jpg",
-      "vignette": "HEr9E7IqCOI"
+      "vignette": "HEr9E7IqCOI",
+      "role": "Historiosophe de la Bible, auteur des « Passions d'un Hébreu »",
+      "texte": "Rony Akrich signe sur Tandem TV « Les Passions d'un Hébreu », des éditos de réflexion sur la pensée juive, la foi, la tradition et la modernité."
     },
     "Myriam Danan": {
-      "photo": "/assets/visages/myriam-danan.jpg"
+      "photo": "/assets/visages/myriam-danan.jpg",
+      "role": "Journaliste, « L'édito de Myriam Danan »",
+      "texte": "Myriam Danan est journaliste. Elle signe sur Tandem TV « L'édito de Myriam Danan »."
     },
     "Rony Hayot": {
       "photo": "/assets/visages/rony-hayot.jpg",
-      "vignette": "5iRrbCOTEjs"
+      "vignette": "5iRrbCOTEjs",
+      "role": "Éditorialiste, « L'édito de Rony Hayot »",
+      "texte": "Rony Hayot signe sur Tandem TV « L'édito de Rony Hayot », des chroniques depuis Jérusalem sur Israël, la France et les Juifs de France, parfois sur le ton de la satire."
     },
     "Richard Darmon": {
       "photo": "/assets/visages/richard-darmon.jpg"
     },
     "Stéphane Goldin": {
       "photo": "/assets/visages/stephane-goldin.jpg",
-      "role": "Chroniqueur de Tandem TV",
-      "texte": "Stéphane Zeev Goldin tient sur Tandem TV le rendez-vous « L'analyse de Stéphane Goldin », consacré à la sécurité d'Israël et aux fronts régionaux : Tsahal et son commandement, Gaza, la Judée-Samarie, l'Iran, le Liban, les Houthis. L'entretien « Le 7 octobre vécu par Stephan Zeev Goldin », publié sur l'ancien site de la chaîne, n'est plus en ligne ; ses analyses en vidéo sont rassemblées ci-dessous.",
+      "role": "Chroniqueur de Tandem TV, expert en défense et sécurité",
+      "texte": "Stéphane Goldin est chroniqueur de Tandem TV et expert en défense et sécurité militaire. Dans « L'édito de Stéphane Goldin », il décrypte la menace du Hezbollah, de l'Iran et la guerre financière contre leurs réseaux.",
       "vignette": "rsummxs3NyI"
     },
     "Arie Abitbol": {
-      "vignette": "99yguyGaTFc"
+      "vignette": "99yguyGaTFc",
+      "role": "Directeur de l'Agence juive en France",
+      "texte": "Arié Abitbol est directeur de l'Agence juive pour Israël en France et dans les pays francophones. Il parle sur Tandem TV de l'alya des Juifs de France."
     },
     "Daniel Shek": {
-      "vignette": "TuzbRqjGjiM"
+      "vignette": "TuzbRqjGjiM",
+      "role": "Diplomate, ancien ambassadeur d'Israël en France",
+      "texte": "Daniel Shek est diplomate israélien et ancien ambassadeur d'Israël en France. Il revient sur Tandem TV sur deux ans de mobilisation pour les familles d'otages."
     },
     "Emmanuel Razavi": {
-      "vignette": "bHmb2zewrNA"
+      "vignette": "bHmb2zewrNA",
+      "role": "Grand reporter, spécialiste du Moyen-Orient",
+      "texte": "Emmanuel Razavi est grand reporter, spécialiste du Moyen-Orient, et auteur de « La Face cachée des mollahs ». Il parle sur Tandem TV de l'Iran et de ses reportages auprès des femmes rescapées du Hamas."
     },
     "Florence Bergeaud-Blackler": {
-      "vignette": "0Ejo469kCw4"
+      "vignette": "0Ejo469kCw4",
+      "role": "Anthropologue, chargée de recherche au CNRS",
+      "texte": "Florence Bergeaud-Blackler est anthropologue et chargée de recherche au CNRS, autrice du « Frérisme et ses réseaux » et du « Djihad par le marché ». Elle explique sur Tandem TV les stratégies de l'islamisme en Europe."
     },
     "Galith Benzimra": {
-      "vignette": "H785F4orlBs"
+      "vignette": "H785F4orlBs",
+      "role": "Animatrice de « Politiquement vôtre »",
+      "texte": "Galith Benzimra présente « Politiquement vôtre » sur Tandem TV, une émission d'analyse de l'actualité politique israélienne."
     },
     "Guy Millière": {
-      "vignette": "iDRnaawsN88"
+      "vignette": "iDRnaawsN88",
+      "role": "Essayiste et professeur, vit aux États-Unis",
+      "texte": "Guy Millière est essayiste et professeur, il vit aux États-Unis. Il analyse sur Tandem TV la politique américaine et la place d'Israël face aux États-Unis."
     },
     "Haïm Musicant": {
-      "vignette": "KXMt2SVY6K8"
+      "vignette": "KXMt2SVY6K8",
+      "role": "Ancien directeur général du CRIF, journaliste et écrivain",
+      "texte": "Haïm Musicant est ancien directeur général du CRIF, journaliste et écrivain, auteur d'une biographie de Jean Pierre-Bloch. Il commente sur Tandem TV la vie des Juifs de France."
     },
     "Jean-Jacques Erbstein": {
-      "vignette": "2qfp6M3LfiQ"
+      "vignette": "2qfp6M3LfiQ",
+      "role": "Médecin généraliste, coanimateur des émissions santé",
+      "texte": "Le Dr Jean-Jacques Erbstein, médecin généraliste, coanime les émissions santé de Tandem TV avec le Dr Michael Wolf. Il est aussi à l'origine du livre « Lettres à mon ami antisioniste »."
     },
     "Lef Forster": {
-      "vignette": "LrtVBkTJ6lU"
+      "vignette": "LrtVBkTJ6lU",
+      "role": "Avocat pénaliste honoraire",
+      "texte": "Maître Lef Forster est avocat pénaliste honoraire. Dans « Face à Face », il analyse la diplomatie française et les liens entre antisémitisme et antisionisme."
     },
     "Nora Bussigny": {
-      "vignette": "OsL2IKMGrhA"
+      "vignette": "OsL2IKMGrhA",
+      "role": "Journaliste d'investigation",
+      "texte": "Nora Bussigny est journaliste d'investigation, autrice des « Nouveaux inquisiteurs » et des « Nouveaux antisémites ». Elle décrit sur Tandem TV ses enquêtes en immersion dans ces milieux."
     },
     "Omar Youssef Souleimane": {
       "vignette": "FhyV520H0v0"
     },
     "Philippe Torreton": {
-      "vignette": "tmzldZlo2Y0"
+      "vignette": "tmzldZlo2Y0",
+      "role": "Acteur",
+      "texte": "Philippe Torreton explique sur Tandem TV son soutien à Israël et dénonce la désinformation médiatique."
     },
     "Raphaël Becache": {
-      "vignette": "mwD2v8L61NQ"
+      "vignette": "mwD2v8L61NQ",
+      "role": "Réserviste de Tsahal, auteur",
+      "texte": "Raphaël Becache est réserviste de Tsahal et auteur du « Combat infini ». Il raconte son 7 octobre, ses combats à Gaza et le retour à la vie civile."
     },
     "Raphaël Enthoven": {
-      "vignette": "oNrTnxc0p7g"
+      "vignette": "oNrTnxc0p7g",
+      "role": "Écrivain",
+      "texte": "Raphaël Enthoven est écrivain. Sur Tandem TV, il critique l'antisémitisme d'une partie de la gauche et revient sur le procès que lui a intenté La France insoumise, dont il a été relaxé."
     },
     "Saadia Morali": {
-      "vignette": "7_5Ox2LPsiE"
+      "vignette": "7_5Ox2LPsiE",
+      "role": "Rabbin, « Les Rencontres du Rav Saadia Morali »",
+      "texte": "Le Rav Saadia Morali accueille sur Tandem TV « Les Rencontres du Rav Saadia Morali », des conférences d'historiens, de juristes et de témoins."
     },
     "Richard Rossin": {
-      "vignette": "dWpzq3820VA"
+      "vignette": "dWpzq3820VA",
+      "role": "Ancien secrétaire général de Médecins sans frontières, cofondateur de Médecins du monde",
+      "texte": "Richard Rossin est ancien secrétaire général de Médecins sans frontières, cofondateur de Médecins du monde et délégué général du Collectif Urgence Darfour. Il raconte aussi sur Tandem TV des pages de l'histoire juive."
     },
     "Sophia Aram": {
-      "vignette": "NgmPbEfEccs"
+      "vignette": "NgmPbEfEccs",
+      "role": "Humoriste et chroniqueuse",
+      "texte": "Sophia Aram est humoriste et chroniqueuse. Elle revient sur Tandem TV sur le 7 octobre et la solitude des Juifs de France."
     },
     "Emmanuelle Adda": {
       "role": "Co-présentatrice de STUDIO 420"
     },
     "Francky Perez": {
       "role": "Co-présentateur de STUDIO 420"
+    },
+    "Rav Mendel Mimoun": {
+      "role": "Rabbin, cours de Torah sur Tandem TV",
+      "texte": "Le Rav Mendel Mimoun donne sur Tandem TV des cours de Torah sur la confiance en Dieu, les figures bibliques et les fêtes juives."
+    },
+    "Sophie Bria": {
+      "role": "Animatrice de « Face à Face avec Sophie Bria »",
+      "texte": "Sophie Bria anime « Face à Face » sur Tandem TV. Elle y reçoit artistes, essayistes et responsables autour de l'antisémitisme, d'Israël et de l'actualité."
+    },
+    "Rav Yoel Benharrouche": {
+      "role": "Rabbin, cours de Torah sur Tandem TV",
+      "texte": "Le Rav Yoël Benharrouche donne sur Tandem TV des cours sur le sens des fêtes juives et des récits de la Torah."
+    },
+    "David Chaouat": {
+      "role": "Guide, conférencier, auteur d'« Am Segoula »",
+      "texte": "David Chaouat est guide, conférencier et auteur du livre « Am Segoula ». Sur Tandem TV, il explique les fêtes juives et la notion de leadership dans la tradition juive."
+    },
+    "Sylvie Zerbib": {
+      "role": "Animatrice de « Rencontre avec Sylvie Zerbib »",
+      "texte": "Sylvie Zerbib anime « Rencontre avec Sylvie Zerbib » sur Tandem TV. Elle y a reçu notamment Marek Halter, Hassen Chalghoumi et Amine El Khatmi."
+    },
+    "Dov Maimon": {
+      "role": "Chercheur au Jewish People Policy Institute (JPPI)",
+      "texte": "Dov Maimon est directeur de recherche au Jewish People Policy Institute, à Jérusalem, et coauteur de « La fin des Juifs de France ? ». Il analyse les relations entre Israël et la diaspora, l'alya et l'émigration israélienne."
+    },
+    "Michel Fayad": {
+      "role": "Géopolitologue, spécialiste du Proche et du Moyen-Orient",
+      "texte": "Michel Fayad est géopolitologue, spécialiste du Proche et du Moyen-Orient. Il analyse sur Tandem TV l'Iran, le Hezbollah et les équilibres de la région."
+    },
+    "André Darmon": {
+      "role": "Rédacteur en chef d'Israël Magazine",
+      "texte": "André Darmon est rédacteur en chef d'Israël Magazine et auteur de « 7 Octobre – Les Nouvelles Guerres d'Israël ». Il commente la politique israélienne sur Tandem TV."
+    },
+    "Céline Pina": {
+      "role": "Essayiste et journaliste",
+      "texte": "Céline Pina est essayiste et journaliste. Sur Tandem TV, elle analyse l'antisémitisme en France, l'islamisme et la place d'Israël dans le débat public."
+    },
+    "Eric Setton": {
+      "role": "Médecin, ancien médecin chef de l'unité 669",
+      "texte": "Le Dr Éric Setton est directeur du Herzliya Medical Center et ancien médecin chef de l'unité 669, l'unité de sauvetage de l'armée de l'air israélienne. Il a aussi animé l'émission médicale « Scalpel »."
+    },
+    "Alexandre Del Valle": {
+      "role": "Géopolitologue et essayiste",
+      "texte": "Alexandre Del Valle est géopolitologue et essayiste. Il décrypte sur Tandem TV la guerre contre l'Iran, le Hamas et l'avenir du Moyen-Orient."
+    },
+    "Jonathan Serero": {
+      "role": "Journaliste politique",
+      "texte": "Jonathan Serero est journaliste et analyste de la politique israélienne. Il décrypte sur Tandem TV les élections, les partis et les grands débats du pays."
+    },
+    "Pierre Lurçat": {
+      "role": "Avocat, essayiste",
+      "texte": "Pierre Lurçat est avocat, écrivain et essayiste, auteur notamment du « Monde de Jabotinsky » et de « L'Étoile et le Poing ». Il parle sur Tandem TV du sionisme et de la guerre contre le Hamas."
+    },
+    "Pierre Martinet": {
+      "role": "Ancien agent du service Action de la DGSE",
+      "texte": "Pierre Martinet est un ancien agent du service Action de la DGSE. Il commente sur Tandem TV la sécurité en France et la politique française face à Israël, au Hamas et à l'Iran."
+    },
+    "Fadila Maaroufi": {
+      "texte": "Fadila Maaroufi alerte sur Tandem TV sur la montée de la haine des Juifs en Belgique et l'influence islamiste à Bruxelles."
+    },
+    "Faraj Alexandre Rifai": {
+      "role": "Écrivain franco-syrien, auteur d'« Un Syrien en Israël »",
+      "texte": "Faraj Alexandre Rifai est un écrivain franco-syrien, auteur du livre « Un Syrien en Israël ». Il analyse sur Tandem TV les relations entre la Syrie, Israël et les États-Unis."
+    },
+    "Gilles-William Goldnadel": {
+      "role": "Avocat",
+      "texte": "Maître Gilles-William Goldnadel est avocat. Il analyse sur Tandem TV la justice française, les médias et la situation d'Israël."
+    },
+    "Amine El Khatmi": {
+      "role": "Homme politique et homme de médias",
+      "texte": "Amine El Khatmi est un homme politique et un homme de médias. Sur Tandem TV, il raconte ce que son soutien à Israël lui a coûté depuis le 7 octobre, et parle de la montée de l'antisémitisme en France."
+    },
+    "Bruno Dray": {
+      "role": "Linguiste, spécialiste de l'étymologie hébraïque",
+      "texte": "Bruno Dray est linguiste, auteur de plusieurs ouvrages sur l'étymologie hébraïque. Il a recensé plus de mille mots européens aux racines hébraïques."
+    },
+    "Dan Catarivas": {
+      "role": "Président de la Fédération israélienne des chambres de commerce binationales",
+      "texte": "Dan Catarivas préside la Fédération israélienne des chambres de commerce binationales. Il analyse sur Tandem TV l'économie israélienne et le coût de la guerre."
+    },
+    "Georges Bensoussan": {
+      "role": "Historien",
+      "texte": "Georges Bensoussan est historien. Sur Tandem TV, il revient sur les origines du conflit israélo-arabe et sur celles de l'alya, bien avant la Shoah."
+    },
+    "Hervé Ghannad": {
+      "role": "Géopolitologue, spécialiste des stratégies internationales",
+      "texte": "Hervé Ghannad est géopolitologue, spécialiste des stratégies internationales et de l'Iran. Il décrypte sur Tandem TV la Syrie, le Hamas et les accords régionaux."
+    },
+    "Marjan Abadie": {
+      "role": "Psychothérapeute, cofondatrice du collectif Cyrus",
+      "texte": "Marjan Abadie est psychothérapeute et cofondatrice du collectif Cyrus. Elle analyse sur Tandem TV la répression en Iran et les méthodes du régime des mollahs."
+    },
+    "Michel Gad Wolkowicz": {
+      "role": "Psychanalyste, président de Schibboleth – Actualité de Freud",
+      "texte": "Michel Gad Wolkowicz est psychanalyste et président de Schibboleth – Actualité de Freud. Il analyse sur Tandem TV la haine d'Israël et l'éthique juive."
+    },
+    "Nathalie Bianco": {
+      "role": "Romancière, militante laïque",
+      "texte": "Nathalie Bianco est romancière et militante laïque. Elle est venue présenter sur Tandem TV ses romans « Ceux des quais » et « Les Petites »."
+    },
+    "Alexandre Grinberg": {
+      "role": "Officier de réserve du renseignement militaire, spécialiste de l'Iran",
+      "texte": "Alexandre Grinberg est chercheur au Jerusalem Institute for Strategy and Security (JISS), officier de réserve du renseignement militaire et spécialiste de l'Iran et des mouvements islamistes."
+    },
+    "Annick Perez": {
+      "role": "Romancière",
+      "texte": "Annick Perez est l'autrice de « Paul, l'autre rive » et d'« Une nuit à Carthage », deux récits sur l'exil d'une famille juive de Tunisie vers la France puis Israël."
+    },
+    "Ari Afilalo": {
+      "role": "Professeur de droit à la Rutgers Law School (New Jersey)",
+      "texte": "Ari Afilalo est professeur de droit à la Rutgers Law School, dans le New Jersey. Il est intervenu dans « Les Rencontres du Rav Saadia Morali » sur l'antisémitisme aux États-Unis et sur la Torah."
+    },
+    "Bruno Lellouche": {
+      "role": "Chirurgien ORL en Israël, fondateur de l'association Netsah",
+      "texte": "Le Dr Bruno Lellouche est chirurgien ORL installé en Israël et fondateur de l'association Netsah. Il raconte sur Tandem TV son engagement pour la solidarité entre Juifs."
+    },
+    "Charles Rojzman": {
+      "role": "Philosophe et sociologue",
+      "texte": "Charles Rojzman est philosophe et sociologue. Sur Tandem TV, il explique ce que signifie défendre Israël aujourd'hui, à la lumière de son histoire familiale marquée par la Shoah."
+    },
+    "Daniel Sibony": {
+      "role": "Psychanalyste et philosophe",
+      "texte": "Daniel Sibony est psychanalyste et philosophe. Il analyse sur Tandem TV les racines du djihadisme et le conflit israélo-musulman."
+    },
+    "Didier Meïr Long": {
+      "role": "Écrivain, ancien moine bénédictin",
+      "texte": "Didier Meïr Long est écrivain et ancien moine bénédictin, revenu à ses racines juives. Il raconte ce chemin dans son livre « Nos métamorphoses »."
+    },
+    "Didier Nebot": {
+      "role": "Auteur",
+      "texte": "Didier Nebot est l'auteur du « Codex de Qumran ». Il raconte sur Tandem TV l'histoire des manuscrits séfarades sauvés des massacres d'Espagne de 1391 et conservés à Oxford."
+    },
+    "Elie Botbol": {
+      "role": "Médecin, talmudiste et auteur",
+      "texte": "Le Dr Élie Botbol est médecin, talmudiste et auteur. Il explique sur Tandem TV les origines bibliques du conflit israélo-arabe et le sens de Hannouka."
+    },
+    "Elie Kling": {
+      "role": "Rabbin, sioniste religieux",
+      "texte": "Le Rav Élie Kling est un homme de droite, sioniste religieux, qui soutient le gouvernement. Il a fait sur Tandem TV le bilan de la première année de la coalition."
+    },
+    "Eric Jean-Jean": {
+      "role": "Journaliste à RTL",
+      "texte": "Eric Jean-Jean, journaliste à RTL, a participé sur Tandem 2.0 à l'émission spéciale consacrée à Jean-Jacques Goldman et Michael Jones."
+    },
+    "Ferhat Mehenni": {
+      "role": "Fondateur et président du MAK (Mouvement pour l'autodétermination de la Kabylie)",
+      "texte": "Ferhat Mehenni est le fondateur et président du Mouvement pour l'autodétermination de la Kabylie (MAK), auteur de « France-Afrique, quel avenir ? ». Il affirme sur Tandem TV qu'une Kabylie indépendante reconnaîtrait Israël."
+    },
+    "Frank Tapiro": {
+      "role": "Expert en communication et influence",
+      "texte": "Frank Tapiro est expert en communication et influence, auteur de « Let it Brit ». Il parle sur Tandem TV de la riposte aux campagnes anti-israéliennes et de la transmission de l'identité juive."
+    },
+    "Isaac Attia": {
+      "role": "Historien, enseignant, archiviste à Yad Vashem",
+      "texte": "Isaac Attia est historien, enseignant et archiviste à Yad Vashem, coauteur du « Livre noir du palestinisme ». Il analyse sur Tandem TV les mécanismes de délégitimation d'Israël."
+    },
+    "Jean-Pierre Lledo": {
+      "role": "Écrivain et cinéaste franco-algérien",
+      "texte": "Jean-Pierre Lledo est écrivain et cinéaste franco-algérien. Il décrypte sur Tandem TV l'islam politique en Algérie et les tensions entre l'Algérie et la France."
+    },
+    "Jonathan-Simon Sellem": {
+      "role": "Journaliste",
+      "texte": "Jonathan-Simon Sellem est journaliste, engagé depuis longtemps contre l'antisémitisme de Dieudonné."
+    },
+    "Laurence Haziza": {
+      "role": "Directrice artistique du Festival Jazz'n'Klezmer",
+      "texte": "Laurence Haziza est directrice artistique du Festival Jazz'n'Klezmer. Elle alerte sur Tandem TV sur la disparition des artistes juifs et israéliens des programmations en France."
+    },
+    "Mahnaz Shirali": {
+      "role": "Politologue et sociologue",
+      "texte": "Mahnaz Shirali est politologue et sociologue, spécialiste de l'Iran. Elle analyse sur Tandem TV la situation du régime iranien face à Israël et aux États-Unis."
+    },
+    "Marek Halter": {
+      "role": "Écrivain et peintre",
+      "texte": "Marek Halter est écrivain et peintre, connu comme passeur de la mémoire juive. Il a présenté sur Tandem TV son livre « Dans tes yeux, un amour dans le ghetto »."
+    },
+    "Meir Ben-Hayoun": {
+      "role": "Représentant francophone d'Otzma Yehudit",
+      "texte": "Meir Ben-Hayoun est le représentant francophone du parti Otzma Yehudit. Il en détaille les positions sur Tandem TV."
+    },
+    "Mélanie Lacide": {
+      "role": "Consultante en communication, ancienne collaboratrice du Quai d'Orsay",
+      "texte": "Mélanie Lacide est consultante en communication, diplômée de Sciences Po et ancienne collaboratrice du Quai d'Orsay. Elle est engagée contre l'antisémitisme et la délégitimation d'Israël."
+    },
+    "Michael Jones": {
+      "texte": "Michael Jones a été reçu sur Tandem 2.0 pour une émission spéciale sur sa carrière et sur Jean-Jacques Goldman."
+    },
+    "Michael Prazan": {
+      "role": "Réalisateur de documentaires, essayiste",
+      "texte": "Michael Prazan est réalisateur de documentaires et essayiste. Il décrypte sur Tandem TV l'idéologie du Hamas et l'influence des Frères musulmans."
+    },
+    "Miriam Rosman": {
+      "role": "Historienne, spécialiste des relations entre la France et Israël",
+      "texte": "Miriam Rosman est historienne, spécialiste des relations entre la France et Israël."
+    },
+    "Nathaniel Nabet": {
+      "role": "Passionné d'histoire",
+      "texte": "Nathaniel Nabet raconte sur Tandem TV des pages de l'histoire juive en Europe, comme le ghetto de Rome ou la rue Juiverie à Lyon."
+    },
+    "Paul Amar": {
+      "role": "Journaliste",
+      "texte": "Paul Amar est une figure du journalisme. Il commente sur Tandem TV la France, Israël, l'islamisme et l'antisémitisme."
+    },
+    "Sabrina Medjebeur": {
+      "texte": "Sabrina Medjebeur alerte sur Tandem TV sur la peur des Français juifs, qu'elle voit comme le signe d'une crise plus large de la démocratie française."
+    },
+    "Stéphane Encel": {
+      "role": "Historien des religions, spécialiste du judaïsme",
+      "texte": "Stéphane Encel est historien des religions et spécialiste du judaïsme. Il analyse sur Tandem TV la place de la mémoire dans le judaïsme après le 7 octobre."
+    },
+    "Yana Grinshpun": {
+      "role": "Linguiste, enseignante-chercheuse",
+      "texte": "Yana Grinshpun est enseignante et chercheuse en linguistique, spécialiste de l'analyse des discours, à la Sorbonne Nouvelle. Elle témoigne sur Tandem TV des pressions qu'elle subit."
+    },
+    "Yehuda Lancry": {
+      "role": "Ancien ambassadeur d'Israël en France et aux Nations unies",
+      "texte": "Yehuda Lancry est ancien ambassadeur d'Israël en France et aux Nations unies, et président de la Chambre de commerce Israël-Maroc."
+    },
+    "Sophie Rachel Attal": {
+      "role": "Ancienne comédienne, autrice de « Palace en Terre promise »",
+      "texte": "Sophie Rachel Attal est l'autrice de « Palace en Terre promise ». Elle y recueille les souvenirs de onze résidents d'une maison de retraite de Tel-Aviv : Shoah, alya clandestine, Mossad, premières années d'Israël. Comédienne, elle avait aussi présenté sur Tandem TV la pièce « Par le bout du nez », jouée en Israël en 2022."
+    },
+    "Alexandre Bande": {
+      "role": "Historien, docteur en histoire et professeur agrégé",
+      "texte": "Alexandre Bande est docteur en histoire, professeur agrégé et expert auprès de la Fondation pour la mémoire de la Shoah. Il retrace sur Tandem TV l'histoire politique de l'antisémitisme en France de 1967 à nos jours."
+    },
+    "André Perrin": {
+      "role": "Philosophe, ancien inspecteur d'académie",
+      "texte": "André Perrin est philosophe et ancien inspecteur d'académie. Sur Tandem TV, il répond aux accusations de « riposte disproportionnée » portées contre Israël."
+    },
+    "Annabelle Nakache": {
+      "role": "Comédienne et humoriste, chroniqueuse sur Radio J",
+      "texte": "Annabelle Nakache est comédienne, humoriste et chroniqueuse sur Radio J. Elle revient sur Tandem TV sur le message qu'elle a lancé au lendemain du 7 octobre et qui a fait le tour du monde."
+    },
+    "Antoine Chéreau": {
+      "role": "Dessinateur de presse",
+      "texte": "Antoine Chéreau est dessinateur de presse depuis 40 ans. Il raconte sur Tandem TV les coulisses de son métier et son engagement aux côtés d'Israël sur les réseaux sociaux."
+    },
+    "Arie Levy": {
+      "role": "Fondateur de Sauveteurs sans frontières",
+      "texte": "Arie Levy est le fondateur de Sauveteurs sans frontières, une ONG de secouristes qui intervient sur les catastrophes et les conflits. Il raconte la création de sa première antenne en Judée-Samarie, en 2000."
+    },
+    "Armand David Hasson": {
+      "texte": "Armand David Hasson raconte sur Tandem TV l'histoire des Juifs face à l'Inquisition, en Espagne, au Portugal et ailleurs, loin des clichés habituels."
+    },
+    "Aurelie Valognes": {
+      "role": "Romancière",
+      "texte": "Aurélie Valognes est romancière. Elle a été l'invitée du deuxième « Coup de cœur littéraire » de Tandem 2.0, consacré aux livres sur l'enfance."
+    },
+    "Bat Ye'or": {
+      "role": "Historienne et essayiste",
+      "texte": "Bat Ye'or est historienne, essayiste et romancière, connue pour ses travaux sur la « dhimmitude » et « Eurabia ». Elle explique sur Tandem TV le statut des Juifs et des chrétiens dans le monde arabe."
+    },
+    "Bernard Drai": {
+      "role": "Installé à New York",
+      "texte": "Bernard Drai vit à New York depuis près de vingt ans. Il analyse sur Tandem TV la montée de l'antisionisme aux États-Unis, l'élection de Zohran Mamdani et l'évolution du Parti démocrate."
+    },
+    "Brigitte Lecordier": {
+      "role": "Comédienne de doublage",
+      "texte": "Brigitte Lecordier est comédienne de doublage : c'est la voix de Oui-Oui, de Sangoku et de Bonne nuit les petits. Elle raconte sur Tandem TV son métier et son succès sur les réseaux sociaux."
+    },
+    "Caroline Boccara": {
+      "role": "Artiste peintre",
+      "texte": "Caroline Berdah Boccara est artiste peintre. Dans « Art connexion », elle parle de son parcours et des pigments, toiles et outils de la peinture."
+    },
+    "Caroline Yadan": {
+      "role": "Députée des Français de l'étranger (8e circonscription)",
+      "texte": "Caroline Yadan est députée des Français de l'étranger, élue de la 8e circonscription qui comprend Israël. Elle revient sur Tandem TV sur la libération des otages et l'initiative « 240 députés pour 240 otages »."
+    },
+    "Céline Masson": {
+      "role": "Psychanalyste, professeure des universités",
+      "texte": "Céline Masson est psychanalyste et professeure des universités. Elle alerte sur Tandem TV sur l'antisémitisme décomplexé dans les universités françaises depuis le 7 octobre."
+    },
+    "Chantal Viotte-Rabinovitch": {
+      "role": "Présidente de l'association Mémoire Juive de Béziers",
+      "texte": "Chantal Viotte-Rabinovitch préside l'association Mémoire Juive de Béziers, qu'elle a cofondée. Elle retrace l'histoire des Juifs de Béziers, la « petite Jérusalem » du Moyen Âge."
+    },
+    "Chochana Boukhobza": {
+      "role": "Écrivaine et réalisatrice",
+      "texte": "Chochana Boukhobza est écrivaine et réalisatrice. Elle a passé près de deux mois en Israël après le 7 octobre, pour filmer rescapés, volontaires et familles évacuées."
+    },
+    "Claire Dahan": {
+      "role": "Psychologue",
+      "texte": "Claire Dahan est psychologue, autrice de « Trop connectés pour être heureux ? » (Marabout). Elle explique sur Tandem TV ce que le ghosting et la quête de likes disent de notre besoin de lien."
+    },
+    "Claude Brightman": {
+      "role": "Présidente du Campus francophone du Collège académique de Netanya",
+      "texte": "Claude Brightman préside le Campus francophone du Collège académique de Netanya. Elle présente les programmes qui permettent aux jeunes francophones de commencer leurs études en Israël en français."
+    },
+    "Coralie Schaffter": {
+      "texte": "Coralie Schaffter est suisse. Elle dénonce sur Tandem TV le traitement d'Israël dans les médias suisses et les manifestations propalestiniennes, de Zurich à Genève."
+    },
+    "Cynthia Kafka": {
+      "role": "Romancière, ancienne enseignante",
+      "texte": "Cynthia Kafka est romancière ; elle a quitté l'Éducation nationale pour l'écriture. Elle a été reçue dans le « Coup de cœur littéraire » de Tandem TV."
+    },
+    "Cyril Cohen": {
+      "role": "Immunologue, spécialiste de l'immunothérapie",
+      "texte": "Le Pr Cyril Cohen est immunologue, spécialiste de l'immunothérapie, et membre du Comité national pour l'approbation des essais cliniques en Israël."
+    },
+    "Dan Benhamou": {
+      "role": "Victime du festival Nova (z\"l)",
+      "texte": "Dan Benhamou z\"l avait 27 ans. Il a été assassiné par le Hamas au festival Nova, le 7 octobre. Sa mère raconte son histoire au Rav Saadia Morali sur Tandem TV."
+    },
+    "Daniel Saada": {
+      "role": "Ancien ambassadeur d'Israël",
+      "texte": "Daniel Saada est un ancien ambassadeur d'Israël. Il analyse sur Tandem TV la politique d'Emmanuel Macron au Proche-Orient, la visite de Donald Trump et la libération des otages."
+    },
+    "Daphna Poznanski": {
+      "role": "Autrice",
+      "texte": "Daphna Poznanski-Benhamou est l'autrice des « Enfants de la guerre d'Algérie – Le grand départ ». Elle raconte le départ des Juifs d'Algérie vu par les yeux d'une enfant."
+    },
+    "David Sadoun": {
+      "role": "Membre du Likoud",
+      "texte": "David Sadoun est un membre actif du Likoud. Il explique dans « Entre nous soit dit » la vie interne du parti après sa victoire aux élections."
+    },
+    "David Serero": {
+      "role": "Artiste et réalisateur, installé aux États-Unis",
+      "texte": "David Serero est artiste et réalisateur, installé aux États-Unis. Il raconte son parcours, de l'opéra à ses documentaires sur Christian Clavier ou Lisa Azuelos."
+    },
+    "Dr Nathanael Goldman": {
+      "role": "Médecin en Chine",
+      "texte": "Le Dr Nathanaël Goldman est médecin et vivait en Chine. En janvier 2020, il a fait sur Tandem TV le point sur le coronavirus et ses premiers développements."
+    },
+    "Éliane Setbon Lezmy": {
+      "role": "Conseillère en énergie et environnement",
+      "texte": "Éliane Setbon Lezmy est conseillère en énergie et environnement. Elle explique sur Tandem TV pourquoi la vie est si chère en Israël : monopoles, importations et réformes possibles."
+    },
+    "Eliya Waiche": {
+      "role": "Avocat devenu écrivain",
+      "texte": "Eliya Waiche est avocat devenu écrivain. Il présente sur Tandem TV la méthode EDF, qui mêle neurosciences et sagesse grecque et juive pour apprendre plus vite."
+    },
+    "Emile H. Malet": {
+      "role": "Journaliste et auteur",
+      "texte": "Emile H. Malet est journaliste et auteur de « La haine des Juifs ». Il analyse sur Tandem TV les racines de l'antisémitisme et son retour sous les traits de l'antisionisme."
+    },
+    "Fernand Cohen-Tannoudji": {
+      "role": "Sauveteurs sans frontières",
+      "texte": "Fernand Cohen-Tannoudji fait partie de Sauveteurs sans frontières, une organisation humanitaire israélienne. Il raconte la mission de ses secouristes à la frontière ukrainienne."
+    },
+    "Francine Szapiro": {
+      "role": "Fondatrice de la Galerie Saphir à Paris",
+      "texte": "Francine Szapiro a fondé la Galerie Saphir à Paris avec son époux Élie Szapiro. Elle revient sur plus de 40 ans de transmission de la mémoire juive par l'art."
+    },
+    "Frank Tetart": {
+      "role": "Géopolitologue",
+      "texte": "Frank Tétart est géopolitologue (« Le dessous des cartes », Diploweb). Il a analysé dans « Haolam Hamedoubar » les liens entre la guerre en Ukraine et le Proche-Orient."
+    },
+    "Frederic Bourdillon": {
+      "role": "Joueur de basket",
+      "texte": "Frédéric Bourdillon est un joueur de basket français. Il a parlé sur Tandem 2.0 de son arrivée au Maccabi Tel-Aviv, en juin 2020."
+    },
+    "Frédéric Encel": {
+      "role": "Géopolitologue",
+      "texte": "Frédéric Encel est géopolitologue. Il analyse sur Tandem TV la chute de Bachar el-Assad, qu'il qualifie de « plus gros bouleversement au Moyen-Orient depuis 1967 »."
+    },
+    "Georges-Louis Bouchez": {
+      "role": "Président du Mouvement réformateur (Belgique)",
+      "texte": "Georges-Louis Bouchez préside le Mouvement réformateur (MR), en Belgique. Il dénonce sur Tandem TV les accusations de génocide portées contre Israël."
+    },
+    "Gilles Darmon": {
+      "role": "Président de Latet",
+      "texte": "Gilles Darmon préside l'ONG Latet. Il explique sur Tandem TV la pauvreté cachée en Israël, où près de 3 millions de personnes vivent sous le seuil de pauvreté."
+    },
+    "Gilles Smadja": {
+      "texte": "Gilles Smadja présente sur Tandem TV l'exposition « Ces athlètes qui ont changé le monde », avec Gino Bartali ou le boxeur Victor Perez, déporté à Auschwitz."
+    },
+    "Guillaume Erner": {
+      "role": "Journaliste, sociologue et écrivain",
+      "texte": "Guillaume Erner est journaliste, sociologue et écrivain, auteur de « Judeobsessions » (Flammarion). Il explore sur Tandem TV les nouvelles formes d'antisémitisme."
+    },
+    "Haim Berkovits": {
+      "texte": "Haim Berkovits raconte sur Tandem TV la crise diplomatique entre la France et Israël autour des domaines français de Jérusalem."
+    },
+    "Hassen Chalghoumi": {
+      "role": "Imam de Drancy",
+      "texte": "Hassen Chalghoumi est l'imam de Drancy. Il alerte sur Tandem TV sur la montée de l'antisémitisme depuis le 7 octobre et la complicité silencieuse d'une partie de la société."
+    },
+    "Itsik Eldan": {
+      "role": "Ancien ambassadeur d'Israël à l'UNESCO",
+      "texte": "Itsik Eldan est ancien ambassadeur d'Israël à l'UNESCO et ancien chef du protocole du ministère des Affaires étrangères. Il analyse le traitement d'Israël à l'ONU et dans les médias."
+    },
+    "Claude Moniquet": {
+      "role": "Expert en renseignement et contre-terrorisme",
+      "texte": "Claude Moniquet est expert en renseignement et en contre-terrorisme, consultant sur CNews. Il analyse sur Tandem TV la menace d'attentats après le 7 octobre."
+    },
+    "Jacques Tarnero": {
+      "role": "Essayiste, philosophe et sociologue",
+      "texte": "Jacques Tarnero est essayiste, philosophe et sociologue, ancien chercheur au CNRS et à la Cité des sciences. Il est l'auteur de livres et de documentaires sur l'islamisme, l'antisémitisme et le racisme."
+    },
+    "Jonathan Siksou": {
+      "role": "Rédacteur en chef de Causeur",
+      "texte": "Jonathan Siksou est rédacteur en chef de Causeur. Il a analysé sur Tandem TV la loi immigration et les débats qu'elle a suscités en France."
+    },
+    "José Ainouz": {
+      "role": "Historien et réalisateur",
+      "texte": "José Ainouz est historien et réalisateur du documentaire « 7 octobre 2023, un crime sans nom », fait de plus de 60 témoignages. Il explique pourquoi le film n'est pas diffusé à la télévision."
+    },
+    "Julie de Lestrange": {
+      "role": "Romancière",
+      "texte": "Julie de Lestrange est romancière. Elle a été reçue dans le « Coup de cœur littéraire » de Tandem TV pour parler de ses livres et de son parcours."
+    },
+    "Laure Manel": {
+      "role": "Romancière",
+      "texte": "Laure Manel est romancière. Elle a présenté ses livres dans le « Coup de cœur littéraire » de Tandem TV."
+    },
+    "Laurence Bernheim": {
+      "texte": "Laurence Bernheim a été la première invitée de « Studio 420 » sur Tandem TV. Elle y parle d'écoute de l'âme, de croyances inconscientes et de la méthode D-Strece."
+    },
+    "Léa Landman": {
+      "role": "Géopolitologue",
+      "texte": "Léa Landman est géopolitologue. Elle explique sur Tandem TV pourquoi le régime des mollahs tient encore en Iran, malgré les frappes et les sanctions."
+    },
+    "Levana Zamir": {
+      "role": "Présidente de Justice for Jews from Arab Countries",
+      "texte": "Levana Zamir préside Justice for Jews from Arab Countries. Elle expose sur Tandem TV l'expulsion et la spoliation de plus d'un million de Juifs des pays arabes depuis 1948."
+    },
+    "Lise Benkemoun": {
+      "role": "Rédactrice en chef de Radio Judaica Bruxelles",
+      "texte": "Lise Benkemoun est rédactrice en chef de Radio Judaica Bruxelles. Elle revient sur la condamnation de sa radio par le Conseil de déontologie journalistique belge."
+    },
+    "Lorraine Fouchet": {
+      "role": "Romancière",
+      "texte": "Lorraine Fouchet est romancière. Dans le « Coup de cœur littéraire » de Tandem TV, elle parle de ses livres, de son père et de son île."
+    },
+    "Louis Aliot": {
+      "role": "Maire de Perpignan, vice-président du Rassemblement national",
+      "texte": "Louis Aliot est maire de Perpignan et vice-président du Rassemblement national. Il revient sur Tandem TV sur sa visite en Israël, des sites du 7 octobre à Yad Vashem."
+    },
+    "Me Alexandre Bensoussan": {
+      "role": "Avocat",
+      "texte": "Maître Alexandre Bensoussan est avocat. Son cabinet représente 300 familles de victimes du 7 octobre dans un procès contre l'Autorité palestinienne."
+    },
+    "Mehdi André": {
+      "texte": "Mehdi André est français, arabe, chrétien et sioniste. Il explique sur Tandem TV pourquoi il soutient Israël sans renier ses racines franco-marocaines."
+    },
+    "Melchior Munoz": {
+      "role": "Président de l'association Mémoire tsigane",
+      "texte": "Melchior Munoz préside l'association Mémoire tsigane. Il raconte sur Tandem TV le génocide des Tsiganes, une page méconnue de la Seconde Guerre mondiale."
+    },
+    "Melissa Da Costa": {
+      "role": "Romancière",
+      "texte": "Melissa Da Costa est romancière, autrice de « Tout le bleu du ciel ». Elle a présenté ses romans dans le « Coup de cœur littéraire » de Tandem TV."
+    },
+    "Michel Montreuil": {
+      "role": "Installé à Barcelone, engagé dans la vie juive espagnole",
+      "texte": "Michel Montreuil vit à Barcelone et s'engage dans la vie juive espagnole. Il analyse sur Tandem TV la position de l'Espagne de Pedro Sánchez face à Israël."
+    },
+    "Michel Sultan": {
+      "role": "Kinésithérapeute et ostéopathe",
+      "texte": "Michel Sultan est kinésithérapeute de formation, formé aussi à l'ostéopathie et à la médecine chinoise. Dans « Studio 420 », il présente son approche des liens entre douleurs et blessures du passé."
+    },
+    "Michel Zerbib": {
+      "role": "Journaliste, ancien rédacteur en chef de Radio J",
+      "texte": "Michel Zerbib est journaliste et ancien rédacteur en chef de Radio J. Il analyse sur Tandem TV le paysage politique français avant les municipales de 2026."
+    },
+    "Mona Jafarian": {
+      "role": "Cofondatrice de l'association Femme Azadi",
+      "texte": "Mona Jafarian est franco-iranienne et cofondatrice de l'association Femme Azadi. Elle porte sur Tandem TV la voix du mouvement « Femme, Vie, Liberté »."
+    },
+    "Moshe-Aaron Marciano": {
+      "texte": "Moshe-Aaron Marciano parle sur Tandem TV de confiance en soi, de blocages et de peurs, et du chemin vers la rencontre de soi."
+    },
+    "Muriel Haim": {
+      "role": "Présidente de la Fondation France-Israël",
+      "texte": "Muriel Haim préside la Fondation France-Israël. Elle présente ses actions culturelles, éducatives et humanitaires entre les deux pays."
+    },
+    "Mylène Greenstein": {
+      "role": "Autrice",
+      "texte": "Mylène Greenstein est l'autrice de « La Réunion des Exilés », un livre sur l'exil et l'identité inspiré notamment du quartier Florentine de Tel-Aviv."
+    },
+    "Myriam Shermer": {
+      "role": "Journaliste politique israélienne",
+      "texte": "Myriam Shermer est journaliste politique israélienne. Elle revient sur Tandem TV sur ses passages sur les plateaux français et l'image d'Israël qui y est donnée."
+    },
+    "Nikola Vujcic": {
+      "role": "Directeur sportif du Maccabi Tel-Aviv",
+      "texte": "Nikola Vujcic est directeur sportif du Maccabi Tel-Aviv et ancien champion de basket. Il a présenté le club à Tandem 2.0."
+    },
+    "Nissim Slama": {
+      "role": "Guide conférencier, officier de réserve de Tsahal",
+      "texte": "Nissim Slama est guide conférencier et officier de réserve de Tsahal. Il explique sur Tandem TV le droit international et les résolutions de l'ONU sur Israël."
+    },
+    "Pascal Elbé": {
+      "role": "Acteur et réalisateur",
+      "texte": "Pascal Elbé présente sur Tandem TV « La bonne étoile », son film sur l'antisémitisme."
+    },
+    "Patricia Hassoun": {
+      "role": "Présidente de l'association Dor Hadash",
+      "texte": "Patricia Hassoun préside l'association Dor Hadash, qui accompagne les olim. Elle donne ses conseils pour réussir son alya : démarches, hébreu, logement, emploi."
+    },
+    "Patrick Braoudé": {
+      "role": "Acteur, réalisateur et photographe",
+      "texte": "Patrick Braoudé est acteur, réalisateur et photographe. Il démonte sur Tandem TV les accusations d'apartheid et de génocide portées contre Israël."
+    },
+    "Patrick Pilcer": {
+      "role": "Ingénieur civil, président de Vaincre le cancer",
+      "texte": "Patrick Pilcer est ingénieur civil, président de l'association Vaincre le cancer et vice-président de la Fédération de Paris du Parti radical. Il propose une lecture républicaine de la Torah dans « Ici et maintenant »."
+    },
+    "Philippe Karsenty": {
+      "texte": "Philippe Karsenty analyse sur Tandem TV l'avenir du soutien américain à Israël et critique la communication internationale israélienne."
+    },
+    "Philippe Sola": {
+      "role": "Proviseur à Moissac, auteur",
+      "texte": "Philippe Sola est proviseur à Moissac, ville de Justes, et auteur du livre « Le Juif et le nazi »."
+    },
+    "Philippe Val": {
+      "role": "Journaliste, ancien directeur de Charlie Hebdo",
+      "texte": "Philippe Val est ancien directeur de Charlie Hebdo et voix d'Europe 1. Il analyse sur Tandem TV l'antisémitisme d'une certaine gauche radicale française."
+    },
+    "Pierre Fraidenraich": {
+      "role": "Ancien directeur des programmes sportifs",
+      "texte": "Pierre Fraidenraich est un ancien directeur des programmes sportifs de la télévision française. Il a organisé avec le CRIF un voyage de la mémoire pour des sportifs."
+    },
+    "Pierre Rehov": {
+      "role": "Réalisateur de documentaires, grand reporter et romancier",
+      "texte": "Pierre Rehov est réalisateur de documentaires, grand reporter et romancier. Il parle sur Tandem TV de l'affaire Al-Dura, de ses reportages à Gaza et des élections américaines."
+    },
+    "Polo Labraise": {
+      "role": "Journaliste et écrivain",
+      "texte": "Polo Labraise est journaliste et écrivain. Il présente son roman « Le dernier des Moïse Kahn », une dystopie où les Juifs doivent quitter la Terre pour Mars."
+    },
+    "Raphael Jerusalmy": {
+      "role": "Écrivain, ancien officier du renseignement israélien",
+      "texte": "Raphaël Jerusalmy est écrivain et ancien officier du renseignement israélien. Il raconte son parcours dans « Des Sex Pistols à l'Intifada »."
+    },
+    "Rebecca Benhamour": {
+      "role": "Comédienne et actrice de doublage",
+      "texte": "Rebecca Benhamour est comédienne et actrice de doublage depuis l'âge de 4 ans. Elle joue Célia Gaissac dans la série « Ici tout commence » sur TF1."
+    },
+    "Rémi Daniel": {
+      "role": "Spécialiste des relations internationales et du Moyen-Orient",
+      "texte": "Rémi Daniel est spécialiste des relations internationales et du Moyen-Orient. Il explique sur Tandem TV pourquoi le cessez-le-feu entre Israël et l'Iran reste fragile."
+    },
+    "Roger Fajnzylberg": {
+      "texte": "Roger Fajnzylberg a publié « Ce que j'ai vu à Auschwitz – Les cahiers d'Alter », les carnets de son père, déporté en 1942 et affecté aux Sonderkommandos."
+    },
+    "Sandra Gross": {
+      "role": "Artiste",
+      "texte": "Sandra Gross est une artiste brésilienne. Elle présente dans « Art connexion » ses œuvres colorées et ses monochromes."
+    },
+    "Sarah Doraghi": {
+      "role": "Journaliste et écrivaine",
+      "texte": "Sarah Doraghi est journaliste et écrivaine franco-iranienne. Elle explique sur Tandem TV pourquoi des millions d'Iraniens sont prêts à se soulever contre le régime."
+    },
+    "Sarah Fainberg": {
+      "role": "Docteure en sciences politiques",
+      "texte": "Sarah Fainberg est docteure en sciences politiques. Elle analyse les défis d'Israël depuis le 7 octobre : souveraineté, autonomie stratégique et solitude politique."
+    },
+    "Shlomo Malka": {
+      "role": "Journaliste",
+      "texte": "Shlomo Malka est journaliste (Sud Radio, Radio J, Figaro). Il décrypte sur Tandem TV la laïcité à la française et les défis de la communauté juive."
+    },
+    "Stéphanie Van Tittelboom": {
+      "role": "Rabbin, ancienne commissaire-priseur",
+      "texte": "Stéphanie Van Tittelboom est rabbin ; elle a quitté la joaillerie et les ventes aux enchères pour cette vocation. Elle parle de la place des femmes dans la synagogue."
+    },
+    "Steve Ohana": {
+      "role": "Économiste, professeur de finance",
+      "texte": "Steve Ohana est économiste et professeur de finance. Il compare sur Tandem TV les économies de la France et d'Israël : dette, croissance, coût de la vie."
+    },
+    "Thierry Cohen": {
+      "role": "Romancier",
+      "texte": "Thierry Cohen est romancier. Il a été reçu dans le « Coup de cœur littéraire » de Tandem TV pour parler de ses succès et de ses motivations."
+    },
+    "Thierry Oberlé": {
+      "role": "Ancien grand reporter au Figaro",
+      "texte": "Thierry Oberlé est ancien grand reporter au Figaro, spécialiste du Maghreb et du Moyen-Orient, et auteur de « Mohammed VI, le mystère »."
+    },
+    "Tonie Behar": {
+      "role": "Romancière",
+      "texte": "Tonie Behar est romancière. Dans le « Coup de cœur littéraire » de Tandem TV, elle parle de ses romans et des femmes."
+    },
+    "Valerie Cohen": {
+      "role": "Écrivaine belge",
+      "texte": "Valérie Cohen est une écrivaine belge, passionnée de développement personnel et de psychogénéalogie. Elle a présenté ses romans sur Tandem TV."
+    },
+    "Vanessa Lahmy": {
+      "role": "Experte en sécurité financière",
+      "texte": "Vanessa Lahmy est experte en sécurité financière, spécialiste de la lutte contre le blanchiment et le financement du terrorisme. Elle explique comment le secteur financier européen peut être détourné."
+    },
+    "Véronique Dahan": {
+      "texte": "Véronique Dahan gère seule des dizaines de groupes WhatsApp d'entraide en Israël, qui répondent aux besoins de milliers de personnes."
+    },
+    "Yaakov Abergel": {
+      "role": "Rabbin et artiste",
+      "texte": "Le Rav Yaakov Abergel est rabbin et artiste. Dans « Art connexion », il parle de l'art et de la Hassidout, ses deux passions."
+    },
+    "Yohann Taieb": {
+      "role": "Responsable du Collectif des Français victimes du terrorisme palestinien",
+      "texte": "Yohann Taïeb est responsable du Collectif des Français victimes du terrorisme palestinien. Il a contribué au retrait de la médaille de la Ville de Paris à Mahmoud Abbas."
+    },
+    "Yola Reitman": {
+      "role": "Ancienne agente du Mossad",
+      "texte": "Yola Reitman est une ancienne agente du Mossad. Elle raconte l'Opération Frères, la mission qui a installé un faux club de plongée au Soudan dans les années 1980."
+    },
+    "Yossi Taieb": {
+      "role": "Député à la Knesset",
+      "texte": "Yossi Taïeb est député à la Knesset. Dans « Entre nous soit dit », il parle de politique, d'alya et de ses souvenirs de Sarcelles."
     }
   },
   "_comment_photo": "Chaque fiche illustre la personne avec la miniature de sa vidéo la plus récente. Pour imposer une autre image, ajoutez \"photo\": \"https://…\" dans l'entrée correspondante de 'fiches'."
