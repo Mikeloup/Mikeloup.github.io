@@ -12,6 +12,7 @@ struct ReglagesEcran: View {
         uniqueKeysWithValues: Notifications.Sujet.allCases.map { ($0, Notifications.recoit($0)) })
 
     @State private var silence = Notifications.silenceChabbat
+    @State private var modeVideos = Notifications.modeVideos
 
     private var autorisees: Bool { autorisation == .authorized || autorisation == .provisional }
 
@@ -19,7 +20,7 @@ struct ReglagesEcran: View {
         List {
             Section {
                 if autorisees {
-                    ForEach(Notifications.Sujet.allCases) { s in
+                    ForEach([Notifications.Sujet.flash]) { s in
                         Toggle(isOn: Binding(
                             get: { choix[s] ?? true },
                             set: { choix[s] = $0; Notifications.regler(s, $0) }
@@ -30,6 +31,22 @@ struct ReglagesEcran: View {
                             }
                         }
                         .tint(Color("Rouge"))
+                    }
+                    Picker(selection: Binding(
+                        get: { modeVideos },
+                        set: { modeVideos = $0; Notifications.reglerModeVideos($0) }
+                    )) {
+                        ForEach(Notifications.ModeVideos.allCases) { Text($0.titre).tag($0) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Nouvelles vidéos")
+                            Text("Quand une émission ou une interview sort").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    NavigationLink {
+                        MesAlertesEcran()
+                    } label: {
+                        Label("Mes alertes", systemImage: "bell.badge")
                     }
                 } else {
                     Button {

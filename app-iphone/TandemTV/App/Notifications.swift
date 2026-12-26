@@ -67,6 +67,39 @@ enum Notifications {
         for s in Sujet.allCases where !recoit(s) {
             OneSignal.User.addTag(key: s.etiquette, value: "1")
         }
+        // Les alertes « Me prevenir » (Worker) ; l'identifiant d'abonnement
+        // peut n'arriver qu'apres quelques secondes au premier lancement.
+        Task { @MainActor in
+            await Alertes.shared.synchroniser()
+            try? await Task.sleep(for: .seconds(8))
+            await Alertes.shared.synchroniser()
+        }
+    }
+
+    // MARK: Nouvelles videos : toutes, seulement mes alertes, aucune (26/12)
+    //
+    // « Seulement mes alertes » pose sans_videos comme « aucune » : l'annonce
+    // generale ne vient plus, seules arrivent les alertes choisies.
+    enum ModeVideos: String, CaseIterable, Identifiable {
+        case toutes, alertes, aucune
+        var id: String { rawValue }
+        var titre: String {
+            switch self {
+            case .toutes: return "Toutes"
+            case .alertes: return "Mes alertes"
+            case .aucune: return "Aucune"
+            }
+        }
+    }
+
+    static var modeVideos: ModeVideos {
+        if let m = UserDefaults.standard.string(forKey: "modeVideos").flatMap(ModeVideos.init) { return m }
+        return recoit(.videos) ? .toutes : .aucune
+    }
+
+    static func reglerModeVideos(_ m: ModeVideos) {
+        UserDefaults.standard.set(m.rawValue, forKey: "modeVideos")
+        regler(.videos, m == .toutes)
     }
 
     // MARK: Chabbat et fetes (Michael, 25/12), eteint par defaut

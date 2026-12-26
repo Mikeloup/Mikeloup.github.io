@@ -34,7 +34,8 @@ import {
 import * as insta from './src/instagram.mjs';
 import * as push from './src/push.mjs';
 import { ficheDuSoir } from './tools/ce-soir.mjs';
-import { categoriesPourApp } from './src/categories.mjs';
+import { categoriesPourApp, classerVideo } from './src/categories.mjs';
+import * as alertes from './src/alertes.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -2359,6 +2360,7 @@ async function annonceNouveautes(config, allVideos, personnesParVideo = new Map(
   if (!known) return;
 
   if (push) await notifyNewVideos(config, allVideos, known);
+  if (push) await alerterSuiveurs(config, allVideos, known, personnesParVideo);
   if (lettre) await sendNewsletter(config, allVideos, known);
   if (gram) await publierInstagram(config, allVideos, known, personnesParVideo);
 }
@@ -3103,6 +3105,87 @@ async function notifyNewVideos(config, allVideos, known) {
       const phrase = `Notification impossible pour « ${video.title} » : ${err.message}`;
       warn(phrase);
       console.log(`::error title=Notification impossible::${phrase.replace(/\n/g, ' ')}`);
+    }
+  }
+}
+
+// --- Alertes « Me prévenir » de l'app (26/12) ---------------------------------
+//
+// Les choix des abonnés vivent dans le Worker tandem-sondage (voir
+// src/alertes.mjs : l'offre gratuite de OneSignal ne garde que six étiquettes
+// par abonné). Une alerte vise des identifiants précis ; elle ne passe pas par
+// le plafond du jour, qui protège TOUTE l'audience, et elle est marquée
+// « alerte » pour ne pas le consommer. En mode essai (défaut), seuls les
+// testeurs de push.alertesTesteurs reçoivent ; le journal dit qui aurait reçu.
+async function alerterSuiveurs(config, allVideos, known, personnesParVideo = new Map()) {
+  const m = alertes.mode(config);
+  if (m === 'non') return;
+  const appId = config.push.oneSignalAppId;
+  const apiKey = process.env.ONESIGNAL_API_KEY;
+  const cle = process.env.ALERTES_CLE;
+  const adresse = config.push?.alertesAdresse || 'https://tandem-sondage.mikeloup1976.workers.dev/alertes';
+  if (!apiKey || !cle) {
+    log('Alertes : secret ONESIGNAL_API_KEY ou ALERTES_CLE absent, aucune alerte.');
+    return;
+  }
+  const fresh = freshVideos(allVideos, known, config.push?.maxAgeHours ?? 72)
+    .slice(-(config.push?.maxPerRun ?? 3));
+  if (fresh.length === 0) return;
+
+  let carte = {};
+  try {
+    const r = await fetch(adresse, { headers: { 'x-cle': cle } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    carte = (await r.json()).abonnes || {};
+  } catch (e) {
+    warn(`Alertes : liste des suivis illisible (${e.message}), aucune alerte.`);
+    return;
+  }
+  const relu = (await readJson(path.join(ROOT, 'data', 'categories-videos.json'), null)) || {};
+  const nomsCat = Object.fromEntries((relu.categories || []).map((c) => [c.slug, c.titre]));
+  const fill = (tpl, video) => fillTemplate(tpl, video, config);
+
+  for (const video of fresh) {
+    const invites = personnesParVideo.get(video.id) || [];
+    const cats = relu.videos?.[video.id] || classerVideo({
+      titre: video.title, resume: video.description || '', emission: video.playlists?.[0]?.title || '',
+    });
+    const suivis = alertes.suivisDeVideo(video, { invites, categories: cats });
+    const liste = alertes.aPrevenir(suivis, carte);
+    const { envoyer, retenus } = alertes.filtrer(liste, config);
+    log(`Alertes « ${video.title} » : ${liste.length} suiveur(s) [${suivis.join(', ')}], `
+      + `${envoyer.length} envoi(s)${m === 'essai' ? `, ${retenus.length} retenu(s) par le mode essai` : ''}.`);
+    // Un envoi par raison : le titre dit pourquoi on est prévenu.
+    const parRaison = new Map();
+    for (const x of envoyer) {
+      if (!parRaison.has(x.raison)) parRaison.set(x.raison, []);
+      parRaison.get(x.raison).push(x.abonne);
+    }
+    for (const [raison, ids] of parRaison) {
+      const quoi = alertes.libelle(raison, { invites, video, categories: nomsCat });
+      for (let i = 0; i < ids.length; i += 2000) {
+        const payload = {
+          app_id: appId,
+          name: alertes.NOM_ALERTE,
+          target_channel: 'push',
+          include_subscription_ids: ids.slice(i, i + 2000),
+          headings: { en: `Alerte · ${quoi}` },
+          contents: { en: fill('{titre}', video) },
+          web_url: `${config.siteUrl}/video/${video.id}/`,
+          app_url: `tandemtv://video/${video.id}`,
+        };
+        try {
+          const res = await fetch('https://api.onesignal.com/notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Key ${apiKey}` },
+            body: JSON.stringify(payload),
+          });
+          const dit = push.quoiDire(push.juger({ http: res.status, corps: await res.text() }), `alerte ${quoi}`);
+          if (dit.crier) warn(dit.phrase); else log(dit.phrase);
+        } catch (e) {
+          warn(`Alerte impossible (${quoi}) : ${e.message}`);
+        }
+      }
     }
   }
 }

@@ -337,6 +337,8 @@ export function compterDuJour(corps, maintenant = new Date()) {
   let n = 0;
   for (const x of liste) {
     if (!x || typeof x !== 'object') continue;
+    // Les alertes « Me prévenir » visent quelques abonnés : hors plafond (26/12).
+    if (x.name === 'alerte') continue;
     const t = Number(x.queued_at ?? x.send_after ?? x.completed_at);
     if (!Number.isFinite(t)) continue;
     if (t >= depuis) n += 1;

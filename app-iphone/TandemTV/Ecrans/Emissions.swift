@@ -123,6 +123,9 @@ struct EmissionEcran: View {
                 .tint(memoire.suit(emission.slug) ? .yellow : .white)
                 .accessibilityLabel(memoire.suit(emission.slug) ? "Ne plus suivre" : "Suivre l'émission")
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                BoutonAlerte(suivi: "e:\(emission.slug)")
+            }
         }
     }
 
