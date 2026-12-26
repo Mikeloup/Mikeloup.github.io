@@ -530,6 +530,30 @@ await ep('LES QUATRE CANAUX DISENT LA MEME CHOSE (source unique)', async () => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// LE SAMEDI, MATIN ET MIDI NE PASSENT QU'À LA RADIO — 26 décembre 2026
+// ---------------------------------------------------------------------------
+
+await ep('SAMEDI MATIN ET MIDI NE SONT PAS RECLAMES, LE RESTE DE LA SEMAINE SI', () => {
+  // dimanche 3 janvier 2027, 23h en Israël : tout est échu, rien n'est là
+  const j = e.juger({ slugs: ['2026-12-20-matin'], maintenant: new Date('2027-01-03T21:59:00Z'), jours: 3 });
+  const etat = Object.fromEntries(j.map((x) => [x.slug, x.etat]));
+  assert.equal(etat['2027-01-02-matin'], e.SANS_FLASH);
+  assert.equal(etat['2027-01-02-midi'], e.SANS_FLASH);
+  for (const s of ['2027-01-02-soir', '2027-01-01-matin', '2027-01-01-midi', '2027-01-03-matin', '2027-01-03-midi']) {
+    assert.equal(etat[s], e.MANQUANTE, s);
+  }
+});
+
+await ep('LA REGLE DU SAMEDI N EFFACE NI UNE EDITION PUBLIEE NI LE PASSE', () => {
+  const j = e.juger({ slugs: ['2026-12-18-matin', '2026-12-26-matin'], maintenant: new Date('2026-12-26T20:00:00Z'), jours: 8 });
+  const etat = Object.fromEntries(j.map((x) => [x.slug, x.etat]));
+  assert.equal(etat['2026-12-26-matin'], e.PUBLIEE);
+  assert.equal(etat['2026-12-26-midi'], e.SANS_FLASH);
+  assert.equal(etat['2026-12-19-midi'], e.MANQUANTE);
+  assert.equal(e.radioSeulement('2026-13-45', 'midi'), false);
+});
+
 await fs.rm(bac, { recursive: true, force: true });
 
 console.log('');
