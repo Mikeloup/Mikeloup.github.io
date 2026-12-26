@@ -35,6 +35,7 @@ import * as insta from './src/instagram.mjs';
 import * as push from './src/push.mjs';
 import { videosAPartager } from './src/partage.mjs';
 import { ficheDuSoir } from './tools/ce-soir.mjs';
+import { categoriesPourApp } from './src/categories.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -2059,6 +2060,12 @@ async function main() {
         video: e.videos?.['16x9'] || '',
       })),
   ));
+  // Catégories des vidéos (26/12) : pastilles de l'onglet Vidéos et des
+  // émissions de l'app. Classement relu + automatique pour les nouvelles.
+  await writeFile('app/categories.json', JSON.stringify(categoriesPourApp(
+    allVideos,
+    await readJson(path.join(ROOT, 'data', 'categories-videos.json'), null),
+  )));
   // La grille, pour « En ce moment / Ensuite » de l'accueil de l'app. Les
   // heures sont celles d'Israel, comme sur la page /grille/.
   await writeFile('app/grille.json', JSON.stringify(
