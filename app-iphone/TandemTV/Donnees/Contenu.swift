@@ -17,6 +17,9 @@ final class Contenu: ObservableObject {
     @Published private(set) var mediasAmis: [MediaAmi] = []
     @Published private(set) var config: ConfigApp = .defaut
     @Published private(set) var grille: [JourGrille] = []
+    /// Les 10 categories (Michael, 26/12) et celles de chaque video.
+    @Published private(set) var categories: [Categorie] = []
+    @Published private(set) var categoriesParVideo: [String: [String]] = [:]
     @Published private(set) var chargement = false
     @Published private(set) var horsLigne = false
     @Published private(set) var dernierChargement: Date?
@@ -43,7 +46,12 @@ final class Contenu: ObservableObject {
         async let m: Reponse<[ReferenceMedia]> = lire("app/medias.json")
         async let g: Reponse<[JourGrille]> = lire("app/grille.json")
         async let p: Reponse<Personne.Annuaire> = lire("invites.json")
-        let (rc, rv, re, rf, rm, rg, rp) = await (c, v, e, f, m, g, p)
+        async let k: Reponse<Categorie.Fichier> = lire("app/categories.json")
+        let (rc, rv, re, rf, rm, rg, rp, rk) = await (c, v, e, f, m, g, p, k)
+        if let x = rk.valeur, !x.categories.isEmpty {
+            categories = x.categories
+            categoriesParVideo = x.videos
+        }
         if var x = rp.valeur?.personnes {
             // Photos et presentations : dans invites.json apres la fusion,
             // sinon lues dans data/personnes.json du depot.
@@ -95,6 +103,19 @@ final class Contenu: ObservableObject {
     func videos(de personne: Personne) -> [Video] {
         personne.videoIds.compactMap { parId[$0] }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// Les videos d'une categorie, dans l'ordre de la liste donnee.
+    func videos(_ liste: [Video], categorie slug: String?) -> [Video] {
+        guard let slug else { return liste }
+        return liste.filter { categoriesParVideo[$0.id]?.contains(slug) == true }
+    }
+
+    /// Les categories presentes dans une liste, avec leur nombre de videos.
+    func categories(de liste: [Video]) -> [(Categorie, Int)] {
+        var n: [String: Int] = [:]
+        for v in liste { for s in categoriesParVideo[v.id] ?? [] { n[s, default: 0] += 1 } }
+        return categories.compactMap { c in n[c.slug].map { (c, $0) } }
     }
 
     /// Les intervenants d'une video (beta-testeur, 26/12) : l'equipe d'abord.
@@ -544,5 +565,17 @@ final class Contenu: ObservableObject {
             // « Le fabuleux destin de… » (radio) = « Le fabuleux destin de ... » (site).
             .replacingOccurrences(of: "…", with: "...")
             .trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// Une categorie de videos (/app/categories.json).
+struct Categorie: Decodable, Identifiable, Hashable {
+    let slug: String
+    let titre: String
+    var id: String { slug }
+
+    struct Fichier: Decodable {
+        let categories: [Categorie]
+        let videos: [String: [String]]
     }
 }

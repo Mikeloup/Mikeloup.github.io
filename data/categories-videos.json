@@ -1,0 +1,3470 @@
+{
+"_comment": "Catégories des vidéos (validées par Michael le 26/12/2026 : les 10 noms ; classement fait par Claude, douteuses relues une à une). Une vidéo absente d'ici est classée automatiquement par src/categories.mjs (mots du titre, du résumé et de l'émission). Pour corriger : changer la liste de la vidéo ici.",
+"categories": [
+{
+"slug": "guerre",
+"titre": "Guerre et sécurité"
+},
+{
+"slug": "geopolitique",
+"titre": "Géopolitique"
+},
+{
+"slug": "politique",
+"titre": "Politique israélienne"
+},
+{
+"slug": "antisemitisme",
+"titre": "Antisémitisme et diaspora"
+},
+{
+"slug": "judaisme",
+"titre": "Judaïsme et spiritualité"
+},
+{
+"slug": "histoire",
+"titre": "Histoire"
+},
+{
+"slug": "israel",
+"titre": "Découvrir Israël"
+},
+{
+"slug": "culture",
+"titre": "Culture et loisirs"
+},
+{
+"slug": "sante",
+"titre": "Santé et bien-être"
+},
+{
+"slug": "economie",
+"titre": "Économie et innovation"
+}
+],
+"videos": {
+"-2mhk_CAGTw": [
+"sante"
+],
+"-78ClN9cMLk": [
+"guerre",
+"geopolitique"
+],
+"-7QSgAEJoN8": [
+"histoire"
+],
+"-B5vhr2VEGE": [
+"culture",
+"antisemitisme"
+],
+"-CKbL_wFteM": [
+"guerre"
+],
+"-DsDQU4jwms": [
+"guerre"
+],
+"-GInjp3VtCg": [
+"histoire"
+],
+"-POd3n68CyE": [
+"geopolitique"
+],
+"-RF4-zOer4Y": [
+"judaisme"
+],
+"-Ud0T11CdZQ": [
+"judaisme"
+],
+"-Y0_Bx-qQZU": [
+"politique"
+],
+"-eUmlwdCiR4": [
+"sante"
+],
+"-gJw-WcBjbY": [
+"israel"
+],
+"-hjm9txoh98": [
+"antisemitisme"
+],
+"-hqXvWLWHiY": [
+"culture"
+],
+"-j1HJ3UZABQ": [
+"histoire"
+],
+"-mPZ0dY9E2o": [
+"geopolitique",
+"guerre"
+],
+"-sh5V6QvNik": [
+"histoire"
+],
+"-tqawKD2-rM": [
+"antisemitisme"
+],
+"-xxH68fb35s": [
+"judaisme"
+],
+"00z5OfUPFg4": [
+"histoire"
+],
+"04Mce0nFu60": [
+"judaisme"
+],
+"09RAZBBuLFo": [
+"culture",
+"histoire"
+],
+"0CdYZXLtq_c": [
+"judaisme",
+"culture"
+],
+"0Ejo469kCw4": [
+"antisemitisme"
+],
+"0SxbJxonuTM": [
+"geopolitique"
+],
+"0WWfNYcod3I": [
+"israel"
+],
+"0X_44_gLpDM": [
+"histoire",
+"israel"
+],
+"0bDzBMwWBQc": [
+"guerre"
+],
+"0mFfgePTBHM": [
+"judaisme"
+],
+"0somCzHaK9Y": [
+"culture"
+],
+"0vzoc3wFrJM": [
+"culture"
+],
+"0xQi1D4QbCQ": [
+"guerre"
+],
+"0ykEvuBbo7o": [
+"antisemitisme"
+],
+"10hzjridVpQ": [
+"culture"
+],
+"111IlrJDGmI": [
+"culture"
+],
+"19mw5pDMcpA": [
+"judaisme"
+],
+"1Mjo9TfmSs0": [
+"geopolitique"
+],
+"1QmWwhtUJdA": [
+"guerre"
+],
+"1WgIhQ8TA0A": [
+"economie"
+],
+"1Zcah-QA-EA": [
+"culture"
+],
+"1ZefkehAf6c": [
+"histoire"
+],
+"1jQ4ef-1xkc": [
+"histoire"
+],
+"1oGlWxpHtaY": [
+"histoire",
+"antisemitisme"
+],
+"1xxQbQzeuvA": [
+"guerre",
+"antisemitisme"
+],
+"220qwprI1zg": [
+"geopolitique"
+],
+"27wlLOPAr_s": [
+"judaisme"
+],
+"27zf5NRgxsA": [
+"judaisme"
+],
+"2Aj6u7ln0ac": [
+"sante"
+],
+"2BCL6rmrtbA": [
+"antisemitisme"
+],
+"2BdYwThKWfo": [
+"guerre"
+],
+"2BvwUGjsv0w": [
+"culture"
+],
+"2Lx8Z4wOmkk": [
+"histoire"
+],
+"2YweIT5zo1s": [
+"sante",
+"culture"
+],
+"2c8j6oawekA": [
+"histoire"
+],
+"2gt9lPohApk": [
+"histoire"
+],
+"2iOdTxCWzp0": [
+"culture"
+],
+"2qfp6M3LfiQ": [
+"sante"
+],
+"2vLU9lqQ0Io": [
+"geopolitique"
+],
+"3EQ5wOD9VQU": [
+"antisemitisme",
+"economie"
+],
+"3EnVK1zgYa0": [
+"politique"
+],
+"3Gh0E2zriPc": [
+"judaisme"
+],
+"3LUILhB_Twk": [
+"judaisme"
+],
+"3Q7MKSmFhS8": [
+"economie"
+],
+"3RMoRa7ju90": [
+"culture",
+"histoire"
+],
+"3SxDctJP1wE": [
+"guerre"
+],
+"3VHUj4mTRLc": [
+"antisemitisme"
+],
+"3Vr1pr8wLP8": [
+"judaisme"
+],
+"3W6eu8oLd2o": [
+"antisemitisme"
+],
+"3WOBFE5esbc": [
+"judaisme"
+],
+"3YSVcIgxE8A": [
+"sante"
+],
+"3YyY3WwCbs0": [
+"sante"
+],
+"3_4YU8fhoIY": [
+"israel"
+],
+"3bCFJOptTVo": [
+"culture"
+],
+"3ebSj63sWqE": [
+"economie"
+],
+"3nP2L4d7ZnU": [
+"histoire"
+],
+"3oQlMoQlKnA": [
+"judaisme"
+],
+"3ohVPBR_M0w": [
+"histoire"
+],
+"3uFK5sOPNZ0": [
+"culture"
+],
+"3vp3xjCSuCE": [
+"judaisme",
+"politique"
+],
+"3yLVJ1HIqLg": [
+"antisemitisme"
+],
+"42hUwGlXEhQ": [
+"guerre",
+"geopolitique"
+],
+"46N-H5l0nsM": [
+"judaisme"
+],
+"4A1odWx6dMc": [
+"israel"
+],
+"4C2pQuRX9Fw": [
+"culture"
+],
+"4IL2kIEvGt4": [
+"sante"
+],
+"4JXIYjgRwAI": [
+"politique"
+],
+"4L7odve8pMQ": [
+"sante"
+],
+"4OZfbn1cS4c": [
+"geopolitique",
+"guerre"
+],
+"4QANoBrCrc8": [
+"sante"
+],
+"4W2ekMM8VIc": [
+"histoire"
+],
+"4XWPOhJkZb0": [
+"culture"
+],
+"4aIH9OKzxuQ": [
+"politique"
+],
+"4fe6FPf035s": [
+"culture"
+],
+"4gZj0KaQBZ4": [
+"geopolitique"
+],
+"4gmU2mI9k_s": [
+"histoire"
+],
+"4yj9ZhMKapM": [
+"sante"
+],
+"5-bCSZ3Uy2A": [
+"israel"
+],
+"5-qpSaIt2Jc": [
+"guerre"
+],
+"50kZbJlZJmc": [
+"culture"
+],
+"50xIfyu8EXA": [
+"israel"
+],
+"51a-EVQExKI": [
+"politique"
+],
+"52PAMSHXMRY": [
+"politique"
+],
+"5B-jH_L-YnM": [
+"judaisme"
+],
+"5CZ2A7cTp_E": [
+"culture"
+],
+"5EHfSH2PGpA": [
+"culture"
+],
+"5OZCHhyiR2E": [
+"histoire",
+"antisemitisme"
+],
+"5RFLmPClm84": [
+"judaisme"
+],
+"5SFsmApkYSA": [
+"israel"
+],
+"5fnIDvaXGyM": [
+"culture"
+],
+"5gjqLaCIA58": [
+"guerre",
+"economie"
+],
+"5iRrbCOTEjs": [
+"antisemitisme"
+],
+"5l-xnnguTkE": [
+"geopolitique"
+],
+"5nUWn9p0RBY": [
+"culture"
+],
+"5qcJPGxLqTk": [
+"judaisme"
+],
+"5t3U8vQFRW0": [
+"antisemitisme"
+],
+"5vyYT3rqN3Y": [
+"histoire"
+],
+"680LVQtg5FA": [
+"culture"
+],
+"6DYxdcDFqZc": [
+"histoire"
+],
+"6GnrvdPi7Fg": [
+"antisemitisme"
+],
+"6IcuV3o42fI": [
+"antisemitisme"
+],
+"6MAH-wJR0Xs": [
+"culture"
+],
+"6MbX55sNzbs": [
+"culture"
+],
+"6PIn4Li4nDM": [
+"economie"
+],
+"6Tfr6WbvPMc": [
+"sante"
+],
+"6VmYAgmwI4I": [
+"culture"
+],
+"6aMo9EKR8X4": [
+"guerre"
+],
+"6hMG5Ljk55k": [
+"geopolitique"
+],
+"6mHdjiLjvgU": [
+"politique"
+],
+"6mV_aPkwyRI": [
+"antisemitisme"
+],
+"6tC5oAKz75Q": [
+"guerre"
+],
+"6vnKP05m8p4": [
+"geopolitique"
+],
+"7-OxK7JTy-w": [
+"guerre"
+],
+"72AVMSrr_PQ": [
+"histoire"
+],
+"7BYL7XNnqQE": [
+"politique"
+],
+"7G4zi4pID8M": [
+"geopolitique"
+],
+"7RFiKILa1f0": [
+"judaisme"
+],
+"7Su0UHB4TSM": [
+"culture"
+],
+"7TclPxCQDjU": [
+"guerre"
+],
+"7UMzVPP5CJg": [
+"histoire"
+],
+"7XJJES5p7pI": [
+"culture"
+],
+"7_5Ox2LPsiE": [
+"judaisme"
+],
+"7jx-7jR_Mqg": [
+"geopolitique"
+],
+"7mqjpTyC6As": [
+"judaisme"
+],
+"7oR0K7cVy60": [
+"culture"
+],
+"7q8F3vMG0uo": [
+"israel"
+],
+"7qc6Qh5ttCw": [
+"histoire"
+],
+"7t9jaFLDt4Q": [
+"guerre"
+],
+"7t_EjUiCCDc": [
+"culture"
+],
+"7uycQHsNmo0": [
+"guerre",
+"geopolitique"
+],
+"7vB1hgNyMqE": [
+"culture"
+],
+"7vGARhJVBu8": [
+"histoire"
+],
+"7zgJ3MfurzI": [
+"culture"
+],
+"81vYEI-fwLQ": [
+"guerre"
+],
+"89ylId0JV7g": [
+"sante"
+],
+"8Aw4utCTkV0": [
+"guerre"
+],
+"8BaO1O1w0n4": [
+"sante"
+],
+"8C1TIx-MffM": [
+"judaisme"
+],
+"8DGy8WmVY-I": [
+"guerre"
+],
+"8GvROPKdurQ": [
+"culture"
+],
+"8HjbbAi_CjI": [
+"sante"
+],
+"8HoHqIc4hog": [
+"geopolitique"
+],
+"8Hp7eQY_iHc": [
+"culture"
+],
+"8VBUvFpcDEQ": [
+"histoire",
+"guerre"
+],
+"8W9rZ2Bk6AM": [
+"culture"
+],
+"8ZEKH8ddWWU": [
+"geopolitique"
+],
+"8cxsLQ-r6HI": [
+"sante"
+],
+"8gqSqivoXOs": [
+"geopolitique"
+],
+"8gvzEd-3ly4": [
+"culture"
+],
+"8iqR6PYJIWs": [
+"culture"
+],
+"8lVMpTBbYBw": [
+"judaisme"
+],
+"8s_Ic5L9c0I": [
+"politique"
+],
+"8z9WmokjzuY": [
+"geopolitique"
+],
+"8zocsVekVjE": [
+"geopolitique",
+"antisemitisme"
+],
+"94CbghsSsoA": [
+"culture"
+],
+"96Hgrrkh2CA": [
+"guerre"
+],
+"99yguyGaTFc": [
+"antisemitisme"
+],
+"9Cuf853s2Ug": [
+"antisemitisme"
+],
+"9DykYbMo3-U": [
+"antisemitisme"
+],
+"9FX0DUpj7OA": [
+"judaisme",
+"histoire"
+],
+"9Muak1EnHj8": [
+"economie"
+],
+"9QAjMJar56U": [
+"guerre",
+"geopolitique"
+],
+"9RJ1L21OHKs": [
+"economie"
+],
+"9T27b4HaPOc": [
+"sante"
+],
+"9TFiFhjF6DI": [
+"antisemitisme"
+],
+"9VO570jvqp8": [
+"economie"
+],
+"9ZAmSavbokY": [
+"culture"
+],
+"9Zb-7cnqnsQ": [
+"guerre"
+],
+"9_C7NGCn7hs": [
+"antisemitisme"
+],
+"9_UfVE-R6d0": [
+"histoire"
+],
+"9fRz0rzss20": [
+"politique"
+],
+"9gOOGJ8z0X8": [
+"guerre"
+],
+"9h8HIZGYsUo": [
+"sante"
+],
+"9nscrEiGfKY": [
+"politique"
+],
+"9qiBgFJclo0": [
+"histoire"
+],
+"9rlWy3fh4YE": [
+"judaisme"
+],
+"9sSESuUX_Zc": [
+"sante"
+],
+"9tvp2TsX4HA": [
+"judaisme"
+],
+"9vZbaf8hkoE": [
+"judaisme",
+"histoire"
+],
+"A-DLI5hwY00": [
+"culture"
+],
+"A1W2-OB4zYY": [
+"antisemitisme"
+],
+"A2rblYgNkaw": [
+"judaisme",
+"antisemitisme"
+],
+"A2uRs7NYkF8": [
+"culture"
+],
+"A9XKXmekHiw": [
+"geopolitique"
+],
+"AAslhGTK0ys": [
+"sante"
+],
+"ABBdpDJP4Lg": [
+"histoire"
+],
+"AJAKQPThVwM": [
+"guerre"
+],
+"ATOM8E0uMkM": [
+"antisemitisme",
+"guerre"
+],
+"A_hb_LcDvak": [
+"antisemitisme"
+],
+"Ac350fbHUjg": [
+"culture"
+],
+"AguvgJCFaEE": [
+"antisemitisme"
+],
+"AhDjWKYiJGg": [
+"antisemitisme"
+],
+"Aqpu_EfNRqg": [
+"politique"
+],
+"AswWm8BlN0k": [
+"antisemitisme"
+],
+"AtDzpMfg7CY": [
+"antisemitisme"
+],
+"AwRhGRg73yE": [
+"culture"
+],
+"B0LEKaHN7zg": [
+"geopolitique"
+],
+"B0xTYpIV9EU": [
+"judaisme"
+],
+"B7QasGYIiYY": [
+"sante"
+],
+"BEbmzZlqauU": [
+"israel"
+],
+"BFG2tsCh1UY": [
+"culture"
+],
+"BIPZzbgj3JE": [
+"sante"
+],
+"BIYIn7esonI": [
+"politique"
+],
+"BMZ74Ap9j80": [
+"antisemitisme"
+],
+"BOKBwloCQJQ": [
+"culture"
+],
+"BSMhFnCgwbQ": [
+"antisemitisme"
+],
+"BSfDmcr4GtA": [
+"israel"
+],
+"BW7SG2hyA-I": [
+"geopolitique",
+"histoire"
+],
+"BdrTGJWs7PA": [
+"histoire"
+],
+"BfxNKt9lRbs": [
+"histoire"
+],
+"BgEBQwyrkHo": [
+"culture"
+],
+"BocL18098h4": [
+"economie"
+],
+"Bq1ojdcl548": [
+"guerre"
+],
+"BqeYlFyjeo8": [
+"sante"
+],
+"C--bEVHONmQ": [
+"geopolitique"
+],
+"C-0fNtmR2QU": [
+"culture"
+],
+"C2AoGJqQDhE": [
+"judaisme"
+],
+"C6P_aLZVfL8": [
+"guerre",
+"geopolitique"
+],
+"C9Zt0wk2T18": [
+"guerre",
+"geopolitique"
+],
+"CB2_M4qQ6b8": [
+"histoire"
+],
+"CGCZYx00g0U": [
+"judaisme"
+],
+"CGoGDJwisCc": [
+"guerre",
+"geopolitique"
+],
+"CM8nfNG66nE": [
+"sante"
+],
+"CerRDB_geQI": [
+"geopolitique"
+],
+"ChxA0IoinN4": [
+"judaisme",
+"antisemitisme"
+],
+"CjrZmmmUSxE": [
+"israel"
+],
+"Cl_fPbFAfMc": [
+"sante"
+],
+"CmTL35l7T7A": [
+"guerre"
+],
+"CsN_BIMOqSg": [
+"sante"
+],
+"CtxCi5mI06U": [
+"guerre",
+"economie"
+],
+"D4bcaGdT6nw": [
+"culture"
+],
+"D6-db0w6Jx0": [
+"antisemitisme"
+],
+"D94Bvi1HigI": [
+"culture"
+],
+"DJje_hXv2fM": [
+"antisemitisme"
+],
+"DOH1kH4Nn0E": [
+"antisemitisme"
+],
+"DPyiaoCz_lc": [
+"culture"
+],
+"DRVucJ9_7cI": [
+"histoire",
+"israel"
+],
+"DeljyZj87eo": [
+"culture"
+],
+"Dj0O691Py7k": [
+"antisemitisme"
+],
+"DmBJ_rBfMPw": [
+"geopolitique"
+],
+"DmsE0HVNd_Y": [
+"sante"
+],
+"DpFQYU3RSz0": [
+"israel"
+],
+"DqH16GFo1p0": [
+"geopolitique"
+],
+"DtaXXkNIZ9s": [
+"sante"
+],
+"DvgGIvBPZGc": [
+"guerre"
+],
+"DxLr_sv0ob4": [
+"geopolitique"
+],
+"EBLTQjYi1cs": [
+"guerre",
+"geopolitique"
+],
+"ECmbSmG6nx4": [
+"culture"
+],
+"EZeXmf1ygvY": [
+"histoire"
+],
+"E_rmdjCjPKo": [
+"antisemitisme"
+],
+"EjUK5Or_0YA": [
+"culture"
+],
+"EjkYX4PVPGs": [
+"guerre"
+],
+"EkknvsK-ano": [
+"antisemitisme"
+],
+"EoOuAZyykOQ": [
+"antisemitisme"
+],
+"Eqox1yFdDaM": [
+"guerre",
+"geopolitique"
+],
+"Et3pgO2w3I0": [
+"guerre"
+],
+"EtDELer7GV4": [
+"israel"
+],
+"EuTXm7wt3pw": [
+"politique"
+],
+"FB9aDcwtDQM": [
+"histoire"
+],
+"FGKCjB0-cXo": [
+"guerre"
+],
+"FJ55hyYGBfM": [
+"antisemitisme"
+],
+"FJCvxjyy5NY": [
+"politique"
+],
+"FO7AggmAvZo": [
+"guerre"
+],
+"FVaRoAa3gXg": [
+"geopolitique"
+],
+"FVmPpbtmDAw": [
+"culture",
+"histoire"
+],
+"FXz8u-3I9dQ": [
+"judaisme"
+],
+"FaK7hxA3C0g": [
+"sante"
+],
+"FcWgx8sk0Qs": [
+"culture"
+],
+"FhyV520H0v0": [
+"antisemitisme"
+],
+"FkkLvHDBpwU": [
+"antisemitisme"
+],
+"FliDaG0vJe8": [
+"judaisme"
+],
+"FlqBM6SICd0": [
+"geopolitique",
+"guerre"
+],
+"Fni3SWGJIsw": [
+"culture"
+],
+"FrZOjSHz6z8": [
+"culture"
+],
+"Fu_JAPEpyww": [
+"histoire"
+],
+"FvYQmS5CKE8": [
+"sante"
+],
+"FxopOXejd5c": [
+"culture"
+],
+"FzPQN51iiDs": [
+"antisemitisme"
+],
+"G0j0_MhVK8E": [
+"sante"
+],
+"G0zy_vwa3H8": [
+"culture"
+],
+"G208fc19ZxM": [
+"histoire"
+],
+"G4rMmX18tgw": [
+"judaisme",
+"geopolitique"
+],
+"GQxtdL8zOPA": [
+"sante"
+],
+"GRb_GXP2Gek": [
+"histoire"
+],
+"GSDQRadEZII": [
+"judaisme"
+],
+"GTWan_ITyj4": [
+"antisemitisme"
+],
+"GXXp1JZCogI": [
+"antisemitisme"
+],
+"GbnoBhk4ry0": [
+"guerre"
+],
+"Gc3eZFRSuTk": [
+"culture"
+],
+"GciN8PMdtBk": [
+"antisemitisme"
+],
+"Gdllb1sgr-Q": [
+"judaisme"
+],
+"GeNTBm7an4E": [
+"antisemitisme"
+],
+"GfkNlnzOpwQ": [
+"antisemitisme"
+],
+"GmSdtQvKXXI": [
+"antisemitisme"
+],
+"GoFsZtwVT9E": [
+"culture"
+],
+"GoJ-LNV_WJ4": [
+"histoire"
+],
+"Gpt7iykpRHM": [
+"histoire"
+],
+"GtwbQHVSCOM": [
+"sante"
+],
+"GuUG0zQbwGo": [
+"guerre"
+],
+"GuhNjo1Lp28": [
+"guerre",
+"judaisme"
+],
+"H0bbYfTWF88": [
+"culture"
+],
+"H2UKunJBlQ4": [
+"judaisme"
+],
+"H785F4orlBs": [
+"guerre"
+],
+"H8XaVqMGjJA": [
+"israel"
+],
+"HB0VODFeUpU": [
+"sante"
+],
+"HBBpoTAogRo": [
+"guerre"
+],
+"HEr9E7IqCOI": [
+"antisemitisme"
+],
+"HJR0s8ZAXNA": [
+"israel"
+],
+"HWwkAW9EnLI": [
+"antisemitisme"
+],
+"HYFIOXP8Beo": [
+"guerre",
+"israel"
+],
+"Ha0S6dDz4uU": [
+"histoire"
+],
+"HbwoaJ0WXgo": [
+"israel"
+],
+"HmC5-cfKBd8": [
+"culture"
+],
+"HowI1JGDBYY": [
+"guerre",
+"geopolitique"
+],
+"IBdHGcYhBwQ": [
+"histoire"
+],
+"ICtfsNX--r8": [
+"histoire"
+],
+"IFivQx0da0k": [
+"culture"
+],
+"IIua4MhoQFk": [
+"geopolitique"
+],
+"IKRH1veGaaU": [
+"sante"
+],
+"IMdSCP0y3l8": [
+"guerre"
+],
+"IN62Px87R9E": [
+"sante"
+],
+"IQcx9pumqso": [
+"culture"
+],
+"ITZFkvzq7gI": [
+"sante"
+],
+"IWaAprWJ6B8": [
+"antisemitisme"
+],
+"IX7nWzziDug": [
+"sante"
+],
+"IaJqIPT1fpA": [
+"geopolitique"
+],
+"IabYV-1_rHk": [
+"sante"
+],
+"IcqUpDtf6u8": [
+"sante"
+],
+"Ih3NzKOhuaY": [
+"sante"
+],
+"IiAfD3S3vo8": [
+"antisemitisme"
+],
+"IklKRKjoWZY": [
+"culture"
+],
+"Ilstb1r_g_0": [
+"sante"
+],
+"Io6989dufpo": [
+"antisemitisme"
+],
+"IoKG_QRdmE8": [
+"judaisme"
+],
+"IoWHoC6yrt0": [
+"antisemitisme",
+"culture"
+],
+"Ir5I1-0xXTY": [
+"sante"
+],
+"IzHfjlw327c": [
+"judaisme"
+],
+"J16cXtNjFeU": [
+"judaisme"
+],
+"J1TibbJvJjw": [
+"antisemitisme"
+],
+"J22isdQAxq8": [
+"antisemitisme"
+],
+"JAppO7w8vko": [
+"histoire"
+],
+"JMm621UECqs": [
+"sante"
+],
+"JZ1fPC3bg8A": [
+"antisemitisme",
+"politique"
+],
+"JZMUQ0Z3Ytc": [
+"sante"
+],
+"J_CnYtGd-Zs": [
+"culture"
+],
+"JfB6xsH254w": [
+"antisemitisme"
+],
+"JrVHCSMy788": [
+"culture"
+],
+"K-F5fIOQ14Q": [
+"sante"
+],
+"KC0PszHvQHQ": [
+"culture"
+],
+"KDGpZHxhOdg": [
+"culture"
+],
+"KKikv9AuW7U": [
+"judaisme"
+],
+"KMBtyuzcPqg": [
+"culture"
+],
+"KVZWTuBmWAM": [
+"sante"
+],
+"KWd38ctoN2k": [
+"culture"
+],
+"KXMt2SVY6K8": [
+"histoire",
+"culture"
+],
+"KYEoJyV35Hw": [
+"antisemitisme"
+],
+"KYJ6iLJbces": [
+"culture"
+],
+"K_mjSNEunXo": [
+"judaisme"
+],
+"KaiZAAhZQG8": [
+"guerre"
+],
+"Kc0raFBw7L0": [
+"guerre",
+"judaisme"
+],
+"Kl0xVQSAPlM": [
+"histoire"
+],
+"KoQ_MJVo05I": [
+"antisemitisme"
+],
+"KpcgKHNBfr4": [
+"histoire"
+],
+"KqC3EHgtdYQ": [
+"sante"
+],
+"Kz3T3JJA8HI": [
+"antisemitisme"
+],
+"L150zN4WQ6c": [
+"antisemitisme"
+],
+"L19HGOgXs8o": [
+"sante"
+],
+"L7XJ3lK9SPI": [
+"politique"
+],
+"L9RfuqoaRM8": [
+"judaisme"
+],
+"LDZwcT4F4nI": [
+"histoire"
+],
+"LJixWcUA41k": [
+"sante"
+],
+"LQBD9ZfeTSs": [
+"judaisme"
+],
+"LQiMhzjKiJE": [
+"guerre",
+"economie"
+],
+"LUhDxlKiThI": [
+"guerre",
+"geopolitique"
+],
+"LlJsUKfn5KY": [
+"guerre"
+],
+"Lp7wL_bG5zs": [
+"antisemitisme"
+],
+"LrtVBkTJ6lU": [
+"antisemitisme"
+],
+"LvavNhhS1WI": [
+"sante"
+],
+"Lx8-EdqqGOQ": [
+"antisemitisme"
+],
+"M12OW1B7TNc": [
+"culture"
+],
+"M4ZWQuZeBxE": [
+"judaisme"
+],
+"MCFDNAUKzww": [
+"guerre"
+],
+"MCHZwz3TEy8": [
+"guerre",
+"antisemitisme"
+],
+"MEbuXB9KuVk": [
+"israel"
+],
+"MWh07FJyfpU": [
+"histoire"
+],
+"MXZTYFgzWFk": [
+"judaisme"
+],
+"Mhf27-QvqzM": [
+"culture"
+],
+"MnjbVtZxmzE": [
+"sante"
+],
+"Mr4KZ2faFTg": [
+"culture"
+],
+"Mt4FuXh2blc": [
+"antisemitisme"
+],
+"MvhDli0N0ns": [
+"culture"
+],
+"Mym49ayHFzg": [
+"judaisme"
+],
+"N4wVn-MO9fU": [
+"israel"
+],
+"N7-tMhC05dE": [
+"geopolitique"
+],
+"NBYkYIZ3Vbg": [
+"histoire"
+],
+"NFhrm-v7x9M": [
+"guerre"
+],
+"NOkLFoq_Vyc": [
+"guerre"
+],
+"NacOpsYYbzI": [
+"culture"
+],
+"NbHM5kJE80w": [
+"israel"
+],
+"NgmPbEfEccs": [
+"antisemitisme"
+],
+"NtKkCFwdeD4": [
+"antisemitisme"
+],
+"Nviy43xlSA8": [
+"culture"
+],
+"O0u3fRahLuY": [
+"israel"
+],
+"O65R3O5pBWo": [
+"culture"
+],
+"O6bKqPsPEF0": [
+"guerre"
+],
+"OGLdMwdnUfo": [
+"culture"
+],
+"OHkAd7Nzam4": [
+"economie",
+"sante"
+],
+"OJavzlsfsVQ": [
+"sante"
+],
+"OK0ypKR8aE8": [
+"sante"
+],
+"OLR7g0ENAFQ": [
+"culture"
+],
+"OboUS4JEB7w": [
+"sante"
+],
+"OhQXUwRZ4IE": [
+"antisemitisme",
+"geopolitique"
+],
+"Ooofg9zHJe8": [
+"antisemitisme",
+"guerre"
+],
+"Oq3cnEAiE6I": [
+"guerre"
+],
+"OsL2IKMGrhA": [
+"antisemitisme"
+],
+"OvhO04lliio": [
+"guerre"
+],
+"P-BC4Q6Ytio": [
+"antisemitisme",
+"culture"
+],
+"P0hfeOrQVkQ": [
+"histoire"
+],
+"P3P_ZlwpWvk": [
+"guerre",
+"geopolitique"
+],
+"P9D9fvn4svM": [
+"antisemitisme"
+],
+"PFA2mDtR-7Q": [
+"culture"
+],
+"PKh0D9akHSU": [
+"sante"
+],
+"PLcK7qwkp9A": [
+"antisemitisme"
+],
+"PS0GHj3neVw": [
+"israel"
+],
+"PkzjBPAu9gs": [
+"culture"
+],
+"PnQJpoOd-eQ": [
+"histoire",
+"israel"
+],
+"PpnM_dHncwQ": [
+"culture"
+],
+"PqucSaQkxWo": [
+"sante"
+],
+"PreJDOGAA6Q": [
+"israel"
+],
+"PsHcrl-LJnw": [
+"politique"
+],
+"PuM2JFwHxSw": [
+"israel"
+],
+"PvYkt64A45A": [
+"histoire",
+"judaisme"
+],
+"PytaGIEgIlQ": [
+"judaisme",
+"histoire"
+],
+"PyvhjXDxdMU": [
+"geopolitique"
+],
+"Pz0hPCCO9h8": [
+"judaisme"
+],
+"Q0kF56402N4": [
+"geopolitique"
+],
+"QIF0TcUvJ5c": [
+"histoire"
+],
+"QLgaQZM1Ix0": [
+"geopolitique"
+],
+"QNFSk7QbR5I": [
+"sante"
+],
+"QOFftCznpak": [
+"israel"
+],
+"QTDenMEpcCI": [
+"politique",
+"histoire"
+],
+"QYlTc_3iBu4": [
+"israel"
+],
+"QhFJKWU9KLQ": [
+"histoire",
+"antisemitisme"
+],
+"QoG6Vtv7tgU": [
+"geopolitique"
+],
+"R2xaO1eEZpc": [
+"israel"
+],
+"R5HgnlESd04": [
+"antisemitisme"
+],
+"RBr7N8oDjRA": [
+"histoire"
+],
+"REYe4IzbuIU": [
+"antisemitisme"
+],
+"RFQWthrLMl4": [
+"judaisme"
+],
+"RFzRoBfZiIc": [
+"sante"
+],
+"RGJIk7hGCtY": [
+"antisemitisme"
+],
+"RPRs0TXZWMQ": [
+"histoire"
+],
+"RRRfTZZqPqE": [
+"culture"
+],
+"RRfQCMIxZ5g": [
+"geopolitique"
+],
+"RU5d0WS60dE": [
+"geopolitique"
+],
+"RZ0OvfT9l9c": [
+"culture"
+],
+"Rabwrj5_TK4": [
+"guerre"
+],
+"RbPRvsNc540": [
+"israel"
+],
+"Re3ImMrZqa8": [
+"histoire"
+],
+"Rgvgp0j-myA": [
+"antisemitisme"
+],
+"RlT95fx-BZA": [
+"geopolitique"
+],
+"RmOY1-95XcQ": [
+"culture"
+],
+"Rmvj1UO06Qo": [
+"sante"
+],
+"Rvvj14cC3I4": [
+"antisemitisme"
+],
+"S3aj66LzHjY": [
+"judaisme"
+],
+"S5QGu5DXLIo": [
+"economie"
+],
+"SK_A2VhTEh4": [
+"antisemitisme"
+],
+"SQQ_ptFHNtg": [
+"guerre"
+],
+"SVeAp_zYnjc": [
+"economie"
+],
+"SXM1MY6IoCM": [
+"antisemitisme"
+],
+"S_wTUZnqYLc": [
+"antisemitisme"
+],
+"Sbo6uAhn8l8": [
+"culture"
+],
+"Sd2CRQVnFLo": [
+"sante"
+],
+"Sd5sXPNbaxU": [
+"guerre"
+],
+"SdTfgYA8SXw": [
+"histoire"
+],
+"Sne11HbeGdg": [
+"geopolitique"
+],
+"StTNjxJJPp0": [
+"politique"
+],
+"SuW_arTbCMM": [
+"guerre",
+"judaisme"
+],
+"T-Tm3PmNrG4": [
+"guerre"
+],
+"T54FIVf3Ia8": [
+"guerre"
+],
+"T6MXyZCe_qQ": [
+"israel"
+],
+"T8qtRnJjFZM": [
+"guerre"
+],
+"TAF1OSt8MC4": [
+"guerre"
+],
+"TD680EivGE4": [
+"guerre"
+],
+"TGFM61ebg2M": [
+"histoire"
+],
+"TRkwg39lTRo": [
+"guerre",
+"histoire"
+],
+"TVXOOi_vulA": [
+"guerre",
+"geopolitique"
+],
+"Tgpyd7SS63w": [
+"culture"
+],
+"TirsRqQDUrA": [
+"antisemitisme"
+],
+"Tiv2zg_lBLo": [
+"judaisme"
+],
+"TnFtr24f_78": [
+"sante"
+],
+"TuBgtl0VQFg": [
+"geopolitique"
+],
+"TuzbRqjGjiM": [
+"guerre"
+],
+"TvFZjbJDCGM": [
+"culture"
+],
+"TvQDjTsu0yA": [
+"guerre"
+],
+"TySYKgzdAwo": [
+"geopolitique"
+],
+"U1TCqZ6P-ys": [
+"judaisme"
+],
+"U5INCWNuua0": [
+"israel"
+],
+"UBO0W7t6bZI": [
+"histoire",
+"geopolitique"
+],
+"UDaL833gOKA": [
+"geopolitique",
+"antisemitisme"
+],
+"UEZ9DF0Imgo": [
+"guerre"
+],
+"UF1nges-a4g": [
+"culture"
+],
+"UP2GngVJC4c": [
+"culture"
+],
+"UPtVZXzWNek": [
+"culture"
+],
+"UTG4IB4P_Zo": [
+"guerre"
+],
+"UXOQUfel6GU": [
+"sante"
+],
+"U_L3jbn3rNI": [
+"culture"
+],
+"Ua6ItnZ7R04": [
+"geopolitique"
+],
+"UcLlNg1ZFZo": [
+"culture",
+"guerre"
+],
+"UlIRe_Rx4v0": [
+"geopolitique",
+"histoire"
+],
+"UnrL-b920pM": [
+"culture",
+"histoire"
+],
+"UruOChiLI5g": [
+"sante"
+],
+"Uw1sT_ka1cQ": [
+"histoire",
+"politique"
+],
+"V00KaV099ec": [
+"politique"
+],
+"V5Qd7WsIqhk": [
+"culture"
+],
+"V6W8lKHG2Pk": [
+"judaisme"
+],
+"VAPqxcmNEqs": [
+"antisemitisme"
+],
+"VF3eWirFBaw": [
+"judaisme"
+],
+"VK27ejW5L9M": [
+"judaisme",
+"geopolitique"
+],
+"VPfjOExTcz4": [
+"judaisme"
+],
+"VPr-IF9pQhw": [
+"sante"
+],
+"VQTAPHRtLUc": [
+"israel"
+],
+"VTCc4JGVUmA": [
+"judaisme"
+],
+"VdUN5fmwk5c": [
+"antisemitisme"
+],
+"VhyxcDRkgic": [
+"guerre"
+],
+"VlAbQKSEQtA": [
+"antisemitisme"
+],
+"VnbEy63EALg": [
+"israel"
+],
+"VxNkJKinbgw": [
+"culture"
+],
+"W-SwNLugmrE": [
+"antisemitisme"
+],
+"W5Ag560-Y98": [
+"sante"
+],
+"W5GgjeyZm30": [
+"culture"
+],
+"W8UjXICKze8": [
+"antisemitisme",
+"guerre"
+],
+"W98aVaNk0ys": [
+"histoire",
+"judaisme"
+],
+"WARcMmwu2K4": [
+"culture"
+],
+"WBScFpYP4MQ": [
+"geopolitique",
+"politique"
+],
+"WJ1Fu4jMrKU": [
+"antisemitisme"
+],
+"WJmBuJBdn60": [
+"antisemitisme"
+],
+"WO6zq9nDP08": [
+"histoire",
+"israel"
+],
+"WQZAXOvyEPM": [
+"culture"
+],
+"WSYv5_0f7cg": [
+"sante"
+],
+"WU-nkkckBGI": [
+"culture"
+],
+"WV6fX6VLF9E": [
+"guerre"
+],
+"WYlva4gvPU8": [
+"geopolitique"
+],
+"WYpLzVeAuZo": [
+"geopolitique"
+],
+"WYsdFipW_JM": [
+"sante"
+],
+"Wj2Ow7NcCnw": [
+"judaisme"
+],
+"WleZNOtRLNo": [
+"guerre"
+],
+"WoQhSR7gE7Y": [
+"israel"
+],
+"Wqho_JXlyLY": [
+"sante"
+],
+"Wx6UN_oWaYk": [
+"guerre"
+],
+"X1mOfeAg7pU": [
+"culture"
+],
+"X4x8Zb80-iw": [
+"judaisme"
+],
+"X7WxVllHb4U": [
+"histoire",
+"culture"
+],
+"X7sx4yT1l1I": [
+"guerre"
+],
+"X9HtFLRqhac": [
+"antisemitisme"
+],
+"XBhw1JDqPfI": [
+"histoire"
+],
+"XCPvxfREoGc": [
+"judaisme"
+],
+"XEOMuKSfPZE": [
+"guerre"
+],
+"XEgIjCzsg2Q": [
+"culture"
+],
+"XGz-YmvXDFs": [
+"guerre"
+],
+"XHm7zsZyHsM": [
+"antisemitisme",
+"histoire"
+],
+"XIVYzwpwLK4": [
+"sante"
+],
+"XLkBRXhS4Hg": [
+"israel"
+],
+"XNrcPznJz4M": [
+"guerre",
+"sante"
+],
+"XPnqiu9LR-c": [
+"judaisme"
+],
+"XSQ-_5VdYog": [
+"culture"
+],
+"XTRWVaYs_7A": [
+"culture"
+],
+"XUuuPuWLcLQ": [
+"culture"
+],
+"XV51Q3Lbh_Q": [
+"israel"
+],
+"XaqPBIWRWgY": [
+"sante"
+],
+"XbLodCjYlSY": [
+"culture"
+],
+"XkAlfM2RWcg": [
+"geopolitique"
+],
+"XpPSEhzyTQA": [
+"culture"
+],
+"XtZvmAcjmj4": [
+"culture"
+],
+"XvTWFCK_xSk": [
+"geopolitique"
+],
+"XzR5iVgB6Dc": [
+"culture"
+],
+"Y9Q0oFev_FM": [
+"sante"
+],
+"YAl5tK7oL-U": [
+"geopolitique"
+],
+"YEUABHaJZgk": [
+"culture"
+],
+"YFTw__mNGdM": [
+"culture"
+],
+"YKYEIdtHknE": [
+"culture"
+],
+"YL-2WQ2v2vA": [
+"guerre"
+],
+"YQIiXepuflY": [
+"geopolitique"
+],
+"YVeMU8CmkBA": [
+"histoire"
+],
+"Yghwo3v6APM": [
+"politique"
+],
+"Yp5pEJlOcJE": [
+"antisemitisme"
+],
+"YsENnkYoH6I": [
+"judaisme"
+],
+"Yv0oc4xQotA": [
+"geopolitique"
+],
+"YwzHodfDrJU": [
+"sante"
+],
+"Z3qcfKZasgY": [
+"geopolitique"
+],
+"Z4KDUytFqZs": [
+"culture"
+],
+"ZEPOKzKe8S0": [
+"antisemitisme"
+],
+"ZGv2ulbmpck": [
+"culture"
+],
+"ZHuao_zo1j8": [
+"economie"
+],
+"ZKBqXC55-jk": [
+"antisemitisme"
+],
+"ZMQ5BjymT4o": [
+"guerre"
+],
+"ZN8KA6FC07s": [
+"guerre",
+"judaisme"
+],
+"ZQif5oiJiwY": [
+"politique"
+],
+"ZYPBMmd6wMY": [
+"politique"
+],
+"Za2IMrNSYao": [
+"sante"
+],
+"ZaW12uLPaPg": [
+"culture",
+"histoire"
+],
+"Zg-EZzwU_FY": [
+"antisemitisme"
+],
+"ZnPEiN7Zlqw": [
+"antisemitisme"
+],
+"ZrgY8_Yqf8c": [
+"histoire"
+],
+"ZwADloqH2sI": [
+"geopolitique"
+],
+"_4SG2xhCGJE": [
+"politique"
+],
+"_9XQlhIkf1c": [
+"economie"
+],
+"_GUFrl_lyL4": [
+"histoire"
+],
+"_GkDLFNOJ-A": [
+"guerre"
+],
+"_Hk6-nMrmow": [
+"sante"
+],
+"_J0uR-sxDZs": [
+"guerre",
+"geopolitique"
+],
+"_QDBpaNOKOo": [
+"sante"
+],
+"_T-CJ31oBrY": [
+"israel"
+],
+"_UPaGk7kmRg": [
+"culture"
+],
+"_XuYX2UrPiw": [
+"geopolitique",
+"guerre"
+],
+"_ZWWXwhDi6Y": [
+"geopolitique"
+],
+"_ZjiYPGVg00": [
+"histoire"
+],
+"_eyWZjg9QMI": [
+"antisemitisme"
+],
+"_gdQBFHVZRM": [
+"geopolitique",
+"antisemitisme"
+],
+"_hB-ZJOy3so": [
+"culture"
+],
+"_iBhC5gN7to": [
+"antisemitisme"
+],
+"_ogFtxhNZTI": [
+"culture"
+],
+"_ooG6jXwi8g": [
+"guerre"
+],
+"_pfDipLZ8F8": [
+"geopolitique",
+"guerre"
+],
+"_u2NfC9wNlk": [
+"judaisme"
+],
+"a-7VceiiaVs": [
+"sante"
+],
+"aALyZ76NwdU": [
+"geopolitique"
+],
+"aDnKMEQGF-o": [
+"antisemitisme"
+],
+"aIeapSaelNg": [
+"sante"
+],
+"aP2P5cuV6nE": [
+"judaisme",
+"culture"
+],
+"aQRhPgfvOFA": [
+"guerre"
+],
+"aYjOxi8vqJM": [
+"guerre"
+],
+"aZVjy6n4O9I": [
+"sante"
+],
+"ab0sKbLFUlI": [
+"economie"
+],
+"abHC5l-gaM8": [
+"geopolitique"
+],
+"ahI2lVfjHrE": [
+"guerre"
+],
+"alHJxmMjROM": [
+"histoire"
+],
+"anwiE6DamEo": [
+"sante"
+],
+"ap_VAKHuRS0": [
+"culture"
+],
+"aqTroaQ_xNw": [
+"geopolitique"
+],
+"armo3P9trc4": [
+"sante"
+],
+"atrMKRTKdRs": [
+"antisemitisme"
+],
+"auSdfke2w8k": [
+"geopolitique"
+],
+"avkeY2VxtQc": [
+"antisemitisme"
+],
+"ayLNis3Fdck": [
+"geopolitique"
+],
+"b0lYThbQ8V0": [
+"geopolitique"
+],
+"b3SQHy2Cg4g": [
+"culture"
+],
+"b5IB5uq7-Zg": [
+"geopolitique"
+],
+"b8u-FhRT3OQ": [
+"geopolitique"
+],
+"bBDrN0WFoQI": [
+"sante"
+],
+"bCakHVe5r60": [
+"geopolitique",
+"politique"
+],
+"bDmoxX5VYb4": [
+"antisemitisme"
+],
+"bEC5yjjqZpY": [
+"judaisme",
+"guerre"
+],
+"bHmb2zewrNA": [
+"guerre"
+],
+"bM49leHDL2M": [
+"culture"
+],
+"bM8USGzG3WE": [
+"guerre"
+],
+"bUFklbNpg4o": [
+"culture"
+],
+"bUfg83f-q4Q": [
+"guerre"
+],
+"bffY55Y3Va4": [
+"sante"
+],
+"bk7U4U2_rbY": [
+"guerre"
+],
+"bpyHsoFpydM": [
+"culture",
+"histoire"
+],
+"brhNFz32CNQ": [
+"culture"
+],
+"btaQK696P_0": [
+"geopolitique"
+],
+"bw8zdcM19ig": [
+"sante"
+],
+"c3ZoTR2J6XQ": [
+"antisemitisme",
+"geopolitique"
+],
+"cMPoGpYfy9k": [
+"histoire",
+"israel"
+],
+"cV2WLtVfvKw": [
+"culture"
+],
+"cWMJM7-RL6k": [
+"guerre"
+],
+"cjyDPWVRrTw": [
+"economie"
+],
+"cmCRzoDg2io": [
+"geopolitique"
+],
+"cnpiHfb8saM": [
+"judaisme"
+],
+"cqV-FfOPC10": [
+"histoire"
+],
+"cyUT653TQVU": [
+"guerre"
+],
+"cz70pp18GjU": [
+"judaisme"
+],
+"czQrRf7iRLY": [
+"israel"
+],
+"d2uPH5vL26s": [
+"judaisme"
+],
+"d3_9r0d3LGA": [
+"histoire"
+],
+"d6mlcsd0CCk": [
+"antisemitisme"
+],
+"dCL4aMgNRr4": [
+"guerre",
+"geopolitique"
+],
+"dGpV9zPFO5s": [
+"culture"
+],
+"dI4ZydGroCc": [
+"judaisme"
+],
+"dJYXbcRLgPc": [
+"guerre"
+],
+"dV1YVME1vhQ": [
+"histoire"
+],
+"dWpzq3820VA": [
+"antisemitisme",
+"guerre"
+],
+"dX0W1aCP-J4": [
+"antisemitisme",
+"israel"
+],
+"dapRofJ4daw": [
+"guerre"
+],
+"dc_vrpWfcrY": [
+"antisemitisme"
+],
+"de-HsVteURM": [
+"histoire"
+],
+"dkfQWBF1QLQ": [
+"judaisme"
+],
+"dwn22p7CNZY": [
+"culture"
+],
+"e6GdNIL5z6k": [
+"culture"
+],
+"e7OFcfiPm_I": [
+"geopolitique"
+],
+"e8K32dXGACo": [
+"antisemitisme"
+],
+"eJi3EGpIDEQ": [
+"antisemitisme"
+],
+"eLT6vOau0Hw": [
+"antisemitisme"
+],
+"eMpgd-nFxQE": [
+"histoire",
+"israel"
+],
+"eNNFgZq5uqw": [
+"culture"
+],
+"ePU1Zq5hDyw": [
+"culture"
+],
+"eTC8UR2b1Lo": [
+"guerre",
+"geopolitique"
+],
+"eToO5JyEUqo": [
+"antisemitisme"
+],
+"eWUdT8APVLo": [
+"sante"
+],
+"eXolPOjW4NE": [
+"antisemitisme"
+],
+"e_kF-tO-wWE": [
+"guerre",
+"politique"
+],
+"ebJBgL5D6Lk": [
+"culture"
+],
+"eiZJUX7pW2k": [
+"guerre"
+],
+"eloI5htZeJU": [
+"sante"
+],
+"enMDYD_Q5Ms": [
+"histoire"
+],
+"eo3_Dz1abZo": [
+"guerre"
+],
+"es_EVqUcccw": [
+"sante"
+],
+"evXO2NgSH78": [
+"antisemitisme"
+],
+"ewq3rV8USqE": [
+"culture"
+],
+"eyIIidpDA-M": [
+"judaisme"
+],
+"f1PGsXsSpd0": [
+"guerre"
+],
+"f4I_jRdFcvc": [
+"politique",
+"economie"
+],
+"f4_gnF4fAdI": [
+"culture"
+],
+"fBCffXASmk0": [
+"guerre",
+"geopolitique"
+],
+"fDkqlMmHvjI": [
+"judaisme"
+],
+"fJ7Gl_1FzUk": [
+"sante"
+],
+"fVdj_g6DUK0": [
+"antisemitisme"
+],
+"fjqxRfug80Y": [
+"culture"
+],
+"fly5a9eFwF8": [
+"guerre",
+"geopolitique"
+],
+"fpGn05qusmk": [
+"israel"
+],
+"fzjq3vdVFVk": [
+"sante"
+],
+"g0G9nbg9Zu4": [
+"culture"
+],
+"g2eYlkBirYc": [
+"antisemitisme"
+],
+"g4kCSRqdLGc": [
+"culture"
+],
+"g787oJOz0II": [
+"histoire"
+],
+"g8ydXcChYYc": [
+"geopolitique"
+],
+"gFWNMyFthXg": [
+"antisemitisme"
+],
+"gFzVPNqsDjc": [
+"antisemitisme"
+],
+"gOnBQKyfj_4": [
+"economie"
+],
+"gRaO9aeq0KY": [
+"guerre",
+"geopolitique"
+],
+"ganvGyUuLek": [
+"histoire",
+"culture"
+],
+"gfS1Ew3yXhU": [
+"geopolitique"
+],
+"gfWb3CAgXb8": [
+"culture"
+],
+"gqOr0gg1c2A": [
+"sante",
+"guerre"
+],
+"gwCh30H7D3U": [
+"sante"
+],
+"gx1G1F4YG48": [
+"judaisme"
+],
+"h1rtvS0PFpo": [
+"israel",
+"histoire"
+],
+"h3T9jl_uiac": [
+"antisemitisme"
+],
+"h90W38Y4R6s": [
+"sante"
+],
+"hBfhWjNsnNw": [
+"politique"
+],
+"hCrQ1O4VT6c": [
+"histoire",
+"culture"
+],
+"hDPlYrXcyto": [
+"sante"
+],
+"hFNq8cT6lkE": [
+"histoire",
+"politique"
+],
+"hO6AM7jIxo0": [
+"sante"
+],
+"hZq2iZqcpdM": [
+"judaisme"
+],
+"hcGsp-DOjsY": [
+"economie"
+],
+"hfIiE6fNpjU": [
+"antisemitisme"
+],
+"hjS1DTq_QKA": [
+"antisemitisme"
+],
+"hmWXnD-cSps": [
+"antisemitisme"
+],
+"hoxc-XIyduw": [
+"histoire"
+],
+"hqYLJAwJUWI": [
+"guerre",
+"geopolitique"
+],
+"hsVZuvx3TeE": [
+"israel"
+],
+"hzLDgH0xrT0": [
+"sante"
+],
+"i-tWCD2VHnA": [
+"israel"
+],
+"i8XtznasOsw": [
+"geopolitique"
+],
+"i90cGSCwJ2o": [
+"sante"
+],
+"i9dJkdYeguo": [
+"sante"
+],
+"iDRnaawsN88": [
+"geopolitique"
+],
+"iE596G8ThPo": [
+"sante"
+],
+"iJ--0BxR1tw": [
+"guerre"
+],
+"iJdtvxfLaNs": [
+"histoire"
+],
+"iNhU9hgNFDY": [
+"geopolitique"
+],
+"ibIpc7jKFsg": [
+"sante"
+],
+"ie5DpajZgz8": [
+"judaisme"
+],
+"igfYpFvMpn8": [
+"antisemitisme"
+],
+"imIF3a548WQ": [
+"israel"
+],
+"ioBcXV-4uCA": [
+"israel"
+],
+"irM27lasZn8": [
+"antisemitisme"
+],
+"iweyoyQpupQ": [
+"judaisme"
+],
+"j3NRbDWwVoI": [
+"sante"
+],
+"j74UJz8lo24": [
+"culture"
+],
+"jD6fgPrEFdw": [
+"politique"
+],
+"jGsGFIIIKLM": [
+"antisemitisme"
+],
+"jRT63AMkdIw": [
+"culture"
+],
+"jRwDoeVU23A": [
+"guerre"
+],
+"jTIGghFyU3Q": [
+"guerre"
+],
+"jfQwesJ-rlU": [
+"histoire"
+],
+"jlL3aDCfxyk": [
+"guerre"
+],
+"jo22IDMj5jg": [
+"guerre"
+],
+"jtTCMUhIm4Y": [
+"judaisme"
+],
+"jxkqIIzdViA": [
+"israel"
+],
+"k1hwuH25MM4": [
+"judaisme"
+],
+"k5BFq-MjTp4": [
+"histoire"
+],
+"kChfIc_HqQc": [
+"culture"
+],
+"kEXoio3M20g": [
+"politique"
+],
+"kGUd9vvAiBY": [
+"culture"
+],
+"kLLHb3gMsRg": [
+"culture"
+],
+"kNoAOSjpe2E": [
+"culture"
+],
+"kW_Po4j0NaU": [
+"israel"
+],
+"kWxX92lWaRQ": [
+"judaisme"
+],
+"kXUE017n0Ms": [
+"sante"
+],
+"kYDzuO1V7MY": [
+"antisemitisme"
+],
+"kZo7vav8M8U": [
+"sante"
+],
+"kdhIyPwaiH4": [
+"sante"
+],
+"kmwO-YpZ2Kk": [
+"antisemitisme"
+],
+"kr4HWZqFVb8": [
+"israel"
+],
+"kt-2Y_9GYcw": [
+"histoire"
+],
+"ktcKmtWIVLs": [
+"israel"
+],
+"kxr17id1rqM": [
+"histoire"
+],
+"kzeMK6-h8JY": [
+"culture"
+],
+"l0Iee8n1_mI": [
+"judaisme"
+],
+"l0aGHwjyIx4": [
+"culture"
+],
+"l2XPi24nhxg": [
+"guerre",
+"geopolitique"
+],
+"l98H0ahNfeE": [
+"sante"
+],
+"lHHWqAjmUxc": [
+"politique"
+],
+"lImkfOtBxHs": [
+"israel"
+],
+"lOjjUq6CVzg": [
+"guerre"
+],
+"lQ8LSg66rDo": [
+"guerre"
+],
+"lQS4dFyDH8E": [
+"israel"
+],
+"lRlbmM21z4s": [
+"guerre"
+],
+"lYk4XmX0DD0": [
+"guerre"
+],
+"l_BN1QVnezg": [
+"guerre"
+],
+"laJejb1nxsY": [
+"guerre",
+"geopolitique"
+],
+"lb1pT-_zHKk": [
+"antisemitisme"
+],
+"lbEbsEjsa9s": [
+"judaisme"
+],
+"lbI1N-PNA6o": [
+"sante"
+],
+"lbyCuMTx2NE": [
+"culture"
+],
+"lfhNtmRzDaw": [
+"politique"
+],
+"lg-2CgEzCHg": [
+"antisemitisme"
+],
+"lmnqo8ebtxo": [
+"geopolitique"
+],
+"lnS6rDiiYgM": [
+"economie",
+"sante"
+],
+"lxAu6zmN0_g": [
+"judaisme"
+],
+"m14KKgjmpB8": [
+"antisemitisme"
+],
+"m26XULjpQJg": [
+"antisemitisme"
+],
+"mDMf5cFeDQA": [
+"geopolitique"
+],
+"mDyxV2pifvg": [
+"histoire",
+"culture"
+],
+"mOSE75BmXeE": [
+"antisemitisme"
+],
+"mfWwkVlu0Hc": [
+"sante"
+],
+"mkMsCpJsZh8": [
+"guerre",
+"geopolitique"
+],
+"mkocXv2hHNg": [
+"guerre"
+],
+"mp-svPpU0aY": [
+"culture"
+],
+"msbOuRyK7jw": [
+"guerre"
+],
+"mwD2v8L61NQ": [
+"guerre"
+],
+"mwe0Yqf_Rkc": [
+"geopolitique",
+"guerre"
+],
+"n-FhgohWhV0": [
+"guerre"
+],
+"n06qBgUfusQ": [
+"culture"
+],
+"n0RtquavjHM": [
+"israel"
+],
+"n7igJhff5Ww": [
+"culture"
+],
+"nJ4ZKYME_aQ": [
+"sante"
+],
+"nQtWl3_H8L8": [
+"sante"
+],
+"nTG51YLfVjk": [
+"sante"
+],
+"nWoE3w-s2pE": [
+"guerre"
+],
+"n_76cUSXgn8": [
+"antisemitisme"
+],
+"nayMHoEQYaw": [
+"judaisme"
+],
+"nbMrze6hzGY": [
+"culture"
+],
+"ndkkYlfuvK4": [
+"culture"
+],
+"nfQxVdLoEJQ": [
+"politique"
+],
+"nh2pDg_Rbj0": [
+"sante"
+],
+"njyBjSZdoU4": [
+"antisemitisme"
+],
+"nn1pedzoKOo": [
+"culture"
+],
+"nqezdRbDmb4": [
+"geopolitique"
+],
+"ntThSzWAFDo": [
+"antisemitisme"
+],
+"nxtcP6MI994": [
+"politique"
+],
+"nzLHBs1kqvw": [
+"politique"
+],
+"o-0KhuoOo0I": [
+"sante"
+],
+"o0EGC-E0Dnc": [
+"guerre"
+],
+"oC6HeCKt4Y0": [
+"antisemitisme"
+],
+"oIocYaN-qUQ": [
+"israel"
+],
+"oLy-LEhQNqc": [
+"geopolitique"
+],
+"oNQphlo6u98": [
+"judaisme"
+],
+"oNrTnxc0p7g": [
+"antisemitisme"
+],
+"o_5JGXWSTNU": [
+"culture"
+],
+"obBk7B0V5PQ": [
+"guerre"
+],
+"obqpyOg1S8w": [
+"histoire"
+],
+"oeAeaoYfdsI": [
+"judaisme"
+],
+"ooV97vRYdo8": [
+"histoire"
+],
+"oq9pRLCJN_g": [
+"israel"
+],
+"ovNjHo8WGHQ": [
+"histoire"
+],
+"owEJiYqEerk": [
+"economie"
+],
+"oyOrcKwYUcw": [
+"guerre"
+],
+"p-Hr3UM8Y9E": [
+"culture"
+],
+"p2M8tM0UISU": [
+"histoire",
+"judaisme"
+],
+"p8J7leFyhrY": [
+"geopolitique"
+],
+"pAXeBZKRw8U": [
+"antisemitisme"
+],
+"pAg1_Slo6Ik": [
+"politique"
+],
+"pB1OPuaxPfs": [
+"histoire",
+"antisemitisme"
+],
+"pBm84RFXGQ0": [
+"antisemitisme",
+"judaisme"
+],
+"pIwQNZwN2I8": [
+"guerre"
+],
+"pM1bzlHHmzs": [
+"culture"
+],
+"pMPERRcezXw": [
+"judaisme"
+],
+"pYBVrylwo6I": [
+"guerre",
+"geopolitique"
+],
+"paYde5QwDrg": [
+"judaisme",
+"histoire"
+],
+"pdpVFYDxPJg": [
+"histoire"
+],
+"pkM1jFFyEDo": [
+"politique"
+],
+"pl82BflcE3M": [
+"judaisme"
+],
+"pnxPc97ccJk": [
+"antisemitisme"
+],
+"pod6hOiR2WI": [
+"culture"
+],
+"q1AOQi_K46Q": [
+"economie",
+"politique"
+],
+"q2-NEAe6lg8": [
+"culture"
+],
+"q2jr-89DOc0": [
+"sante"
+],
+"qBu8PxzffmQ": [
+"culture"
+],
+"qIJA6bSMHAo": [
+"antisemitisme"
+],
+"qOs7CEbupeg": [
+"judaisme",
+"antisemitisme"
+],
+"qPhdHiyLPlc": [
+"guerre"
+],
+"qW7Pbxn6ZQc": [
+"histoire"
+],
+"qblAQB-jru4": [
+"judaisme"
+],
+"qhdGpQETgt4": [
+"geopolitique"
+],
+"qlj7935PZDE": [
+"politique",
+"economie"
+],
+"qmGWELM2rPU": [
+"israel"
+],
+"qqhqqvGuel4": [
+"geopolitique"
+],
+"quQtbpLMbAs": [
+"politique"
+],
+"qwS6ba56A7I": [
+"antisemitisme",
+"politique"
+],
+"r-sBUTFYUNM": [
+"histoire",
+"judaisme"
+],
+"r-wBtb1d7t8": [
+"sante"
+],
+"r0E6X5wvM9k": [
+"antisemitisme",
+"geopolitique"
+],
+"r2VbhbFcEZ8": [
+"histoire"
+],
+"r4mpl-CrEHc": [
+"israel"
+],
+"r60eRLsNj5E": [
+"sante"
+],
+"r7BeMNv-wHY": [
+"antisemitisme",
+"politique"
+],
+"r7ZgFzP-atQ": [
+"judaisme"
+],
+"r9f1fdD00GY": [
+"culture"
+],
+"rAy_EbqkKAg": [
+"culture"
+],
+"rFUEPkKWB_U": [
+"culture"
+],
+"rFV0rDYl2R0": [
+"sante"
+],
+"rYzIoxEYA2M": [
+"sante"
+],
+"rZs6Vf3eyeo": [
+"antisemitisme"
+],
+"rjI-MhEnAms": [
+"guerre"
+],
+"rsummxs3NyI": [
+"guerre"
+],
+"rvuAV1bxMLE": [
+"guerre"
+],
+"rxXkuc3xH0A": [
+"histoire"
+],
+"rytXpHQ1UBw": [
+"guerre"
+],
+"sNOsZw6dSfs": [
+"histoire"
+],
+"sO4dAZzCkBI": [
+"judaisme"
+],
+"sSdyLpxcP7Y": [
+"sante"
+],
+"sU4W_NNdeUQ": [
+"geopolitique",
+"histoire"
+],
+"sWhODeUR3NU": [
+"israel"
+],
+"sXO80Xz0QII": [
+"antisemitisme"
+],
+"sXn8yz7dN9M": [
+"economie"
+],
+"s_4i-aoGdDs": [
+"economie"
+],
+"sfTb4m_UBVY": [
+"guerre"
+],
+"sgx4ypWliVo": [
+"culture"
+],
+"sy_LPvoswvw": [
+"geopolitique"
+],
+"szW0ArJRHBE": [
+"antisemitisme"
+],
+"t2JdaITaIoA": [
+"culture"
+],
+"t3SLkx8sc2M": [
+"guerre"
+],
+"t6sP1yA6_58": [
+"geopolitique"
+],
+"t7kAFYeHKPU": [
+"sante"
+],
+"tGBWUnENFXg": [
+"judaisme"
+],
+"tIFUQ2KnRWU": [
+"culture"
+],
+"tM7-8oZCnyc": [
+"sante"
+],
+"tOhtgCT_SmM": [
+"culture"
+],
+"tQx7TCtKptI": [
+"guerre"
+],
+"tVAeV6jSQ-c": [
+"geopolitique"
+],
+"tdsTBMsXXJI": [
+"histoire"
+],
+"tf36g2stVxo": [
+"histoire"
+],
+"tfwh28EdAnI": [
+"culture"
+],
+"tmzldZlo2Y0": [
+"antisemitisme",
+"culture"
+],
+"u364bxkqrHc": [
+"judaisme",
+"histoire"
+],
+"u5i6FMKhl-A": [
+"sante"
+],
+"u7i7sfou5Vw": [
+"guerre"
+],
+"uG-16tFUhMc": [
+"guerre"
+],
+"uHzPIgeSD8I": [
+"economie"
+],
+"uM5N-9bJiXw": [
+"sante"
+],
+"uMGTlo1AR1c": [
+"guerre"
+],
+"uTADLmI4YF4": [
+"sante"
+],
+"uZjbAoPkbW0": [
+"guerre"
+],
+"uaaSBwpW9RQ": [
+"economie"
+],
+"uan-LqfQPAE": [
+"judaisme"
+],
+"uhBQvHFkr40": [
+"geopolitique"
+],
+"uk5GZg1L4-Q": [
+"culture"
+],
+"upQbbjPfa2k": [
+"guerre"
+],
+"uqJlPyuuKQI": [
+"histoire"
+],
+"urqOGt59h5M": [
+"antisemitisme"
+],
+"usWx9TKffZE": [
+"culture"
+],
+"usktUU6_wLA": [
+"guerre"
+],
+"uwKEZXK9VpI": [
+"judaisme"
+],
+"uxC7UD2lmTw": [
+"culture"
+],
+"vBClJfBrLrk": [
+"culture"
+],
+"vK8GUoc2Z-4": [
+"culture"
+],
+"vPEzJtgcHWY": [
+"israel"
+],
+"vQO9eOYRCRo": [
+"judaisme"
+],
+"vX84J3lEiIE": [
+"economie"
+],
+"vYQK4V3_Gbs": [
+"judaisme"
+],
+"vZcZiozGLp0": [
+"economie"
+],
+"vac8Qq4b-_Y": [
+"geopolitique"
+],
+"vbzZFKrn_vA": [
+"guerre"
+],
+"vl1Gth8C6DM": [
+"culture"
+],
+"vmO9sYGt9Pw": [
+"sante"
+],
+"vnAMF5hFrVw": [
+"judaisme"
+],
+"voJAUgx9gU0": [
+"antisemitisme"
+],
+"vr9EpxE9SFM": [
+"geopolitique"
+],
+"vtXlFs-OyQ8": [
+"antisemitisme"
+],
+"vtY8J5D0t5s": [
+"guerre"
+],
+"w1YwqZpFLDQ": [
+"israel"
+],
+"w2ioyCQh8Yo": [
+"politique",
+"geopolitique"
+],
+"w3Z4W2roFig": [
+"geopolitique"
+],
+"wBZ0GPvlWFs": [
+"judaisme"
+],
+"wDyLzwk6Zvc": [
+"economie"
+],
+"wE1XSKqW3YA": [
+"israel"
+],
+"wIN5UagQur0": [
+"guerre"
+],
+"wKiiHrIoc-0": [
+"guerre"
+],
+"wVRxHwiQdck": [
+"histoire"
+],
+"wVfOHArAqVc": [
+"culture"
+],
+"wWCSMVoXllA": [
+"israel"
+],
+"w_wzHWE_kYQ": [
+"judaisme"
+],
+"wdEeNhJViCM": [
+"culture"
+],
+"weNhxRPnSj8": [
+"judaisme"
+],
+"wilFW0rDypc": [
+"culture"
+],
+"wjB1H-0LyaE": [
+"geopolitique",
+"guerre"
+],
+"wjzFEpONwKY": [
+"culture"
+],
+"wkHOhkm1hH0": [
+"politique",
+"judaisme"
+],
+"wlloRIp8fnw": [
+"geopolitique"
+],
+"wpPkm7wwDWU": [
+"histoire"
+],
+"wq8gT7SgCjs": [
+"antisemitisme"
+],
+"wtf0TZJOyGA": [
+"antisemitisme"
+],
+"wwcNtV84urs": [
+"politique"
+],
+"x111j7665Eo": [
+"geopolitique",
+"antisemitisme"
+],
+"x2akFON4Lfc": [
+"histoire"
+],
+"x5yu66Khj38": [
+"politique"
+],
+"x6iT5UanAlM": [
+"israel"
+],
+"x6yC1DtS9Bo": [
+"geopolitique",
+"histoire"
+],
+"xBrWtbstqNQ": [
+"antisemitisme"
+],
+"xE1cRni2ra0": [
+"antisemitisme"
+],
+"xGN7GyDCzsc": [
+"judaisme",
+"guerre"
+],
+"xGORaWtcQFM": [
+"politique"
+],
+"xGuwQkVqpAc": [
+"histoire"
+],
+"xH5hxmlaQXU": [
+"histoire",
+"politique"
+],
+"xHJzqrYoKAk": [
+"antisemitisme"
+],
+"xISr5qPOEvY": [
+"culture",
+"antisemitisme"
+],
+"xNrCMVwI3B8": [
+"culture"
+],
+"xOUCM2vnhLg": [
+"israel"
+],
+"xVjmQQ1bUMA": [
+"guerre"
+],
+"xWSfTxqu0DM": [
+"culture"
+],
+"xY3QQzhWuYY": [
+"economie"
+],
+"xZaIBu-82U8": [
+"antisemitisme"
+],
+"xdhdBbydHwo": [
+"politique"
+],
+"xj-rk4H4AIY": [
+"judaisme"
+],
+"xm1NKloYAdU": [
+"histoire"
+],
+"xr1YZo59euY": [
+"judaisme",
+"culture"
+],
+"xrD2azsLPSM": [
+"guerre"
+],
+"xtMq9mYOve8": [
+"culture"
+],
+"xuHzMc1DaJA": [
+"israel",
+"histoire"
+],
+"xvopbmETzRE": [
+"geopolitique"
+],
+"xwdNZDkWbKo": [
+"sante"
+],
+"xxBH8d3nEDg": [
+"politique"
+],
+"xxdf6X_kyt4": [
+"culture"
+],
+"xyDw00km4jw": [
+"sante"
+],
+"y2bw58jydCc": [
+"israel"
+],
+"y5rCbJaLt3Y": [
+"histoire"
+],
+"yBILLRA9ptU": [
+"culture"
+],
+"yBIaJYOP-1Y": [
+"sante"
+],
+"yBOB45LXTww": [
+"geopolitique"
+],
+"yGaRzVs_CUE": [
+"judaisme"
+],
+"yIngHm0Io8A": [
+"histoire"
+],
+"yNo8fL4ImCY": [
+"culture"
+],
+"yOTkDz_pttw": [
+"histoire"
+],
+"yUKZ_UY3Rfw": [
+"antisemitisme"
+],
+"yVs42yvYlQQ": [
+"sante"
+],
+"yYO7E_vBQwk": [
+"israel"
+],
+"yhJZ2BhdMBw": [
+"culture"
+],
+"yn83z3bUZxM": [
+"judaisme"
+],
+"ynfXX0BYSrg": [
+"histoire"
+],
+"yu9iAeAD5eU": [
+"culture"
+],
+"yuGDIECf1OM": [
+"antisemitisme"
+],
+"yvis590PaaY": [
+"economie"
+],
+"yw21PYeScNg": [
+"sante"
+],
+"yyOyKr6WV-w": [
+"judaisme"
+],
+"yz9GggHROpI": [
+"culture"
+],
+"z2lMqUQjMaI": [
+"politique",
+"judaisme"
+],
+"zNlTHGYoaBw": [
+"israel"
+],
+"zQWSUdkvlaw": [
+"culture"
+],
+"zS2g8oC_qpk": [
+"sante"
+],
+"zem9-9ZC3PA": [
+"guerre"
+],
+"zgHA-77ZdDc": [
+"politique"
+],
+"zheyLLEVw9g": [
+"sante",
+"guerre"
+],
+"zo_kzi2_xsw": [
+"economie"
+],
+"zogYoXNuafo": [
+"guerre"
+],
+"zqcl43FWGAc": [
+"histoire"
+],
+"zr6ycaoV1rc": [
+"culture"
+],
+"zriHCRGsar0": [
+"geopolitique"
+],
+"zunDvJHKlgw": [
+"guerre",
+"geopolitique"
+],
+"zuwoF2ZbyiI": [
+"histoire"
+],
+"zyXXF_zb5qM": [
+"judaisme"
+],
+"zyzEBf32VKE": [
+"culture"
+]
+}
+}

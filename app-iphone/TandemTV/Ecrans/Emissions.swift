@@ -57,11 +57,12 @@ struct EmissionEcran: View {
     @State private var recherche = ""
     @State private var tri: TriVideos = .recentes
     @State private var hautVisible = true
+    @State private var categorie: String?
 
-    /// Les videos filtrees (titre, resume, intervenants) puis triees.
+    /// Les videos filtrees (categorie, titre, resume, intervenants) puis triees.
     private func liste(_ toutes: [Video]) -> [Video] {
         let t = Contenu.simplifier(recherche)
-        var l = toutes
+        var l = contenu.videos(toutes, categorie: categorie)
         if !t.isEmpty {
             l = l.filter { v in
                 Contenu.simplifier(v.titre).contains(t) || Contenu.simplifier(v.resume).contains(t)
@@ -86,8 +87,13 @@ struct EmissionEcran: View {
                         .onAppear { hautVisible = true }
                         .onDisappear { hautVisible = false }
                     if videos.count > 5 { outils(total: videos.count, trouvees: affichees.count) }
+                    // Pastilles des categories de l'emission, s'il y en a plusieurs.
+                    let cats = contenu.categories(de: videos).filter { $0.1 >= 2 }.map(\.0)
+                    if videos.count > 5 && cats.count >= 2 {
+                        PucesCategories(categories: cats, choisie: $categorie)
+                    }
                     if affichees.isEmpty {
-                        Text("Aucune vidéo ne correspond à « \(recherche) ».")
+                        Text(recherche.isEmpty ? "Aucune vidéo dans cette catégorie." : "Aucune vidéo ne correspond à « \(recherche) ».")
                             .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal)
                     }
                     ForEach(affichees) { v in
@@ -208,11 +214,14 @@ struct BoutonRemonter: View {
 struct VideosEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @State private var filtre: String?   // slug de l'emission, nil = tout
+    @State private var categorie: String?   // slug de la categorie, nil = toutes
     @State private var nombre = 30
 
     private var liste: [Video] {
-        guard let filtre, let e = contenu.emissions.first(where: { $0.slug == filtre }) else { return contenu.videos }
-        return contenu.videos(de: e)
+        let base: [Video]
+        if let filtre, let e = contenu.emissions.first(where: { $0.slug == filtre }) { base = contenu.videos(de: e) }
+        else { base = contenu.videos }
+        return contenu.videos(base, categorie: categorie)
     }
 
     @State private var hautVisible = true
@@ -262,31 +271,60 @@ struct VideosEcran: View {
         }
         .navigationDestination(for: Video.self) { VideoEcran(video: $0) }
         .onChange(of: filtre) { _, _ in nombre = 30 }
+        .onChange(of: categorie) { _, _ in nombre = 30 }
     }
 
+    /// Les categories d'abord (Michael, 26/12), puis les emissions.
     private var filtres: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Puce(texte: "Tout · \(contenu.videos.count)", choisie: filtre == nil) { filtre = nil }
-                ForEach(contenu.emissions) { e in
-                    Puce(texte: e.titre, choisie: filtre == e.slug) { filtre = e.slug }
-                }
+        VStack(spacing: 0) {
+            if !contenu.categories.isEmpty {
+                PucesCategories(categories: contenu.categories(de: contenu.videos).map(\.0), choisie: $categorie)
+                    .padding(.top, 10)
             }
-            .padding(.horizontal).padding(.vertical, 10)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Puce(texte: "Toutes les émissions", choisie: filtre == nil, petite: true) { filtre = nil }
+                    ForEach(contenu.emissions) { e in
+                        Puce(texte: e.titre, choisie: filtre == e.slug, petite: true) { filtre = e.slug }
+                    }
+                }
+                .padding(.horizontal).padding(.vertical, 10)
+            }
         }
         .background(Color("Nuit").opacity(0.96))
+    }
+}
+
+/// Une rangee de pastilles de categories : « Tout » puis les categories.
+struct PucesCategories: View {
+    let categories: [Categorie]
+    @Binding var choisie: String?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Puce(texte: "Tout", choisie: choisie == nil) { choisie = nil }
+                ForEach(categories) { c in
+                    Puce(texte: c.titre, choisie: choisie == c.slug) {
+                        choisie = choisie == c.slug ? nil : c.slug
+                    }
+                }
+            }
+            .padding(.horizontal)
+        }
     }
 }
 
 struct Puce: View {
     let texte: String
     let choisie: Bool
+    var petite = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(texte).font(.subheadline.weight(.semibold)).lineLimit(1)
-                .padding(.horizontal, 14).padding(.vertical, 8)
+            Text(texte).font(petite ? .footnote.weight(.semibold) : .subheadline.weight(.semibold)).lineLimit(1)
+                .padding(.horizontal, petite ? 11 : 14).padding(.vertical, petite ? 6 : 8)
                 .foregroundStyle(choisie ? .black : .white)
                 .background(choisie ? AnyShapeStyle(.white) : AnyShapeStyle(.white.opacity(0.12)), in: Capsule())
         }
