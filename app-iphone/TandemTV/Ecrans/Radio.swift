@@ -138,7 +138,7 @@ private struct AuProgramme: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 30) { maintenant = $0 }
     }
 
     private func ligne(_ heure: String, _ emission: String, _ titre: String) -> some View {

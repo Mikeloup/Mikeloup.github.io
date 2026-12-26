@@ -73,7 +73,7 @@ private struct GrilleTV: View {
             .scrollContentBackground(.hidden)
             .onAppear { if let i = enCours { defile.scrollTo(i, anchor: .top) } }
         }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 60) { maintenant = $0 }
     }
 }
 
@@ -175,7 +175,7 @@ private struct GrilleRadio: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .task { await charger() }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { d in
+        .horloge(toutes: 60) { d in
             maintenant = d
             Task { await charger() }
         }

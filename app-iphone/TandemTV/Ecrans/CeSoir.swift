@@ -40,7 +40,7 @@ struct CeSoirTV: View {
             RangeeTandem(titre: "Ce soir sur Tandem TV", lien: AnyView(ProgrammesEcran())) {
                 ForEach(liste) { r in carte(r) }
             }
-            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+            .horloge(toutes: 60) { maintenant = $0 }
         }
     }
 

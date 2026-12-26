@@ -276,7 +276,7 @@ struct Bienvenue: View {
         }
         .padding(.horizontal)
         .padding(.top, 8)
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 60) { maintenant = $0 }
         .task(id: memoire.ville) {
             chabbat = await Chabbat.charger(memoire.ville)
             await Notifications.majSilenceChabbat(ville: memoire.ville)
@@ -486,7 +486,7 @@ struct TuileTV: View {
         .onAppear { player?.play() }
         .onDisappear { player?.pause(); coupe() }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     private func coupe() {
@@ -632,7 +632,7 @@ struct TeleALaUne: View {
         }
         .onAppear { player?.play() }
         .onDisappear { player?.pause() }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     private func ouvrirLeDirect() {

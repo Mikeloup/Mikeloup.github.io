@@ -302,7 +302,7 @@ struct HeroDirect: View {
         }
         .onChange(of: reseau.cher) { _, _ in player?.currentItem?.preferredPeakBitRate = reseau.debitApercu }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     /// Le son de la TV. Sans session audio « lecture », l'iPhone en mode
@@ -514,7 +514,7 @@ struct BandeauRadio: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 30) { maintenant = $0 }
     }
 }
 
