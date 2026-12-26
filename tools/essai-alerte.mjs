@@ -10,7 +10,8 @@ import * as push from '../src/push.mjs';
 const config = JSON.parse(fs.readFileSync(new URL('../site.config.json', import.meta.url)));
 const site = config.siteUrl;
 const testeurs = new Set(config.push?.alertesTesteurs || []);
-const { ONESIGNAL_API_KEY: cleOS, ALERTES_CLE: cle } = process.env;
+const cleOS = process.env.ONESIGNAL_API_KEY;
+const cle = (process.env.ALERTES_CLE || "").trim();
 if (!cleOS || !cle) { console.log('::error::secret ONESIGNAL_API_KEY ou ALERTES_CLE absent'); process.exit(1); }
 if (testeurs.size === 0) { console.log('Aucun testeur : rien à faire.'); process.exit(0); }
 

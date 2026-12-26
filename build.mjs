@@ -3122,7 +3122,7 @@ async function alerterSuiveurs(config, allVideos, known, personnesParVideo = new
   if (m === 'non') return;
   const appId = config.push.oneSignalAppId;
   const apiKey = process.env.ONESIGNAL_API_KEY;
-  const cle = process.env.ALERTES_CLE;
+  const cle = (process.env.ALERTES_CLE || '').trim();
   const adresse = config.push?.alertesAdresse || 'https://tandem-sondage.mikeloup1976.workers.dev/alertes';
   if (!apiKey || !cle) {
     log('Alertes : secret ONESIGNAL_API_KEY ou ALERTES_CLE absent, aucune alerte.');
