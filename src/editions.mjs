@@ -185,6 +185,26 @@ export function decalageIsrael(jour) {
   return `${signe}${String(Math.abs(h)).padStart(2, '0')}:00`;
 }
 
+/**
+ * LE SAMEDI, MATIN ET MIDI NE PASSENT QU'À LA RADIO — 26 décembre 2026.
+ *
+ * Michael, à 10h58 : « on va garder le flash info matin et midi pour la radio
+ * uniquement ». Ces deux éditions existent à l'antenne et n'arrivent jamais
+ * ici : leur absence est attendue chaque semaine, elle ne se déclare pas une
+ * par une. Le soir du samedi, lui, reste attendu.
+ *
+ * Comme une déclaration, la règle excuse une absence, elle n'efface pas une
+ * présence : l'édition du matin du 26 décembre, déjà publiée, reste publiée.
+ */
+export const RADIO_SEULEMENT_DEPUIS = '2026-12-26';
+
+/** Vrai pour une édition que le site n'attend pas, parce qu'elle ne passe qu'à la radio. */
+export function radioSeulement(jour, moment) {
+  return jourValide(jour) && jour >= RADIO_SEULEMENT_DEPUIS
+    && (moment === 'matin' || moment === 'midi')
+    && new Date(`${jour}T12:00:00Z`).getUTCDay() === 6;
+}
+
 /** Le rang d'un slug, pour que l'ordre du texte soit l'ordre du temps. */
 export function rang(slug) {
   const m = String(slug).match(/^(\d{4}-\d{2}-\d{2})-(matin|midi|soir)$/);
@@ -315,6 +335,13 @@ function jugerUne({ slug, jour, moment, connus, declarations, declarationsLisibl
   if (declaree) {
     return {
       slug, jour, moment, etat: declaree.etat, motif: declaree.motif, raison: declaree.raison,
+    };
+  }
+
+  // Absente, non déclarée, mais réservée à la radio : rien ne manque au site.
+  if (radioSeulement(jour, moment)) {
+    return {
+      slug, jour, moment, etat: SANS_FLASH, motif: 'samedi matin et midi : radio seulement', raison: '',
     };
   }
 
