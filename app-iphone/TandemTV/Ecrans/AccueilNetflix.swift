@@ -17,6 +17,24 @@ enum Police {
     }
 }
 
+/// Texte a taille choisie qui suit quand meme la taille de caracteres
+/// reglee sur l'iPhone (Michael, 25/12 : auditeurs ages).
+struct TailleVariable: ViewModifier {
+    @ScaledMetric private var taille: CGFloat
+    let poids: Font.Weight
+    init(_ taille: CGFloat, _ poids: Font.Weight, _ style: Font.TextStyle) {
+        _taille = ScaledMetric(wrappedValue: taille, relativeTo: style)
+        self.poids = poids
+    }
+    func body(content: Content) -> some View { content.font(.system(size: taille, weight: poids)) }
+}
+
+extension View {
+    func taille(_ t: CGFloat, _ poids: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> some View {
+        modifier(TailleVariable(t, poids, style))
+    }
+}
+
 extension Color {
     static let tandemCiel = Color(red: 0x68 / 255, green: 0xA0 / 255, blue: 0xF8 / 255)
     static let tandemBleu = Color(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255)
@@ -106,8 +124,15 @@ struct HeroDirect: View {
         // Choix de Michael (19/12) : TANDEM TV en grand, puis en petit,
         // sur deux lignes, le sujet puis le nom de l'emission.
         let titre = contenu.config.tv.nom.uppercased()
-        let emission = (p?.emission ?? "").isEmpty ? "" : (suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? "") + (p?.emission ?? "")
-        let sujet = (p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? ""
+        let nomEmission: String = p?.emission ?? ""
+        let avant: String = suivante.map { "À suivre à \(Formats.heure.string(from: $0.0)) · " } ?? ""
+        // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
+        let fin: Date? = ant.enCours == nil ? nil : ant.fin
+        let jusqua: String = fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? ""
+        let emission: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
+        // Pendant une annonce « À suivre », pas de sujet : il passait au-dessus
+        // comme s'il etait a l'antenne (Myriam Spira a 7h34, Michael 26/12).
+        let sujet: String = suivante != nil ? "" : ((p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "")
 
         ZStack(alignment: .bottom) {
             Color.black
@@ -129,11 +154,15 @@ struct HeroDirect: View {
             }
             LinearGradient(
                 stops: [
-                    .init(color: .black.opacity(0.6), location: 0),
-                    .init(color: .clear, location: 0.22),
-                    .init(color: .clear, location: 0.45),
-                    .init(color: Color("Nuit").opacity(0.85), location: 0.75),
-                    .init(color: Color("Nuit"), location: 1),
+                    // Haut et bas plus sombres (Michael, 25/12) : le bandeau de la
+                    // chaine passait derriere le logo et la date, et ses sous-titres
+                    // en fantome derriere les boutons (encore visible au build 33).
+                    .init(color: .black.opacity(0.8), location: 0),
+                    .init(color: .black.opacity(0.35), location: 0.14),
+                    .init(color: .clear, location: 0.26),
+                    .init(color: .clear, location: 0.4),
+                    .init(color: Color("Nuit").opacity(0.9), location: 0.68),
+                    .init(color: Color("Nuit"), location: 0.84),
                 ],
                 startPoint: .top, endPoint: .bottom
             )
@@ -155,6 +184,14 @@ struct HeroDirect: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .shadow(color: .black.opacity(0.5), radius: 8)
+                // Ou nous regarder (Michael, 25/12) : Annatel presque invisible dans l'app.
+                Text("La chaîne francophone d'Israël · canal 14 Annatel")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .shadow(color: .black.opacity(0.5), radius: 6)
                 if !sujet.isEmpty {
                     Text(sujet)
                         .font(.subheadline.weight(.semibold))
@@ -265,7 +302,7 @@ struct HeroDirect: View {
         }
         .onChange(of: reseau.cher) { _, _ in player?.currentItem?.preferredPeakBitRate = reseau.debitApercu }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     /// Le son de la TV. Sans session audio « lecture », l'iPhone en mode
@@ -440,7 +477,7 @@ struct BandeauRadio: View {
                     HStack(spacing: 5) {
                         // La radio est nouvelle : on la met en avant (Michael, 19/12).
                         Text("NOUVEAU")
-                            .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                            .taille(9, .heavy, relativeTo: .caption2).tracking(0.5)
                             .padding(.horizontal, 5).padding(.vertical, 2)
                             .lineLimit(1).fixedSize()
                             .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
@@ -477,7 +514,7 @@ struct BandeauRadio: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 30) { maintenant = $0 }
     }
 }
 
@@ -543,13 +580,20 @@ struct CarteFlashNetflix: View {
                     .foregroundStyle(.white)
                 Spacer(minLength: 0)
                 if nouveau {
-                    Text("NOUVEAU").font(.system(size: 9, weight: .heavy))
+                    Text("NOUVEAU").taille(9, .heavy, relativeTo: .caption2)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))
                         .foregroundStyle(.white)
                 }
             }
-            Text(edition).font(Police.titre(18)).foregroundStyle(.white)
+            // Le bouton lecture a cote du titre de l'edition : en bas, il
+            // cachait un mot du premier sujet (Michael, 25/12).
+            HStack(alignment: .center, spacing: 6) {
+                Text(edition).font(Police.titre(18)).foregroundStyle(.white).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "play.circle.fill").font(.title2)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
             Text(detail).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
             Spacer(minLength: 2)
             if let t = flash.titres.first {
@@ -569,10 +613,6 @@ struct CarteFlashNetflix: View {
             Rectangle().fill(Color("Rouge")).frame(width: 4)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10))
         }
-        .overlay(alignment: .bottomTrailing) {
-            Image(systemName: "play.circle.fill").font(.system(size: 26))
-                .foregroundStyle(.white.opacity(0.9)).padding(10)
-        }
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(nouveau ? Color.tandemCiel.opacity(0.8) : Color.white.opacity(0.08), lineWidth: nouveau ? 1.5 : 1)
@@ -586,16 +626,26 @@ struct TitreTop10: View {
     /// Les videos du Top 10, pour « Voir tout » (Michael, 20/12).
     var videos: [Video] = []
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        // « Voir tout » sur la meme ligne que le titre, comme les autres
+        // rangees (Michael, 25/12 : il etait decale, avec un vide dessous).
+        // Sans la place, « du moment » s'efface.
+        ViewThatFits(in: .horizontal) {
+            ligne(duMoment: true)
+            ligne(duMoment: false)
+        }
+        .padding(.horizontal)
+    }
+
+    private func ligne(duMoment: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Image("LogoLancement").resizable().scaledToFit().frame(height: 40)
-            Text("TOP 10").font(.system(size: 26, weight: .black)).tracking(1)
+            Text("TOP 10").taille(26, .black, relativeTo: .title).tracking(1)
                 .foregroundStyle(.white).lineLimit(1).fixedSize()
-            Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-            // « Voir tout » sur sa propre ligne (Michael, 20/12).
+            if duMoment {
+                Text("du moment").font(.subheadline.weight(.semibold)).foregroundStyle(Color.tandemCiel)
+                    .lineLimit(1).fixedSize()
+            }
+            Spacer(minLength: 8)
             if !videos.isEmpty {
                 NavigationLink { Top10Ecran(videos: videos) } label: {
                     HStack(spacing: 2) {
@@ -604,10 +654,10 @@ struct TitreTop10: View {
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.tandemCiel)
+                    .fixedSize()
                 }
             }
         }
-        .padding(.horizontal)
     }
 }
 
@@ -725,7 +775,7 @@ struct CarteRadioVoiture: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text("NOUVEAU")
-                        .font(.system(size: 9, weight: .heavy)).tracking(0.5)
+                        .taille(9, .heavy, relativeTo: .caption2).tracking(0.5)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Color("Rouge"), in: RoundedRectangle(cornerRadius: 3))

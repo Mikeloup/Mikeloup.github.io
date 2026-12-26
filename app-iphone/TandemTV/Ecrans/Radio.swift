@@ -54,7 +54,7 @@ struct RadioEcran: View {
                 .padding(.horizontal)
 
                 HStack(spacing: 36) {
-                    RoutePicker().frame(width: 44, height: 44).opacity(0)   // equilibre
+                    MinuteurRadio().frame(width: 44, height: 44)
                     Button {
                         if directActif { lecteur.basculer() } else { lecteur.ecouterDirect() }
                     } label: {
@@ -72,6 +72,14 @@ struct RadioEcran: View {
                     }
                     .accessibilityLabel(directActif && lecteur.enLecture ? "Pause" : "Écouter Tandem Radio")
                     RoutePicker().frame(width: 44, height: 44)
+                }
+
+                // Partager (Michael, 25/12) : le bouche-a-oreille, souvent par WhatsApp.
+                ShareLink(item: URL(string: "https://www.tandemtv.net/tandem-radio/")!,
+                          message: Text("J'écoute Tandem Radio")) {
+                    Label("Partager", systemImage: "square.and.arrow.up")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.tandemCiel)
                 }
 
                 if let e = lecteur.erreur {
@@ -130,7 +138,7 @@ private struct AuProgramme: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { maintenant = $0 }
+        .horloge(toutes: 30) { maintenant = $0 }
     }
 
     private func ligne(_ heure: String, _ emission: String, _ titre: String) -> some View {
@@ -158,4 +166,34 @@ struct RoutePicker: UIViewRepresentable {
         return v
     }
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
+
+/// Minuteur de sommeil : arreter la radio dans 15, 30 ou 60 minutes (25/12).
+private struct MinuteurRadio: View {
+    @EnvironmentObject private var lecteur: LecteurAudio
+
+    var body: some View {
+        Menu {
+            if lecteur.finMinuteur != nil {
+                Button("Annuler le minuteur", systemImage: "xmark") { lecteur.minuteur(minutes: nil) }
+            }
+            ForEach([15, 30, 60], id: \.self) { m in
+                Button("Arrêter dans \(m) min") { lecteur.minuteur(minutes: m) }
+            }
+        } label: {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                VStack(spacing: 1) {
+                    Image(systemName: lecteur.finMinuteur == nil ? "moon.zzz" : "moon.zzz.fill")
+                        .font(.title3)
+                    if let fin = lecteur.finMinuteur {
+                        Text("\(max(1, Int(ceil(fin.timeIntervalSince(ctx.date) / 60)))) min")
+                            .font(.caption2.monospacedDigit().bold())
+                    }
+                }
+                .foregroundStyle(lecteur.finMinuteur == nil ? .white : Color.tandemCiel)
+                .frame(width: 44, height: 44)
+            }
+        }
+        .accessibilityLabel("Minuteur de la radio")
+    }
 }

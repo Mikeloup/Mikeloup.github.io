@@ -11,7 +11,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "27"
+    CURRENT_PROJECT_VERSION: "38"
     # Compte Apple Developer de Michael Wolf (Individual), actif depuis le 18/12.
     DEVELOPMENT_TEAM: 589AX83Q87
     DEVELOPMENT_LANGUAGE: fr
@@ -56,6 +56,9 @@ targets:
       properties:
         CFBundleDisplayName: Tandem TV
         CFBundleDevelopmentRegion: fr
+        # Siri comprend aussi « Tandem Radio » (25/12).
+        INAlternativeAppNames:
+          - INAlternativeAppName: Tandem Radio
         CFBundleLocalizations: [fr]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

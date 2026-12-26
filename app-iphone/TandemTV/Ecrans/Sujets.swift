@@ -87,7 +87,7 @@ struct SujetEcran: View {
                         .clipped()
                         .overlay(alignment: .bottomTrailing) {
                             if !sujet.credit.isEmpty {
-                                Text(sujet.credit).font(.system(size: 9)).foregroundStyle(.white.opacity(0.8))
+                                Text(sujet.credit).taille(9, relativeTo: .caption2).foregroundStyle(.white.opacity(0.8))
                                     .padding(4).background(.black.opacity(0.4)).padding(6)
                             }
                         }

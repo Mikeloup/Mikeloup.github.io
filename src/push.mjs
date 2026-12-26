@@ -206,9 +206,51 @@ export const SEGMENT_FANTOME = 'Subscribed Users';
  * segment dit QUI, le canal dit PAR QUOI. Les séparer, c'est rouvrir la porte
  * à ce qu'un des deux chemins en oublie un.
  */
-export function destinataires() {
+export function destinataires(sujet, { config = {}, maintenant = Date.now() } = {}) {
+  const etiquette = ETIQUETTES[sujet];
+  if (etiquette && config.push?.respecterChoixApp === true) {
+    // Option « Chabbat et fêtes » de l'app (25/12) : l'iPhone pose
+    // silence_debut / silence_fin (secondes Unix) pour le prochain Chabbat ou
+    // la prochaine fête de sa ville. On ne vise que ceux qui ne sont PAS dans
+    // leur fenêtre. OneSignal lit les filtres comme des ET, coupés par des OU :
+    // on répète donc l'étiquette du sujet dans chaque groupe.
+    const t = String(Math.floor(maintenant / 1000));
+    const sujetOk = { field: 'tag', key: etiquette, relation: 'not_exists' };
+    return {
+      target_channel: 'push',
+      filters: [
+        sujetOk, { field: 'tag', key: SILENCE.fin, relation: 'not_exists' },
+        { operator: 'OR' },
+        sujetOk, { field: 'tag', key: SILENCE.fin, relation: '<', value: t },
+        { operator: 'OR' },
+        sujetOk, { field: 'tag', key: SILENCE.debut, relation: '>', value: t },
+      ],
+    };
+  }
   return { target_channel: 'push', included_segments: [SEGMENT] };
 }
+
+// -----------------------------------------------------------------------------
+// LE CHOIX DES NOTIFICATIONS DANS L'APP IPHONE (24/12, valide par Michael le 19/12).
+//
+// Par defaut, on recoit tout. Dans l'app, couper « Flash Info » ou « Nouvelles
+// videos » pose chez OneSignal l'etiquette « sans_flash » ou « sans_videos ».
+// On vise alors ceux qui n'ont PAS l'etiquette : les abonnes du site n'en ont
+// jamais, ils continuent de tout recevoir.
+//
+// INTERRUPTEUR ETEINT TANT QU'UN ESSAI N'A PAS ETE FAIT. Un filtre remplace
+// le segment « Total Subscriptions », celui qui a ete eprouve. Tant que
+// push.respecterChoixApp n'est pas a true dans site.config.json, rien ne
+// change : meme segment, memes destinataires. On l'allume apres un envoi
+// d'essai reussi depuis le tableau de bord OneSignal (« Test & preview »,
+// jamais sur tout le monde).
+// -----------------------------------------------------------------------------
+
+/** Etiquette OneSignal posee par l'app quand on coupe un sujet. */
+export const ETIQUETTES = { flash: 'sans_flash', videos: 'sans_videos' };
+
+/** Fenêtre de silence posée par l'option « Chabbat et fêtes » de l'app (25/12). */
+export const SILENCE = { debut: 'silence_debut', fin: 'silence_fin' };
 
 // -----------------------------------------------------------------------------
 // LE PLAFOND DU JOUR.  POSÉ LE 10 DÉCEMBRE AU SOIR, AVANT D'EN AVOIR BESOIN.

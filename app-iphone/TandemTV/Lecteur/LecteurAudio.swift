@@ -3,6 +3,7 @@ import Combine
 import MediaPlayer
 import CoreImage
 import UIKit
+import Vision
 
 /// Le seul lecteur audio de l'app : le direct de Tandem Radio, ou un Flash
 /// Info. Il sert a la fois l'iPhone, l'ecran verrouille et CarPlay.
@@ -21,6 +22,8 @@ final class LecteurAudio: ObservableObject {
     @Published private(set) var enLecture = false
     @Published private(set) var enAttente = false
     @Published private(set) var titreEnCours = ""
+    /// Quand l'app a vu commencer l'emission en cours (nil si deja commencee).
+    private var debutTitre: Date?
     /// Visuel de l'emission en cours (direct) ; nil = logo de la radio.
     @Published private(set) var visuelEmission: UIImage?
     private var adresseVisuel: URL?
@@ -109,6 +112,16 @@ final class LecteurAudio: ObservableObject {
         }
     }
 
+    /// « Emission — sujet » publie par la radio, en deux morceaux. Sans
+    /// tiret : tout est le sujet, l'emission reste le nom de la radio.
+    var morceauxTitre: (emission: String, sujet: String) {
+        let parts = titreEnCours.components(separatedBy: " — ")
+        guard parts.count >= 2 else { return (nomRadio, titreEnCours) }
+        let e = parts[0].trimmingCharacters(in: .whitespaces)
+        let t = parts.dropFirst().joined(separator: " — ").trimmingCharacters(in: .whitespaces)
+        return (e.isEmpty ? nomRadio : e, t.isEmpty ? e : t)
+    }
+
     /// Ce qui passe a la TV maintenant, d'apres la grille.
     var programmeTV: String {
         guard let p = Contenu.shared.antenne().enCours else { return "" }
@@ -150,6 +163,29 @@ final class LecteurAudio: ObservableObject {
             return
         }
         demarrer(url: url, source: .flash(flash))
+    }
+
+    // MARK: Minuteur (Michael, 25/12) : « arrêter dans 15, 30 ou 60 minutes »
+
+    @Published private(set) var finMinuteur: Date?
+    private var minuteurArret: Timer?
+
+    func minuteur(minutes: Int?) {
+        minuteurArret?.invalidate()
+        minuteurArret = nil
+        guard let minutes else { finMinuteur = nil; return }
+        let fin = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        finMinuteur = fin
+        // Le son garde l'app eveillee en arriere-plan : le minuteur tourne.
+        let t = Timer(fire: fin, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                self?.pause()
+                self?.finMinuteur = nil
+                self?.minuteurArret = nil
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        minuteurArret = t
     }
 
     func basculer() {
@@ -295,14 +331,23 @@ final class LecteurAudio: ObservableObject {
     /// Ecran verrouille, Centre de controle et CarPlay lisent ces infos.
     private func majInfos() {
         guard source != nil else { return }
+        // Radio : le sujet de l'episode en grand, l'emission dessous (25/12).
+        let m = morceauxTitre
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? titreEnCours
+            MPMediaItemPropertyTitle: source == .direct && !titreEnCours.isEmpty ? m.sujet
                 : (source == .tvSon ? sousTitreAffiche : titreAffiche),
-            MPMediaItemPropertyArtist: source == .direct ? nomRadio
+            MPMediaItemPropertyArtist: source == .direct ? (titreEnCours.isEmpty ? nomRadio : m.emission)
                 : (source == .tvSon ? "Tandem TV" : "Flash Info · Tandem TV"),
             MPNowPlayingInfoPropertyPlaybackRate: enLecture ? 1.0 : 0.0,
         ]
-        if source == .direct || source == .tvSon {
+        if source == .direct, let debut = debutTitre, let fin = aSuivre?.debut,
+           fin > Date(), fin.timeIntervalSince(debut) > 60 {
+            // Debut vu par l'app et fin annoncee par le programmateur : une
+            // barre avec le temps de l'emission au lieu de « EN DIRECT ».
+            info[MPNowPlayingInfoPropertyIsLiveStream] = false
+            info[MPMediaItemPropertyPlaybackDuration] = fin.timeIntervalSince(debut)
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Date().timeIntervalSince(debut)
+        } else if source == .direct || source == .tvSon {
             info[MPNowPlayingInfoPropertyIsLiveStream] = true
         } else if let item = player.currentItem {
             let d = item.duration.seconds
@@ -368,6 +413,9 @@ final class LecteurAudio: ObservableObject {
                     await MainActor.run {
                         guard let self else { return }
                         if self.titreEnCours != texte {
+                            // Un changement vu en direct = le debut de l'emission.
+                            // Le premier releve ne dit pas quand elle a commence.
+                            self.debutTitre = self.titreEnCours.isEmpty ? nil : Date()
                             self.titreEnCours = texte
                             self.majInfos()
                         }
@@ -519,57 +567,59 @@ final class LecteurAudio: ObservableObject {
     /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image
     /// entiere sur un fond flou tire d'elle-meme, le nom de l'emission dessous.
     nonisolated private static func pochette(_ image: UIImage, nom: String, sous texteSous: String = "sur Tandem Radio") -> UIImage {
+        // Carre rempli par la photo, recadre sur les visages, sans bandes ni
+        // petit texte (Michael, 25/12). Visages trop ecartes pour un carre
+        // (deux invites aux deux bords) : l'image entiere sur sa propre copie floue.
         let c: CGFloat = 1000
-        let w = image.size.width, h = image.size.height
-        guard w > 0, h > 0 else { return image }
-        // Fond : l'image agrandie pour remplir, floutee et assombrie.
-        var fond: UIImage?
-        if let ci = CIImage(image: image) {
-            let k = max(c / w, c / h)
-            let agrandie = ci.transformed(by: CGAffineTransform(scaleX: k, y: k))
-            let floue = agrandie.clampedToExtent()
-                .applyingGaussianBlur(sigma: 40)
-                .cropped(to: agrandie.extent)
-            let ctx = CIContext()
-            if let cg = ctx.createCGImage(floue, from: floue.extent) { fond = UIImage(cgImage: cg) }
+        guard var cg = image.cgImage else { return image }
+        // Vignette YouTube « hqdefault » en 4:3 : bandes noires en haut et en bas.
+        if abs(CGFloat(cg.width) / CGFloat(max(cg.height, 1)) - 4.0 / 3.0) < 0.03 {
+            let W = CGFloat(cg.width), H = CGFloat(cg.height)
+            let hauteur = (W * 9 / 16).rounded()
+            if let coupe = cg.cropping(to: CGRect(x: 0, y: ((H - hauteur) / 2).rounded(), width: W, height: hauteur)) { cg = coupe }
         }
+        let w = CGFloat(cg.width), h = CGFloat(cg.height)
+        guard w > 0, h > 0 else { return image }
+        let cote = min(w, h)
+        // Visages (Vision : coordonnees 0-1, origine en bas a gauche).
+        let requete = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([requete])
+        // Seulement des visages nets (pas un motif du decor ou du texte).
+        var visages = (requete.results ?? []).filter { $0.confidence >= 0.7 }
+            .map { $0.boundingBox }.filter { $0.width >= 0.07 }
+        if let plusGrand = visages.map(\.width).max() { visages = visages.filter { $0.width >= plusGrand * 0.45 } }
+        var centreX = w / 2, centreY = h / 2
+        var entiere = false
+        if !visages.isEmpty {
+            let x0 = visages.map(\.minX).min()! * w, x1 = visages.map(\.maxX).max()! * w
+            let y0 = (1 - visages.map(\.maxY).max()!) * h, y1 = (1 - visages.map(\.minY).min()!) * h
+            if x1 - x0 <= cote * 0.9 && y1 - y0 <= cote * 0.9 {
+                centreX = (x0 + x1) / 2
+                centreY = (y0 + y1) / 2
+            } else { entiere = true }
+        }
+        let photo = UIImage(cgImage: cg)
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { r in
-            let g = r.cgContext
-            UIColor(red: 0.04, green: 0.03, blue: 0.12, alpha: 1).setFill()
-            g.fill(CGRect(x: 0, y: 0, width: c, height: c))
-            if let fond {
-                let k = max(c / fond.size.width, c / fond.size.height)
-                let fw = fond.size.width * k, fh = fond.size.height * k
-                fond.draw(in: CGRect(x: (c - fw) / 2, y: (c - fh) / 2, width: fw, height: fh))
-                UIColor.black.withAlphaComponent(0.45).setFill()
-                g.fill(CGRect(x: 0, y: 0, width: c, height: c))
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { _ in
+            if entiere {
+                // Fond : la photo agrandie et floutee ; dessus, la photo entiere.
+                if let ci = CIImage(image: photo) {
+                    let k = c / min(w, h)
+                    let floue = ci.transformed(by: CGAffineTransform(scaleX: k, y: k)).clampedToExtent()
+                        .applyingGaussianBlur(sigma: 30).cropped(to: CGRect(x: 0, y: 0, width: w * k, height: h * k))
+                    if let fond = CIContext().createCGImage(floue, from: floue.extent) {
+                        let fw = w * k, fh = h * k
+                        UIImage(cgImage: fond).draw(in: CGRect(x: (c - fw) / 2, y: (c - fh) / 2, width: fw, height: fh))
+                    }
+                }
+                let ih = h * c / w
+                photo.draw(in: CGRect(x: 0, y: (c - ih) / 2, width: c, height: ih))
+            } else {
+                let x = min(max(centreX - cote / 2, 0), w - cote)
+                let y = min(max(centreY - cote / 2, 0), h - cote)
+                let k = c / cote
+                photo.draw(in: CGRect(x: -x * k, y: -y * k, width: w * k, height: h * k))
             }
-            // Image entiere, coins arrondis, ombre.
-            let iw = c, ih = min(c * 0.72, h * c / w)
-            let cadre = CGRect(x: (c - iw) / 2, y: (c - ih) / 2 - 60, width: iw, height: ih)
-            let chemin = UIBezierPath(roundedRect: cadre, cornerRadius: 28)
-            g.saveGState()
-            g.setShadow(offset: CGSize(width: 0, height: 20), blur: 40, color: UIColor.black.withAlphaComponent(0.55).cgColor)
-            UIColor.black.setFill(); chemin.fill()
-            g.restoreGState()
-            g.saveGState(); chemin.addClip()
-            let k = max(iw / w, ih / h)
-            image.draw(in: CGRect(x: cadre.midX - w * k / 2, y: cadre.midY - h * k / 2, width: w * k, height: h * k))
-            g.restoreGState()
-            // Nom de l'emission.
-            let centre = NSMutableParagraphStyle(); centre.alignment = .center
-            let titre = NSAttributedString(string: nom.uppercased(), attributes: [
-                .font: UIFont.systemFont(ofSize: 72, weight: .heavy),
-                .foregroundColor: UIColor.white, .paragraphStyle: centre,
-            ])
-            let sous = NSAttributedString(string: texteSous, attributes: [
-                .font: UIFont.systemFont(ofSize: 40, weight: .medium),
-                .foregroundColor: UIColor(red: 0.82, green: 0.84, blue: 1, alpha: 1), .paragraphStyle: centre,
-            ])
-            let y = cadre.maxY + 40
-            titre.draw(with: CGRect(x: 40, y: y, width: c - 80, height: 90), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
-            sous.draw(with: CGRect(x: 40, y: y + 95, width: c - 80, height: 55), options: .usesLineFragmentOrigin, context: nil)
         }
     }
 }

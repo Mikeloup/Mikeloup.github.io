@@ -35,6 +35,7 @@ import * as insta from './src/instagram.mjs';
 import * as push from './src/push.mjs';
 import { videosAPartager } from './src/partage.mjs';
 import { ficheDuSoir } from './tools/ce-soir.mjs';
+import { categoriesPourApp } from './src/categories.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, 'dist');
@@ -2059,6 +2060,12 @@ async function main() {
         video: e.videos?.['16x9'] || '',
       })),
   ));
+  // Catégories des vidéos (26/12) : pastilles de l'onglet Vidéos et des
+  // émissions de l'app. Classement relu + automatique pour les nouvelles.
+  await writeFile('app/categories.json', JSON.stringify(categoriesPourApp(
+    allVideos,
+    await readJson(path.join(ROOT, 'data', 'categories-videos.json'), null),
+  )));
   // La grille, pour « En ce moment / Ensuite » de l'accueil de l'app. Les
   // heures sont celles d'Israel, comme sur la page /grille/.
   await writeFile('app/grille.json', JSON.stringify(
@@ -2071,6 +2078,7 @@ async function main() {
           emission: x.emission || '',
           titre: x.titre || '',
           video: x.videoId || '',
+          duree: x.duree || 0,
           fixe: !!x.heureExacte,
         })),
     })),
@@ -2154,6 +2162,24 @@ async function main() {
     + `Sitemap: ${config.siteUrl}/sitemap-video.xml\n`
     + `Sitemap: ${config.siteUrl}/sitemap-news.xml\n`);
   await writeFile('.nojekyll', '');
+
+  // Liens universels de l'app iPhone (Michael, 25/12) : un lien tandemtv.net
+  // vers une video, le Flash ou la radio, touche dans WhatsApp, ouvre l'app
+  // si elle est installee (sinon le site, comme avant). Apple lit ce fichier
+  // a l'installation de l'app. .nojekyll ci-dessus permet de servir .well-known.
+  await writeFile('.well-known/apple-app-site-association', JSON.stringify({
+    applinks: {
+      details: [{
+        appIDs: ['589AX83Q87.net.tandemtv.app'],
+        components: [
+          { '/': '/video/*', comment: 'une video' },
+          { '/': '/flash-info/*', comment: 'le Flash Info' },
+          { '/': '/flash/*', comment: 'ancienne adresse du Flash' },
+          { '/': '/tandem-radio/*', comment: 'la radio' },
+        ],
+      }],
+    },
+  }, null, 2));
 
   // Manifeste : permet l'ajout à l'écran d'accueil (et les notifications sur iOS).
   await writeFile('manifest.webmanifest', JSON.stringify({
@@ -3058,7 +3084,7 @@ async function notifyNewVideos(config, allVideos, known) {
       // dur, et il nommait un segment qui n'existe pas chez OneSignal
       // (« Subscribed Users »). Aucune notification de nouvelle video n'est
       // donc jamais partie non plus. Voir le commentaire de push.SEGMENT.
-      ...push.destinataires(),
+      ...push.destinataires('videos', { config }),
       headings: { en: fill(config.push?.titleTemplate || 'Nouvelle vidéo · {emission}', video) },
       contents: { en: fill(config.push?.bodyTemplate || '{titre}', video) },
       // Navigateur : la page de la video. App iPhone : la video dans l'app.

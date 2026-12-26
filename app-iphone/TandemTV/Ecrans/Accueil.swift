@@ -23,6 +23,19 @@ struct AccueilEcran: View {
         return Array(contenu.videos.filter { memoire.suivies.contains($0.emissionSlug) }.prefix(10))
     }
 
+    /// Les premieres « Nouveautes », visibles sans faire defiler : on ne les
+    /// remontre pas en tete des rangees d'emissions (Michael, 25/12 : la meme
+    /// video de Goldin ouvrait deux rubriques de suite).
+    private var dejaVues: Set<String> { Set(contenu.videos.prefix(3).map(\.id)) }
+
+    /// « Ils parlent de Tandem TV » : d'abord les articles qui nomment Tandem
+    /// (invites, interviews), les plus recents en tete, puis tous les autres,
+    /// sans en retirer (Michael, 25/12 : Blast ouvrait la rangee).
+    private var mediasVitrine: [ReferenceMedia] {
+        let nomment = contenu.medias.filter { $0.titre.localizedCaseInsensitiveContains("tandem") }
+        return nomment + contenu.medias.filter { !$0.titre.localizedCaseInsensitiveContains("tandem") }
+    }
+
     /// Top 10 : les videos les plus vues parmi celles du mois (vues YouTube).
     private var top10: [Video] {
         let limite = Date().addingTimeInterval(-30 * 86_400)
@@ -56,16 +69,48 @@ struct AccueilEcran: View {
                     .padding(.horizontal)
                     .padding(.top, 16)
 
+                // Ordre de l'accueil (Michael, 25/12) : TV, radio, ce qu'on a
+                // commence, les videos, le Flash, puis le reste. Les cartes
+                // d'explication tout en bas, reunies en une seule.
                 VStack(alignment: .leading, spacing: 28) {
                     InvitationNotifications()
                         .padding(.horizontal)
 
                     if let v = aReprendre {
-                        RangeeTandem(titre: "Reprendre la lecture") {
+                        RangeeTandem(titre: "Reprendre la lecture", lien: AnyView(HistoriqueEcran())) {
                             NavigationLink(value: v) {
                                 CarteReprendre(video: v, position: memoire.positions[v.id] ?? 0)
                             }
                             .buttonStyle(.plain)
+                        }
+                    }
+
+                    // « Ma liste » (Michael, 25/12), juste apres « Reprendre ».
+                    let liste = memoire.maListe.compactMap { contenu.video($0) }
+                    if !liste.isEmpty {
+                        RangeeTandem(titre: "Ma liste", lien: AnyView(HistoriqueEcran())) {
+                            ForEach(liste) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }
+                                    .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if contenu.videos.isEmpty {
+                        EtatVide(texte: "Impossible de joindre tandemtv.net.")
+                    } else {
+                        RangeeTandem(titre: "Nouveautés", action: { onglet = .emissions }) {
+                            ForEach(contenu.videos.prefix(14)) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if !nouveautesSuivies.isEmpty {
+                        RangeeTandem(titre: "Vos émissions") {
+                            ForEach(nouveautesSuivies) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
+                            }
                         }
                     }
 
@@ -80,13 +125,8 @@ struct AccueilEcran: View {
                         }
                     }
 
-                    if !nouveautesSuivies.isEmpty {
-                        RangeeTandem(titre: "Vos émissions") {
-                            ForEach(nouveautesSuivies) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
+                    // Les rendez-vous du soir (Michael, 25/12).
+                    CeSoirTV()
 
                     if top10.count >= 3 {
                         VStack(alignment: .leading, spacing: 10) {
@@ -98,14 +138,18 @@ struct AccueilEcran: View {
                                     }
                                 }
                                 .padding(.horizontal)
-                                .padding(.top, 14)
+                                .padding(.top, 2)
                             }
                         }
                     }
 
-                    // Descendue sous le Top 10 (Michael, 19/12).
-                    CarteRadioVoiture()
-                        .padding(.horizontal)
+                    ForEach(contenu.emissions.prefix(3)) { e in
+                        RangeeTandem(titre: e.titre, lien: AnyView(EmissionEcran(emission: e))) {
+                            ForEach(contenu.videos(de: e).filter { !dejaVues.contains($0.id) }.prefix(10)) { v in
+                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
+                            }
+                        }
+                    }
 
                     // Les rubriques de Plus, visibles des l'accueil (Michael, 19/12 :
                     // « sinon elles ne seront jamais vues »).
@@ -130,33 +174,22 @@ struct AccueilEcran: View {
                         }.buttonStyle(.plain)
                     }
 
-                    if contenu.videos.isEmpty {
-                        EtatVide(texte: "Impossible de joindre tandemtv.net.")
-                    } else {
-                        RangeeTandem(titre: "Nouveautés", action: { onglet = .emissions }) {
-                            ForEach(contenu.videos.prefix(14)) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-
-                    ForEach(contenu.emissions.prefix(3)) { e in
-                        RangeeTandem(titre: e.titre, lien: AnyView(EmissionEcran(emission: e))) {
-                            ForEach(contenu.videos(de: e).prefix(10)) { v in
-                                NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-
                     SondageCarte()
                         .padding(.horizontal)
 
                     MotDuJourCarte()
                         .padding(.horizontal)
 
+                    // Une seule carte pratique, en bas (Michael, 25/12) : la tele,
+                    // l'app avec CarPlay et Siri, la radio, YouTube, le site.
+                    OuNousRegarder(
+                        ouvrirTV: { UserDefaults.standard.set("tv", forKey: "direct"); onglet = .radio },
+                        ouvrirRadio: { UserDefaults.standard.set("radio", forKey: "direct"); onglet = .radio })
+                        .padding(.horizontal)
+
                     if !contenu.medias.isEmpty {
                         RangeeTandem(titre: "Ils parlent de Tandem TV") {
-                            ForEach(contenu.medias.prefix(8)) { r in
+                            ForEach(mediasVitrine.prefix(8)) { r in
                                 CarteMedia(reference: r)
                             }
                         }
@@ -243,8 +276,11 @@ struct Bienvenue: View {
         }
         .padding(.horizontal)
         .padding(.top, 8)
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { maintenant = $0 }
-        .task(id: memoire.ville) { chabbat = await Chabbat.charger(memoire.ville) }
+        .horloge(toutes: 60) { maintenant = $0 }
+        .task(id: memoire.ville) {
+            chabbat = await Chabbat.charger(memoire.ville)
+            await Notifications.majSilenceChabbat(ville: memoire.ville)
+        }
     }
 
     private func ligneChabbat(_ c: Chabbat) -> String {
@@ -300,7 +336,7 @@ struct MotDuJourCarte: View {
             }
             Spacer(minLength: 8)
             Text(m.hebreu)
-                .font(.system(size: 30, weight: .bold))
+                .taille(30, .bold, relativeTo: .title)
                 .foregroundStyle(.white)
                 .environment(\.layoutDirection, .rightToLeft)
         }
@@ -450,7 +486,7 @@ struct TuileTV: View {
         .onAppear { player?.play() }
         .onDisappear { player?.pause(); coupe() }
         .onChange(of: lecteur.enLecture) { _, joue in if joue { coupe() } }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     private func coupe() {
@@ -551,7 +587,7 @@ struct TeleALaUne: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Tandem TV").font(.system(size: 26, weight: .black))
+                            Text("Tandem TV").taille(26, .black, relativeTo: .title)
                             if let p = antenne.enCours {
                                 Text(p.emission).font(.subheadline.weight(.semibold)).lineLimit(1)
                             }
@@ -596,7 +632,7 @@ struct TeleALaUne: View {
         }
         .onAppear { player?.play() }
         .onDisappear { player?.pause() }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { horloge = $0 }
+        .horloge(toutes: 30) { horloge = $0 }
     }
 
     private func ouvrirLeDirect() {
@@ -717,7 +753,7 @@ struct ALaUne: View {
                 .foregroundStyle(Color("Rouge"))
                 .lineLimit(1)
             Text(video.titre)
-                .font(.system(size: 26, weight: .black))
+                .taille(26, .black, relativeTo: .title)
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .minimumScaleFactor(0.8)

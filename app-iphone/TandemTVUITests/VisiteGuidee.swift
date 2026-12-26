@@ -8,7 +8,7 @@ final class VisiteGuidee: XCTestCase {
     func testVisite() throws {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["-siteBase", ProcessInfo.processInfo.environment["SITE_BASE"] ?? "http://localhost:8000/"]
+        app.launchArguments = ["-siteBase", ProcessInfo.processInfo.environment["SITE_BASE"] ?? "http://localhost:8000/", "-bienvenueVue", "YES"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         pause(9)

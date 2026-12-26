@@ -7,20 +7,51 @@ struct VideoEcran: View {
     @EnvironmentObject private var lecteur: LecteurAudio
 
     @State private var resumeOuvert = false
+    @State private var lecteurPret = false
+    @ObservedObject private var memoire = Memoire.shared
+
+    private var lienEcrire: URL? {
+        let adresse = contenu.config.liens.contact.isEmpty ? "contact@tandemtv.org" : contenu.config.liens.contact
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = adresse
+        c.queryItems = [URLQueryItem(name: "subject", value: "\(video.emission) : \(video.titre)")]
+        return c.url
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0)
+                LecteurYouTube(id: video.id, depart: Memoire.shared.positions[video.id] ?? 0, pret: $lecteurPret)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .background(.black)
+                    // La vignette et un bouton lecture le temps que YouTube
+                    // charge, au lieu d'un rectangle noir (Michael, 25/12).
+                    .overlay {
+                        if !lecteurPret {
+                            ZStack {
+                                Color.black
+                                AsyncImage(url: video.vignette) { i in i.resizable().scaledToFill() } placeholder: { Color.black }
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 26, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 64, height: 64)
+                                    .background(Color("Rouge"), in: Circle())
+                                    .shadow(color: .black.opacity(0.4), radius: 8)
+                            }
+                            .clipped()
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.25), value: lecteurPret)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(video.emission.uppercased())
                         .font(.caption.weight(.heavy)).tracking(1)
                         .foregroundStyle(Color("Rouge"))
                     Text(video.titre)
-                        .font(.system(size: 24, weight: .black))
+                        .taille(24, .black, relativeTo: .title2)
                         .foregroundStyle(.white)
                     HStack(spacing: 10) {
                         if let d = video.date { Text(Formats.court.string(from: d)) }
@@ -29,11 +60,20 @@ struct VideoEcran: View {
                     }
                     .font(.footnote).foregroundStyle(.secondary)
 
-                    HStack(spacing: 26) {
+                    HStack(spacing: 8) {
+                        Button { memoire.basculerMaListe(video.id) } label: {
+                            Action(icone: memoire.dansMaListe(video.id) ? "checkmark" : "plus",
+                                   texte: "Ma liste")
+                        }
                         ShareLink(item: video.lienSite) { Action(icone: "square.and.arrow.up", texte: "Partager") }
                         Link(destination: video.lienYouTube) { Action(icone: "play.rectangle.fill", texte: "YouTube") }
                         Button { LecteurAudio.shared.ecouterDirect() } label: {
                             Action(icone: "dot.radiowaves.left.and.right", texte: "Radio")
+                        }
+                        // « Nous écrire » (Michael, 25/12) : une question a l'invite ou
+                        // une reaction a l'emission, sur la boite de contact.
+                        if let mail = lienEcrire {
+                            Link(destination: mail) { Action(icone: "envelope.fill", texte: "Nous écrire") }
                         }
                     }
                     .buttonStyle(.plain)
@@ -55,6 +95,20 @@ struct VideoEcran: View {
                 }
                 .padding(.horizontal)
 
+                // « Avec… » (beta-testeur, 26/12 : « c'est qui ? »).
+                let gens = contenu.personnes(de: video)
+                if !gens.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(gens.count > 1 ? "Les intervenants" : "L'intervenant")
+                            .font(Police.titre(19)).foregroundStyle(.white)
+                        ForEach(gens) { p in
+                            NavigationLink { PersonneEcran(personne: p) } label: { LigneIntervenant(personne: p) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+
                 let autres = contenu.videos.filter { $0.emissionSlug == video.emissionSlug && $0.id != video.id }.prefix(10)
                 if !autres.isEmpty {
                     Rangee(titre: "Dans la même émission") {
@@ -73,6 +127,38 @@ struct VideoEcran: View {
     }
 }
 
+/// Un intervenant sous la video : photo, nom, une ligne, et sa fiche.
+struct LigneIntervenant: View {
+    let personne: Personne
+
+    private var ligne: String {
+        if !personne.role.isEmpty { return personne.role }
+        let t = personne.texte.split(separator: ".").first.map(String.init) ?? ""
+        return t.trimmingCharacters(in: .whitespaces)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PortraitPersonne(personne: personne)
+                .frame(width: 52, height: 52)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(Color.tandemCiel.opacity(0.5), lineWidth: 1.5))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(personne.nom).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                if !ligne.isEmpty {
+                    Text(ligne).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
 struct Action: View {
     let icone: String
     let texte: String
@@ -82,8 +168,9 @@ struct Action: View {
             Image(systemName: icone).font(.title3)
                 .frame(width: 48, height: 48)
                 .background(.white.opacity(0.1), in: Circle())
-            Text(texte).font(.caption2)
+            Text(texte).font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
         }
+        .frame(width: 62)
         .foregroundStyle(.white)
     }
 }
@@ -94,11 +181,21 @@ struct LecteurYouTube: UIViewRepresentable {
     let id: String
     /// Ou reprendre (secondes) : la position notee la derniere fois.
     var depart: Double = 0
+    /// Passe a vrai quand la page de YouTube est chargee (la vignette s'efface).
+    var pret: Binding<Bool>? = nil
 
-    final class Coordinateur {
+    final class Coordinateur: NSObject, WKNavigationDelegate {
         weak var vue: WKWebView?
         var minuteur: Timer?
+        var pret: Binding<Bool>?
         deinit { minuteur?.invalidate() }
+        func montrer() { DispatchQueue.main.async { self.pret?.wrappedValue = true } }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // Le lecteur se dessine un instant apres la fin du chargement.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.montrer() }
+        }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { montrer() }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { montrer() }
     }
 
     func makeCoordinator() -> Coordinateur { Coordinateur() }
@@ -111,7 +208,11 @@ struct LecteurYouTube: UIViewRepresentable {
         w.scrollView.isScrollEnabled = false
         w.isOpaque = false
         w.backgroundColor = .black
+        context.coordinator.pret = pret
+        w.navigationDelegate = context.coordinator
         charger(w)
+        // Filet : jamais plus de 6 s de vignette.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak co = context.coordinator] in co?.montrer() }
         // Toutes les 5 s, on note ou en est la video (pour « Reprendre »).
         context.coordinator.vue = w
         let videoId = id

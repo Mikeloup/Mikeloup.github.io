@@ -186,7 +186,7 @@ ep('LE SEGMENT FANTOME A DISPARU DU CODE ACTIF DES DEUX CHEMINS', () => {
 });
 ep('ET LES DEUX APPELLENT LA MEME REGLE', () => {
   for (const f of ['./notification-flash.mjs', '../build.mjs']) {
-    assert.match(actif(f), /push\.destinataires\(\)/, f);
+    assert.match(actif(f), /push\.destinataires\(/, f);
   }
 });
 ep('aucun des deux ne reecrit included_segments a la main', () => {

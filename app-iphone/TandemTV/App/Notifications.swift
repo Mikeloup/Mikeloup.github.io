@@ -16,6 +16,7 @@ enum Notifications {
         OneSignal.setConsentRequired(true)
         if UserDefaults.standard.bool(forKey: cleAccord) { OneSignal.setConsentGiven(true) }
         OneSignal.initialize(appId, withLaunchOptions: options)
+        if UserDefaults.standard.bool(forKey: cleAccord) { resynchroniser() }
         // Ceux qui avaient deja accepte avant cette version (testeurs) gardent leurs alertes.
         UNUserNotificationCenter.current().getNotificationSettings { reglages in
             guard reglages.authorizationStatus == .authorized || reglages.authorizationStatus == .provisional else { return }
@@ -29,6 +30,88 @@ enum Notifications {
         guard !UserDefaults.standard.bool(forKey: cleAccord) else { return }
         UserDefaults.standard.set(true, forKey: cleAccord)
         OneSignal.setConsentGiven(true)
+        resynchroniser()
+    }
+
+    // MARK: Choix des notifications (Michael, 19/12 ; fait le 24/12)
+    //
+    // Par defaut on recoit tout. Couper un sujet pose une etiquette chez
+    // OneSignal (« sans_flash » ou « sans_videos ») ; les envois du site
+    // (tools/notification-flash.mjs, build.mjs via src/push.mjs) visent
+    // ceux qui n'ont PAS l'etiquette. Les abonnes du site n'en ont jamais :
+    // ils continuent de tout recevoir.
+
+    enum Sujet: String, CaseIterable, Identifiable {
+        case flash, videos
+        var id: String { rawValue }
+        var etiquette: String { "sans_\(rawValue)" }
+        var titre: String { self == .flash ? "Flash Info" : "Nouvelles vidéos" }
+        var detail: String {
+            self == .flash ? "Matin, midi et soir, dès qu'une édition est en ligne"
+                : "Quand une émission ou une interview sort"
+        }
+    }
+
+    static func recoit(_ s: Sujet) -> Bool {
+        UserDefaults.standard.object(forKey: "notif-\(s.rawValue)") as? Bool ?? true
+    }
+
+    static func regler(_ s: Sujet, _ oui: Bool) {
+        UserDefaults.standard.set(oui, forKey: "notif-\(s.rawValue)")
+        if oui { OneSignal.User.removeTag(s.etiquette) } else { OneSignal.User.addTag(key: s.etiquette, value: "1") }
+    }
+
+    /// Reecrit les etiquettes d'apres les choix gardes (apres l'accord, ou si
+    /// OneSignal a perdu l'abonnement) : le telephone fait foi.
+    static func resynchroniser() {
+        for s in Sujet.allCases where !recoit(s) {
+            OneSignal.User.addTag(key: s.etiquette, value: "1")
+        }
+    }
+
+    // MARK: Chabbat et fetes (Michael, 25/12), eteint par defaut
+    //
+    // L'iPhone pose chez OneSignal la fenetre du prochain Chabbat ou de la
+    // prochaine fete de la ville choisie (allumage des bougies -> havdala,
+    // Hebcal), en secondes Unix : « silence_debut » et « silence_fin ». Les
+    // envois du site (src/push.mjs) ecartent ceux qui sont dans leur fenetre.
+    // Rafraichi a chaque ouverture de l'app.
+
+    static var silenceChabbat: Bool { UserDefaults.standard.bool(forKey: "silenceChabbat") }
+
+    static func reglerSilenceChabbat(_ oui: Bool, ville: Ville) {
+        UserDefaults.standard.set(oui, forKey: "silenceChabbat")
+        Task { await majSilenceChabbat(ville: ville) }
+    }
+
+    static func majSilenceChabbat(ville: Ville) async {
+        guard silenceChabbat else {
+            OneSignal.User.removeTags(["silence_debut", "silence_fin"])
+            return
+        }
+        guard let f = await prochaineFenetre(ville) else { return }
+        OneSignal.User.addTags([
+            "silence_debut": String(Int(f.debut.timeIntervalSince1970)),
+            "silence_fin": String(Int(f.fin.timeIntervalSince1970)),
+        ])
+    }
+
+    /// Premier allumage des bougies (Chabbat ou fete) et la havdala qui suit.
+    private static func prochaineFenetre(_ ville: Ville) async -> (debut: Date, fin: Date)? {
+        guard let url = URL(string: "https://www.hebcal.com/shabbat?cfg=json&geonameid=\(ville.rawValue)&M=on&lg=fr"),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = json["items"] as? [[String: Any]] else { return nil }
+        let iso = ISO8601DateFormatter()
+        func date(_ i: [String: Any]) -> Date? { (i["date"] as? String).flatMap { iso.date(from: $0) } }
+        let bougies = items.filter { $0["category"] as? String == "candles" }.compactMap(date).sorted()
+        let havdalas = items.filter { $0["category"] as? String == "havdalah" }.compactMap(date).sorted()
+        guard let fin = havdalas.first(where: { $0 > Date() }) else { return nil }
+        // Debut : le premier allumage avant cette havdala (fete de deux jours
+        // collee a Chabbat comprise) ; deja passe si on est en plein Chabbat.
+        let debut = bougies.first(where: { $0 < fin && $0 > fin.addingTimeInterval(-4 * 86_400) })
+            ?? fin.addingTimeInterval(-26 * 3600)
+        return (debut, fin)
     }
 
     /// Deja autorise ?

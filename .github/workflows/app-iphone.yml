@@ -87,7 +87,7 @@ jobs:
           xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet radio -direct radio -lecture direct
           sleep 15
           xcrun simctl io "$UDID" screenshot captures/radio.png
-          for X in video flash widget revue confidentialite; do
+          for X in video emission flash widget revue confidentialite; do
             xcrun simctl terminate "$UDID" net.tandemtv.app || true
             xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil -ouvrir $X
             sleep 14
@@ -103,6 +103,10 @@ jobs:
           xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil
           sleep 12
           xcrun simctl io "$UDID" screenshot captures/accueil-sombre.png
+          xcrun simctl terminate "$UDID" net.tandemtv.app || true
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -bienvenue YES
+          sleep 6
+          xcrun simctl io "$UDID" screenshot captures/bienvenue.png
           cp build.log captures/compilation.log
 
       - name: Visite filmee de l'app

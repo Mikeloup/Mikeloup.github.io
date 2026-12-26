@@ -17,6 +17,9 @@ final class Contenu: ObservableObject {
     @Published private(set) var mediasAmis: [MediaAmi] = []
     @Published private(set) var config: ConfigApp = .defaut
     @Published private(set) var grille: [JourGrille] = []
+    /// Les 10 categories (Michael, 26/12) et celles de chaque video.
+    @Published private(set) var categories: [Categorie] = []
+    @Published private(set) var categoriesParVideo: [String: [String]] = [:]
     @Published private(set) var chargement = false
     @Published private(set) var horsLigne = false
     @Published private(set) var dernierChargement: Date?
@@ -43,7 +46,12 @@ final class Contenu: ObservableObject {
         async let m: Reponse<[ReferenceMedia]> = lire("app/medias.json")
         async let g: Reponse<[JourGrille]> = lire("app/grille.json")
         async let p: Reponse<Personne.Annuaire> = lire("invites.json")
-        let (rc, rv, re, rf, rm, rg, rp) = await (c, v, e, f, m, g, p)
+        async let k: Reponse<Categorie.Fichier> = lire("app/categories.json")
+        let (rc, rv, re, rf, rm, rg, rp, rk) = await (c, v, e, f, m, g, p, k)
+        if let x = rk.valeur, !x.categories.isEmpty {
+            categories = x.categories
+            categoriesParVideo = x.videos
+        }
         if var x = rp.valeur?.personnes {
             // Photos et presentations : dans invites.json apres la fusion,
             // sinon lues dans data/personnes.json du depot.
@@ -95,6 +103,25 @@ final class Contenu: ObservableObject {
     func videos(de personne: Personne) -> [Video] {
         personne.videoIds.compactMap { parId[$0] }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// Les videos d'une categorie, dans l'ordre de la liste donnee.
+    func videos(_ liste: [Video], categorie slug: String?) -> [Video] {
+        guard let slug else { return liste }
+        return liste.filter { categoriesParVideo[$0.id]?.contains(slug) == true }
+    }
+
+    /// Les categories presentes dans une liste, avec leur nombre de videos.
+    func categories(de liste: [Video]) -> [(Categorie, Int)] {
+        var n: [String: Int] = [:]
+        for v in liste { for s in categoriesParVideo[v.id] ?? [] { n[s, default: 0] += 1 } }
+        return categories.compactMap { c in n[c.slug].map { (c, $0) } }
+    }
+
+    /// Les intervenants d'une video (beta-testeur, 26/12) : l'equipe d'abord.
+    func personnes(de video: Video) -> [Personne] {
+        personnes.filter { $0.videoIds.contains(video.id) }
+            .sorted { ($0.presente.isEmpty ? 1 : 0, $0.nom) < ($1.presente.isEmpty ? 1 : 0, $1.nom) }
     }
 
     /// Portrait d'une personne : sa photo, sinon la vignette de sa derniere video.
@@ -295,14 +322,15 @@ final class Contenu: ObservableObject {
     /// (Michael, 19/12 : titre de l'accueil different de l'image). On repart
     /// donc du dernier rendez-vous fixe et on enchaine les durees reelles des
     /// videos (catalogue) ; un retard repousse la suite.
-    func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?) {
+    func antenne(_ maintenant: Date = Date()) -> (enCours: JourGrille.Programme?, ensuite: (Date, JourGrille.Programme)?, fin: Date?) {
         let liste = JourGrille.horaires(grille)
         guard let a = liste.lastIndex(where: { ($0.p.fixe ?? true) && $0.debut <= maintenant }) else {
             let s = liste.first { $0.debut > maintenant }
-            return (nil, s.map { ($0.debut, $0.p) })
+            return (nil, s.map { ($0.debut, $0.p) }, nil)
         }
         var enCours: JourGrille.Programme?
         var ensuite: (Date, JourGrille.Programme)?
+        var finEnCours: Date?
         var finPrecedente = liste[a].debut
         for k in a..<liste.count {
             let x = liste[k]
@@ -313,7 +341,7 @@ final class Contenu: ObservableObject {
             if let d = dureeTV(x.p) { fin = debut.addingTimeInterval(d) }
             else if k + 1 < liste.count { fin = max(debut.addingTimeInterval(60), liste[k + 1].debut) }
             else { fin = debut.addingTimeInterval(30 * 60) }
-            if maintenant < fin { enCours = x.p }
+            if maintenant < fin { enCours = x.p; finEnCours = fin }
             else if enCours == nil, k + 1 < liste.count, (liste[k + 1].p.fixe ?? true), liste[k + 1].debut > maintenant {
                 // Entre la fin d'une video et le rendez-vous fixe suivant : des clips.
                 ensuite = (liste[k + 1].debut, liste[k + 1].p); break
@@ -328,7 +356,10 @@ final class Contenu: ObservableObject {
             }
             finPrecedente = fin
         }
-        return (enCours, ensuite)
+        // Fin de l'emission en cours (« jusqu'a 14h30 », Michael 25/12) : sa
+        // duree reelle, sans depasser le rendez-vous suivant.
+        if let f = finEnCours, let e = ensuite?.0 { finEnCours = min(f, e) }
+        return (enCours, ensuite, finEnCours)
     }
 
     /// La video d'un programme de la grille (id, sinon titre).
@@ -348,6 +379,7 @@ final class Contenu: ObservableObject {
 
     /// Duree de la video d'un programme, d'apres le catalogue (id ou titre).
     private func dureeTV(_ p: JourGrille.Programme) -> TimeInterval? {
+        if let d = p.duree, d > 0 { return TimeInterval(d) }
         if !p.video.isEmpty, let v = video(p.video), v.duree > 0 { return TimeInterval(v.duree) }
         let t = Self.simplifier(p.titre)
         guard t.count >= 8 else { return nil }
@@ -533,5 +565,17 @@ final class Contenu: ObservableObject {
             // « Le fabuleux destin de… » (radio) = « Le fabuleux destin de ... » (site).
             .replacingOccurrences(of: "…", with: "...")
             .trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// Une categorie de videos (/app/categories.json).
+struct Categorie: Decodable, Identifiable, Hashable {
+    let slug: String
+    let titre: String
+    var id: String { slug }
+
+    struct Fichier: Decodable {
+        let categories: [Categorie]
+        let videos: [String: [String]]
     }
 }
