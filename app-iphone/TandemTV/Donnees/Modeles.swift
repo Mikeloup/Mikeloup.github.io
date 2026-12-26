@@ -368,6 +368,12 @@ enum Formats {
         f.unitsStyle = .full
         return f
     }()
+    /// « 12 min », « 1 h 05 » : une position dans une video.
+    static func minutes(_ secondes: Double) -> String {
+        let m = Int(secondes) / 60
+        return m >= 60 ? String(format: "%d h %02d", m / 60, m % 60) : "\(max(1, m)) min"
+    }
+
     static func ilYA(_ d: Date?) -> String {
         guard let d else { return "" }
         return relatif.localizedString(for: d, relativeTo: Date())

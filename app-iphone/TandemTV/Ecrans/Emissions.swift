@@ -44,35 +44,65 @@ struct CarteEmission: View {
     }
 }
 
+/// Tri d'une liste de videos (beta-testeur, 26/12 : « une grosse liste »).
+enum TriVideos: String, CaseIterable, Identifiable {
+    case recentes = "Les plus récentes", anciennes = "Les plus anciennes", vues = "Les plus vues"
+    var id: String { rawValue }
+}
+
 struct EmissionEcran: View {
     let emission: Emission
     @EnvironmentObject private var contenu: Contenu
     @ObservedObject private var memoire = Memoire.shared
+    @State private var recherche = ""
+    @State private var tri: TriVideos = .recentes
+    @State private var hautVisible = true
+
+    /// Les videos filtrees (titre, resume, intervenants) puis triees.
+    private func liste(_ toutes: [Video]) -> [Video] {
+        let t = Contenu.simplifier(recherche)
+        var l = toutes
+        if !t.isEmpty {
+            l = l.filter { v in
+                Contenu.simplifier(v.titre).contains(t) || Contenu.simplifier(v.resume).contains(t)
+                    || contenu.personnes(de: v).contains { Contenu.simplifier($0.nom).contains(t) }
+            }
+        }
+        switch tri {
+        case .recentes: l.sort { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        case .anciennes: l.sort { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+        case .vues: l.sort { $0.vues > $1.vues }
+        }
+        return l
+    }
 
     var body: some View {
         let videos = contenu.videos(de: emission)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 22) {
-                Color.clear
-                    .frame(height: 300)
-                    .overlay { ImageAvecSecours(
-                        principale: videos.first.map { URL(string: "https://i.ytimg.com/vi/\($0.id)/maxresdefault.jpg")! },
-                        secours: videos.first?.vignette) }
-                    .clipped()
-                    .overlay { LinearGradient(colors: [.clear, Color("Nuit")], startPoint: .center, endPoint: .bottom) }
-                    .overlay(alignment: .bottomLeading) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("ÉMISSION").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
-                            Text(emission.titre).taille(28, .black, relativeTo: .title).foregroundStyle(.white)
-                            Text("\(videos.count) vidéos").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal)
+        let affichees = liste(videos)
+        ScrollViewReader { defilement in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    entete(videos).id("haut")
+                        .onAppear { hautVisible = true }
+                        .onDisappear { hautVisible = false }
+                    if videos.count > 5 { outils(total: videos.count, trouvees: affichees.count) }
+                    if affichees.isEmpty {
+                        Text("Aucune vidéo ne correspond à « \(recherche) ».")
+                            .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal)
                     }
-                ForEach(videos) { v in
-                    NavigationLink { VideoEcran(video: v) } label: { GrandeCarteVideo(video: v) }.buttonStyle(.plain)
+                    ForEach(affichees) { v in
+                        NavigationLink { VideoEcran(video: v) } label: { GrandeCarteVideo(video: v) }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.bottom)
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .overlay(alignment: .bottomTrailing) {
+                if !hautVisible {
+                    BoutonRemonter { withAnimation(.snappy) { defilement.scrollTo("haut", anchor: .top) } }
                 }
             }
-            .padding(.bottom)
+            .animation(.easeOut(duration: 0.2), value: hautVisible)
         }
         .ignoresSafeArea(edges: .top)
         .background(Color("Nuit"))
@@ -89,6 +119,88 @@ struct EmissionEcran: View {
             }
         }
     }
+
+    private func entete(_ videos: [Video]) -> some View {
+        Color.clear
+            .frame(height: 300)
+            .overlay { ImageAvecSecours(
+                principale: videos.first.map { URL(string: "https://i.ytimg.com/vi/\($0.id)/maxresdefault.jpg")! },
+                secours: videos.first?.vignette) }
+            .clipped()
+            .overlay { LinearGradient(colors: [.clear, Color("Nuit")], startPoint: .center, endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ÉMISSION").font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
+                    Text(emission.titre).taille(28, .black, relativeTo: .title).foregroundStyle(.white)
+                    Text("\(videos.count) vidéos").font(.subheadline).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal)
+            }
+    }
+
+    /// Recherche dans l'emission et tri.
+    private func outils(total: Int, trouvees: Int) -> some View {
+        HStack(spacing: 10) {
+            ChampRecherche(texte: $recherche, invite: "Un sujet, un invité…")
+            Menu {
+                Picker("Trier", selection: $tri) {
+                    ForEach(TriVideos.allCases) { Text($0.rawValue).tag($0) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.12), in: Circle())
+            }
+            .accessibilityLabel("Trier : \(tri.rawValue)")
+        }
+        .padding(.horizontal)
+    }
+}
+
+/// Un champ de recherche sobre, aux couleurs de l'app.
+struct ChampRecherche: View {
+    @Binding var texte: String
+    var invite: String = "Rechercher"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(invite, text: $texte)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .foregroundStyle(.white)
+            if !texte.isEmpty {
+                Button { texte = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .accessibilityLabel("Effacer")
+            }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(.white.opacity(0.1), in: Capsule())
+    }
+}
+
+/// « Remonter en haut » (beta-testeur, 26/12).
+struct BoutonRemonter: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(Color.tandemBleu, in: Circle())
+                .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 18).padding(.bottom, 24)
+        .transition(.scale.combined(with: .opacity))
+        .accessibilityLabel("Remonter en haut")
+    }
 }
 
 // MARK: - L'onglet Videos : tout le catalogue, filtrable par emission
@@ -103,9 +215,15 @@ struct VideosEcran: View {
         return contenu.videos(de: e)
     }
 
+    @State private var hautVisible = true
+
     var body: some View {
+        ScrollViewReader { defilement in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22, pinnedViews: [.sectionHeaders]) {
+                Color.clear.frame(height: 1).id("haut")
+                    .onAppear { hautVisible = true }
+                    .onDisappear { hautVisible = false }
                 Section {
                     if contenu.videos.isEmpty {
                         EtatVide(texte: "Les vidéos n'ont pas pu être chargées.")
@@ -123,6 +241,13 @@ struct VideosEcran: View {
                 }
             }
             .padding(.bottom)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !hautVisible {
+                BoutonRemonter { withAnimation(.snappy) { defilement.scrollTo("haut", anchor: .top) } }
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: hautVisible)
         }
         .background(Color("Nuit"))
         .refreshable { await contenu.charger() }

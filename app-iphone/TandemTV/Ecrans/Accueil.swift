@@ -77,7 +77,7 @@ struct AccueilEcran: View {
                         .padding(.horizontal)
 
                     if let v = aReprendre {
-                        RangeeTandem(titre: "Reprendre la lecture") {
+                        RangeeTandem(titre: "Reprendre la lecture", lien: AnyView(HistoriqueEcran())) {
                             NavigationLink(value: v) {
                                 CarteReprendre(video: v, position: memoire.positions[v.id] ?? 0)
                             }
@@ -88,7 +88,7 @@ struct AccueilEcran: View {
                     // « Ma liste » (Michael, 25/12), juste apres « Reprendre ».
                     let liste = memoire.maListe.compactMap { contenu.video($0) }
                     if !liste.isEmpty {
-                        RangeeTandem(titre: "Ma liste") {
+                        RangeeTandem(titre: "Ma liste", lien: AnyView(HistoriqueEcran())) {
                             ForEach(liste) { v in
                                 NavigationLink(value: v) { CarteVideo(video: v, largeur: Rangees.largeur) }
                                     .buttonStyle(.plain)

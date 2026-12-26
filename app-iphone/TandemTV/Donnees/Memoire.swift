@@ -11,6 +11,8 @@ final class Memoire: ObservableObject {
     @Published private(set) var positions: [String: Double]
     /// La derniere video ouverte, pour « Reprendre ».
     @Published private(set) var derniere: String?
+    /// Historique (beta-testeur, 26/12) : videos ouvertes, la plus recente d'abord.
+    @Published private(set) var historique: [String]
     /// Emissions suivies (slugs).
     @Published private(set) var suivies: Set<String>
     /// « Ma liste » (Michael, 25/12) : videos gardees pour plus tard, la plus recente d'abord.
@@ -24,6 +26,9 @@ final class Memoire: ObservableObject {
         positions = d.dictionary(forKey: "positions") as? [String: Double] ?? [:]
         derniere = d.string(forKey: "derniere")
         suivies = Set(d.stringArray(forKey: "suivies") ?? [])
+        let h = d.stringArray(forKey: "historique") ?? []
+        // Avant la version 37, seule « derniere » etait gardee.
+        historique = h.isEmpty ? [d.string(forKey: "derniere")].compactMap { $0 } : h
         maListe = d.stringArray(forKey: "maListe") ?? []
         ville = Ville(rawValue: d.string(forKey: "ville") ?? "") ?? .jerusalem
     }
@@ -31,13 +36,31 @@ final class Memoire: ObservableObject {
     func noterPosition(_ secondes: Double, video id: String) {
         guard secondes.isFinite, secondes >= 0 else { return }
         positions[id] = secondes
-        derniere = id
-        // On ne garde que les 50 dernieres.
-        if positions.count > 50, let premier = positions.keys.first(where: { $0 != id }) {
-            positions.removeValue(forKey: premier)
+        if derniere != id {
+            derniere = id
+            d.set(id, forKey: "derniere")
+        }
+        if historique.first != id {
+            historique.removeAll { $0 == id }
+            historique.insert(id, at: 0)
+            if historique.count > 200 { historique.removeLast(historique.count - 200) }
+            d.set(historique, forKey: "historique")
+        }
+        // On garde la position des 200 dernieres videos de l'historique.
+        if positions.count > 200 {
+            let gardees = Set(historique)
+            for k in positions.keys where !gardees.contains(k) { positions.removeValue(forKey: k) }
         }
         d.set(positions, forKey: "positions")
-        d.set(id, forKey: "derniere")
+    }
+
+    func effacerHistorique() {
+        historique = []
+        derniere = nil
+        positions = [:]
+        d.set(historique, forKey: "historique")
+        d.removeObject(forKey: "derniere")
+        d.set(positions, forKey: "positions")
     }
 
     func suit(_ slug: String) -> Bool { suivies.contains(slug) }

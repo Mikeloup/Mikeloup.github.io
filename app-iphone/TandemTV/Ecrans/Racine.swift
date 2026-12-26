@@ -83,7 +83,13 @@ struct Racine: View {
             }
             // « -ouvrir video » ou « -ouvrir flash » : ouvre une fiche (captures).
             switch UserDefaults.standard.string(forKey: "ouvrir") {
-            case "video": if let v = contenu.videos.first { cheminAccueil.append(v) }
+            case "video":
+                // Une video avec ses intervenants, pour la capture.
+                if let v = contenu.videos.first(where: { !contenu.personnes(de: $0).isEmpty }) ?? contenu.videos.first {
+                    cheminAccueil.append(v)
+                }
+            case "emission":
+                if let e = contenu.emissions.max(by: { $0.nombre < $1.nombre }) { cheminAccueil.append(e) }
             case "flash": if let f = contenu.dernierFlash { cheminAccueil.append(f) }
             case "widget": apercuWidgets = true
             case "revue": cheminAccueil.append(PageApp.revue)

@@ -95,6 +95,20 @@ struct VideoEcran: View {
                 }
                 .padding(.horizontal)
 
+                // « Avec… » (beta-testeur, 26/12 : « c'est qui ? »).
+                let gens = contenu.personnes(de: video)
+                if !gens.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(gens.count > 1 ? "Les intervenants" : "L'intervenant")
+                            .font(Police.titre(19)).foregroundStyle(.white)
+                        ForEach(gens) { p in
+                            NavigationLink { PersonneEcran(personne: p) } label: { LigneIntervenant(personne: p) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+
                 let autres = contenu.videos.filter { $0.emissionSlug == video.emissionSlug && $0.id != video.id }.prefix(10)
                 if !autres.isEmpty {
                     Rangee(titre: "Dans la même émission") {
@@ -110,6 +124,38 @@ struct VideoEcran: View {
         .navigationBarTitleDisplayMode(.inline)
         // Une video et la radio en meme temps, c'est deux voix : on coupe la radio.
         .onAppear { if lecteur.enLecture { lecteur.pause() } }
+    }
+}
+
+/// Un intervenant sous la video : photo, nom, une ligne, et sa fiche.
+struct LigneIntervenant: View {
+    let personne: Personne
+
+    private var ligne: String {
+        if !personne.role.isEmpty { return personne.role }
+        let t = personne.texte.split(separator: ".").first.map(String.init) ?? ""
+        return t.trimmingCharacters(in: .whitespaces)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PortraitPersonne(personne: personne)
+                .frame(width: 52, height: 52)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(Color.tandemCiel.opacity(0.5), lineWidth: 1.5))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(personne.nom).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                if !ligne.isEmpty {
+                    Text(ligne).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
     }
 }
 

@@ -97,6 +97,12 @@ final class Contenu: ObservableObject {
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
     }
 
+    /// Les intervenants d'une video (beta-testeur, 26/12) : l'equipe d'abord.
+    func personnes(de video: Video) -> [Personne] {
+        personnes.filter { $0.videoIds.contains(video.id) }
+            .sorted { ($0.presente.isEmpty ? 1 : 0, $0.nom) < ($1.presente.isEmpty ? 1 : 0, $1.nom) }
+    }
+
     /// Portrait d'une personne : sa photo, sinon la vignette de sa derniere video.
     func portrait(de personne: Personne) -> URL? {
         if let u = Site.url(personne.photo) { return u }

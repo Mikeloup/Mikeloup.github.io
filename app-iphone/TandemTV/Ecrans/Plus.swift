@@ -16,6 +16,10 @@ struct PlusEcran: View {
                     NavigationLink { RechercheEcran() } label: {
                         Tuile(titre: "Rechercher", detail: "\(contenu.videos.count) vidéos", icone: "magnifyingglass", teinte: .indigo)
                     }
+                    // Historique (beta-testeur, 26/12).
+                    NavigationLink { HistoriqueEcran() } label: {
+                        Tuile(titre: "Déjà regardées", detail: "Et ma liste", icone: "clock.arrow.circlepath", teinte: .cyan)
+                    }
                     NavigationLink { InvitesEcran() } label: {
                         Tuile(titre: "Invités et intervenants", detail: "Chroniqueurs et invités", icone: "person.3.fill", teinte: .mint)
                     }
