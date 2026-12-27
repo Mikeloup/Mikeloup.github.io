@@ -16,6 +16,10 @@ struct PlusEcran: View {
                     NavigationLink { RechercheEcran() } label: {
                         Tuile(titre: "Rechercher", detail: "\(contenu.videos.count) vidéos", icone: "magnifyingglass", teinte: .indigo)
                     }
+                    // Historique (beta-testeur, 26/12).
+                    NavigationLink { HistoriqueEcran() } label: {
+                        Tuile(titre: "Déjà regardées", detail: "Et ma liste", icone: "clock.arrow.circlepath", teinte: .cyan)
+                    }
                     NavigationLink { InvitesEcran() } label: {
                         Tuile(titre: "Invités et intervenants", detail: "Chroniqueurs et invités", icone: "person.3.fill", teinte: .mint)
                     }
@@ -37,14 +41,9 @@ struct PlusEcran: View {
                     NavigationLink { AProposEcran() } label: {
                         Tuile(titre: "Qui sommes-nous", detail: "Chaîne, contact, partenaires", icone: "person.2.fill", teinte: .pink)
                     }
-                    Button {
-                        if Notifications.autorisees {
-                            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
-                        } else {
-                            Notifications.demander()
-                        }
-                    } label: {
-                        Tuile(titre: "Notifications", detail: "Flash et vidéos", icone: "bell.fill", teinte: .red)
+                    // Choix des notifications et « À propos de l'app » (24/12).
+                    NavigationLink { ReglagesEcran() } label: {
+                        Tuile(titre: "Notifications et réglages", detail: "Flash, vidéos, version", icone: "bell.fill", teinte: .red)
                     }
                 }
                 .buttonStyle(.plain)
@@ -57,7 +56,7 @@ struct PlusEcran: View {
                         }
                         Rond(icone: "safari.fill", texte: "Site", url: Site.base)
                         if let mail = URL(string: "mailto:\(contenu.config.liens.contact)") {
-                            Rond(icone: "envelope.fill", texte: "Écrire", url: mail)
+                            Rond(icone: "envelope.fill", texte: "Nous écrire", url: mail)
                         }
                     }
                 }

@@ -146,8 +146,19 @@ struct EditionFlash: Decodable, Identifiable, Hashable {
 
     /// « Flash du soir — mercredi 16 décembre »
     var intitule: String {
-        let jour = date.map { Formats.jour.string(from: $0) } ?? edition
-        let m = moment.isEmpty ? "" : " du \(moment)"
+        // « Flash de midi · aujourd'hui » (Michael, 25/12, vu dans CarPlay).
+        var jour = date.map { Formats.jour.string(from: $0) } ?? edition
+        if let d = date {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+            if cal.isDateInToday(d) { jour = "aujourd'hui" } else if cal.isDateInYesterday(d) { jour = "hier" }
+        }
+        let m: String
+        switch moment {
+        case "": m = ""
+        case "midi": m = " de midi"
+        default: m = " du \(moment)"
+        }
         return "Flash\(m) · \(jour)"
     }
 
@@ -208,6 +219,8 @@ struct JourGrille: Decodable {
         var emission: String = ""
         var titre: String = ""
         var video: String = ""
+        /// Duree reelle en secondes (export Annatel), absente ou 0 si inconnue.
+        var duree: Int? = nil
         /// Rendez-vous a heure fixe (les autres heures de la grille sont estimees).
         var fixe: Bool? = nil
     }
@@ -310,6 +323,14 @@ struct ConfigApp: Decodable {
 
 enum Formats {
     /// « 10:00 », a l'heure d'Israel.
+    /// « 14h30 », pour « jusqu'à 14h30 » sous la TV.
+    static let heureH: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.timeZone = TimeZone(identifier: "Asia/Jerusalem")
+        f.dateFormat = "HH'h'mm"
+        return f
+    }()
     static let heure: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
@@ -347,6 +368,12 @@ enum Formats {
         f.unitsStyle = .full
         return f
     }()
+    /// « 12 min », « 1 h 05 » : une position dans une video.
+    static func minutes(_ secondes: Double) -> String {
+        let m = Int(secondes) / 60
+        return m >= 60 ? String(format: "%d h %02d", m / 60, m % 60) : "\(max(1, m)) min"
+    }
+
     static func ilYA(_ d: Date?) -> String {
         guard let d else { return "" }
         return relatif.localizedString(for: d, relativeTo: Date())

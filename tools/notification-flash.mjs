@@ -136,7 +136,7 @@ export function charge(edition, { config = {}, appId }) {
     // Il etait ecrit ici en dur, et dans build.mjs en dur, et il nommait un
     // segment qui n'existe pas chez OneSignal (« Subscribed Users »). Aucune
     // notification n'est jamais partie. Voir le commentaire de push.SEGMENT.
-    ...push.destinataires(),
+    ...push.destinataires('flash', { config }),
     headings: { en: titre },
     contents: { en: corps },
     // Navigateur : la page du Flash. App iPhone : l'edition dans l'app

@@ -175,3 +175,17 @@ extension Video {
         return debut.count >= 12 ? debut : titre
     }
 }
+
+// MARK: - Horloge des ecrans « a l'antenne »
+
+extension View {
+    /// Donne l'heure toutes les `secondes`, et tout de suite au retour dans
+    /// l'app (Michael, 26/12 : apres une pause, l'accueil gardait l'emission
+    /// d'avant jusqu'au tic suivant de la minuterie).
+    func horloge(toutes secondes: TimeInterval, _ action: @escaping (Date) -> Void) -> some View {
+        self
+            .onReceive(Timer.publish(every: secondes, on: .main, in: .common).autoconnect()) { action($0) }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in action(Date()) }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in action(Date()) }
+    }
+}

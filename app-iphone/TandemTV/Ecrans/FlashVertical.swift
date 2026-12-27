@@ -103,7 +103,7 @@ private struct PageFlash: View {
                         .font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Color("Rouge"))
                     ForEach(flash.titres.prefix(4), id: \.self) { t in
                         Text(t)
-                            .font(.system(size: 21, weight: .bold))
+                            .taille(21, .bold, relativeTo: .title3)
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                     }

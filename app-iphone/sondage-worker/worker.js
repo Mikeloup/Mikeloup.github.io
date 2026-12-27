@@ -12,15 +12,26 @@
 // Aussi, depuis le 19/12 : « À suivre » de Tandem Radio.
 //   GET /radio  -> ce que le programmateur du Mac mini a publié en dernier
 //   PUT /radio  (en-tête x-cle = variable secrète RADIO_CLE) -> enregistre
+//
+// Et depuis le 26/12 : les alertes « Me prévenir » de l'app.
+//   PUT /alertes  {"abonne":"<id OneSignal>","suivis":["e:…","p:…","c:…","s:iran"]}
+//                 -> garde les choix de cet iPhone (liste vide = tout effacer)
+//   GET /alertes  (en-tête x-cle = variable secrète ALERTES_CLE)
+//                 -> { abonnes: { "<id>": [suivis] } }, lu par le site
+// Rien d'autre n'est gardé : ni nom, ni adresse, seulement l'identifiant
+// d'abonnement OneSignal (déjà connu de OneSignal) et la liste des suivis.
+// Effacé de lui-même après 120 jours sans ouverture de l'app.
 
 const ENTETES = {
   'content-type': 'application/json; charset=utf-8',
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+  'access-control-allow-headers': 'content-type, x-cle',
 };
 const repondre = (corps, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: ENTETES });
 const ID = /^[0-9a-z-]{1,40}$/;
+const ABONNE = /^[0-9a-f-]{20,64}$/i;
+const SUIVI = /^[ecps]:[a-z0-9-]{1,60}$/;
 
 async function empreinte(texte) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
@@ -50,6 +61,35 @@ export default {
         try { JSON.parse(texte); } catch { return repondre({ erreur: 'json' }, 400); }
         await env.VOTES.put('radio:a-suivre', texte, { expirationTtl: 6 * 3600 });
         return repondre({ ok: true });
+      }
+      return repondre({ erreur: 'methode' }, 405);
+    }
+
+    if (url.pathname === '/alertes') {
+      if (req.method === 'PUT') {
+        let d;
+        try { d = await req.json(); } catch { return repondre({ erreur: 'json' }, 400); }
+        const abonne = String(d.abonne || '');
+        if (!ABONNE.test(abonne)) return repondre({ erreur: 'abonne' }, 400);
+        const suivis = [...new Set((Array.isArray(d.suivis) ? d.suivis : []).map(String))].filter((x) => SUIVI.test(x));
+        if (suivis.length > 200) return repondre({ erreur: 'taille' }, 413);
+        if (suivis.length === 0) await env.VOTES.delete(`al:${abonne}`);
+        else await env.VOTES.put(`al:${abonne}`, JSON.stringify(suivis), { expirationTtl: 120 * 86400 });
+        return repondre({ ok: true, suivis: suivis.length });
+      }
+      if (req.method === 'GET') {
+        if (!env.ALERTES_CLE || req.headers.get('x-cle') !== env.ALERTES_CLE) return repondre({ erreur: 'cle' }, 403);
+        const abonnes = {};
+        let curseur;
+        do {
+          const page = await env.VOTES.list({ prefix: 'al:', cursor: curseur });
+          for (const k of page.keys) {
+            const brut = await env.VOTES.get(k.name);
+            if (brut) abonnes[k.name.slice(3)] = JSON.parse(brut);
+          }
+          curseur = page.list_complete ? undefined : page.cursor;
+        } while (curseur);
+        return repondre({ abonnes });
       }
       return repondre({ erreur: 'methode' }, 405);
     }

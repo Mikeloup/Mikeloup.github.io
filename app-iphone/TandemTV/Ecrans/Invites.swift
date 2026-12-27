@@ -278,6 +278,9 @@ struct PersonneEcran: View {
         .background(Color("Nuit"))
         .navigationTitle(personne.nom)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { BoutonAlerte(suivi: "p:\(personne.slug)") }
+        }
     }
 }
 

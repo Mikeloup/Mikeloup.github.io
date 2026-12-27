@@ -1,0 +1,17 @@
+name: Essai d'une alerte (testeurs seulement)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/essai-alerte.mjs', 'tools/essai-alerte.demande']
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node tools/essai-alerte.mjs
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          ALERTES_CLE: ${{ secrets.ALERTES_CLE }}
+          VIDEO: o0EGC-E0Dnc
