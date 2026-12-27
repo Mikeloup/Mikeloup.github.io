@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-27T21:29:31.013729",
+  "exported_at": "2026-12-27T21:59:42.348884",
   "window_days": 7,
   "rows": [
     {
@@ -3884,13 +3884,29 @@
       "heure_debut": "08:00",
       "type": "ANCRE",
       "heure_fixe": true,
+      "channel_id": "ECUJE",
+      "title": "L'orchestre philarmonique d'Israël",
+      "duree_secondes": 416
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "08:07",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
       "channel_id": "TEL_AVIV_NEW_YORK",
       "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
       "duree_secondes": 2369
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "08:39",
+      "bloc_apres": "ECUJE",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "ISRAEL_EN_FRANCAIS"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "08:47",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STEPHANE_GOLDIN",
@@ -3899,37 +3915,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "08:49",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "nabatheens",
-      "duree_secondes": 175
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "08:53",
+      "heure_debut": "08:52",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3938,7 +3924,14 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "09:00",
+      "bloc_apres": "ECUJE",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "08:59",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
@@ -3947,10 +3940,12 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
+      "heure_debut": "09:42",
+      "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
+      "channel_id": "CARTES_POSTALES",
+      "title": "nabatheens",
+      "duree_secondes": 175
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3964,20 +3959,18 @@
       "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
       "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "09:50",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "tiberiad",
-      "duree_secondes": 177
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "10:00",
+      "heure_debut": "09:59",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "JEROME_HAAS_L_INTERVIEW",
@@ -4023,12 +4016,12 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "10:50",
+      "heure_debut": "10:42",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "zichron yaakov",
-      "duree_secondes": 225
+      "title": "tiberiad",
+      "duree_secondes": 177
     },
     {
       "date_diffusion": "2027-01-02",
@@ -4062,7 +4055,16 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "12:00",
+      "heure_debut": "11:54",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "zichron yaakov",
+      "duree_secondes": 225
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "11:59",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "TOUR_D_ISRAEL",
@@ -4080,15 +4082,6 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "12:29",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Beit Alpha",
-      "duree_secondes": 383
-    },
-    {
-      "date_diffusion": "2027-01-02",
       "bloc_apres": "TOUR_D_ISRAEL",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
@@ -4099,18 +4092,18 @@
       "bloc_apres": "TOUR_D_ISRAEL",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
+      "channel_id": "TSAHAL_FR"
     },
     {
       "date_diffusion": "2027-01-02",
       "bloc_apres": "TOUR_D_ISRAEL",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
+      "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "12:41",
+      "heure_debut": "12:48",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STEPHANE_GOLDIN",
@@ -4119,7 +4112,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "13:00",
+      "heure_debut": "12:59",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "OROT_VEKELIM",
@@ -4128,10 +4121,12 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "OROT_VEKELIM",
-      "type": "CLIPS_CHAINE",
+      "heure_debut": "14:15",
+      "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
     },
     {
       "date_diffusion": "2027-01-02",
@@ -4145,11 +4140,18 @@
       "bloc_apres": "OROT_VEKELIM",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
+      "channel_id": "TSAHAL_FR"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "OROT_VEKELIM",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
       "channel_id": "SOLAL_ISRAEL"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "14:19",
+      "heure_debut": "15:00",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STUDIO_420",
@@ -4158,7 +4160,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "15:05",
+      "heure_debut": "15:46",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4167,16 +4169,16 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "15:12",
+      "heure_debut": "15:54",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Safed",
-      "duree_secondes": 232
+      "title": "Beit Alpha",
+      "duree_secondes": 383
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "16:07",
+      "heure_debut": "16:48",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4185,16 +4187,16 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "16:13",
+      "heure_debut": "16:55",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Belvoir (1)",
-      "duree_secondes": 231
+      "title": "Safed",
+      "duree_secondes": 232
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "17:07",
+      "heure_debut": "17:48",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4203,16 +4205,16 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "17:15",
+      "heure_debut": "17:55",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Bet Shearim",
-      "duree_secondes": 255
+      "title": "Belvoir (1)",
+      "duree_secondes": 231
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "18:10",
+      "heure_debut": "18:48",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4221,16 +4223,16 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "18:19",
+      "heure_debut": "18:58",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Carte postale La synagogue de Capharnaum2",
-      "duree_secondes": 266
+      "title": "Bet Shearim",
+      "duree_secondes": 255
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "19:11",
+      "heure_debut": "19:50",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4239,7 +4241,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "19:59",
+      "heure_debut": "20:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "RADIO_SHALOM_SZWARC",
@@ -4248,7 +4250,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "20:33",
+      "heure_debut": "20:34",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "LES_ISRAELIENNES",
@@ -4257,12 +4259,21 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "21:59",
+      "heure_debut": "21:32",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Cesarée",
+      "duree_secondes": 234
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "22:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "ECUJE",
-      "title": "L'orchestre philarmonique d'Israël",
-      "duree_secondes": 416
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
     }
   ]
 }
