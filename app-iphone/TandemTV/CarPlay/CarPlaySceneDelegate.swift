@@ -128,10 +128,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             let trois = Array(Contenu.shared.flashs.prefix(3))
             let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
             let cartes = trois.map { f in
+                // « Matin », « Midi », « Soir » en titre, le jour dessous :
+                // « Flash du matin » etait coupe en voiture (27/12).
                 let morceaux = f.intitule.components(separatedBy: " · ")
                 return CPListImageRowItemCardElement(
                     image: image, showsImageFullHeight: false,
-                    title: morceaux.first ?? f.intitule,
+                    title: moment(f.moment) ?? morceaux.first ?? f.intitule,
                     subtitle: morceaux.count > 1 ? morceaux[1] : nil,
                     tintColor: UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1))
             }
@@ -158,6 +160,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let ecoute = CPNowPlayingTemplate.shared
         if interface.topTemplate !== ecoute {
             interface.pushTemplate(ecoute, animated: true, completion: nil)
+        }
+    }
+
+    private func moment(_ m: String) -> String? {
+        switch m {
+        case "matin": return "Matin"
+        case "midi": return "Midi"
+        case "soir": return "Soir"
+        default: return nil
         }
     }
 

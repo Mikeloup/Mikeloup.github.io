@@ -583,7 +583,13 @@ final class LecteurAudio: ObservableObject {
         let cote = min(w, h)
         // Visages (Vision : coordonnees 0-1, origine en bas a gauche).
         let requete = VNDetectFaceRectanglesRequest()
-        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([requete])
+        // Le texte incruste dans la vignette (titre de l'episode) : on ne le
+        // coupe jamais en deux (« AËL », « AÜM » vus en voiture, 27/12).
+        let texte = VNDetectTextRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([requete, texte])
+        let blocsTexte: [(CGFloat, CGFloat)] = (texte.results ?? [])
+            .map { $0.boundingBox }.filter { $0.height >= 0.03 }
+            .map { ($0.minX * w, $0.maxX * w) }
         // Seulement des visages nets (pas un motif du decor ou du texte).
         var visages = (requete.results ?? []).filter { $0.confidence >= 0.7 }
             .map { $0.boundingBox }.filter { $0.width >= 0.07 }
@@ -596,6 +602,25 @@ final class LecteurAudio: ObservableObject {
             if x1 - x0 <= cote * 0.9 && y1 - y0 <= cote * 0.9 {
                 centreX = (x0 + x1) / 2
                 centreY = (y0 + y1) / 2
+            } else { entiere = true }
+        }
+        // Image en largeur : on glisse le carre pour laisser chaque mot entier,
+        // dedans ou dehors, sans quitter les visages. Impossible : image entiere.
+        if !entiere && w > h && !blocsTexte.isEmpty {
+            var bas: CGFloat = 0, haut = w - cote
+            if !visages.isEmpty {
+                bas = max(bas, visages.map(\.maxX).max()! * w - cote)
+                haut = min(haut, visages.map(\.minX).min()! * w)
+            }
+            let voulu = min(max(centreX - cote / 2, 0), w - cote)
+            func coupe(_ x: CGFloat) -> Bool {
+                blocsTexte.contains { a, b in x < b && x + cote > a && !(x <= a && x + cote >= b) }
+            }
+            var essais = [voulu]
+            for (a, b) in blocsTexte { essais += [a, b, a - cote, b - cote] }
+            let bons = essais.filter { $0 >= bas - 0.5 && $0 <= haut + 0.5 && !coupe($0) }
+            if let x = bons.min(by: { abs($0 - voulu) < abs($1 - voulu) }) {
+                centreX = x + cote / 2
             } else { entiere = true }
         }
         let photo = UIImage(cgImage: cg)
