@@ -26,6 +26,9 @@ final class LecteurAudio: ObservableObject {
     private var debutTitre: Date?
     /// Visuel de l'emission en cours (direct) ; nil = logo de la radio.
     @Published private(set) var visuelEmission: UIImage?
+    /// La vignette entiere, en largeur, sans recadrage : haut de l'accueil
+    /// CarPlay sous iOS 27 (Michael, 27/12). Nil pour une pochette carree.
+    @Published private(set) var visuelLarge: UIImage?
     private var adresseVisuel: URL?
     /// Vignette 16:9 de l'episode qui passe a l'antenne (tuile de l'accueil).
     @Published private(set) var vignetteEpisode: URL?
@@ -547,21 +550,36 @@ final class LecteurAudio: ObservableObject {
         vignetteEpisode = trouve?.url
         guard let trouve else {
             visuelEmission = nil
+            visuelLarge = nil
             majInfos()
             return
         }
         Task { [weak self] in
             var image: UIImage?
+            var large: UIImage?
             if let (data, _) = try? await URLSession.shared.data(from: trouve.url),
                let brute = UIImage(data: data) {
                 image = trouve.carre ? brute : Self.pochette(brute, nom: trouve.nom)
+                large = trouve.carre ? nil : Self.sansBandes(brute)
             }
             await MainActor.run {
                 guard let self, self.adresseVisuel == trouve.url else { return }
                 self.visuelEmission = image
+                self.visuelLarge = large
                 self.majInfos()
             }
         }
+    }
+
+    /// Vignette YouTube 4:3 (« hqdefault ») : on retire les bandes noires
+    /// pour garder l'image 16:9 entiere.
+    nonisolated private static func sansBandes(_ image: UIImage) -> UIImage {
+        guard let cg = image.cgImage else { return image }
+        let W = CGFloat(cg.width), H = CGFloat(cg.height)
+        guard H > 0, abs(W / H - 4.0 / 3.0) < 0.03 else { return image }
+        let hauteur = (W * 9 / 16).rounded()
+        guard let coupe = cg.cropping(to: CGRect(x: 0, y: ((H - hauteur) / 2).rounded(), width: W, height: hauteur)) else { return image }
+        return UIImage(cgImage: coupe)
     }
 
     /// Pochette carree sans rien couper (choix de Michael, 17/12) : l'image

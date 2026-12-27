@@ -38,6 +38,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             .combineLatest(LecteurAudio.shared.$source, LecteurAudio.shared.$enLecture)
             .combineLatest(LecteurAudio.shared.$visuelEmission, LecteurAudio.shared.$titreEnCours)
             .combineLatest(LecteurAudio.shared.$visuelTV, LecteurAudio.shared.$visuelFlash)
+            .combineLatest(LecteurAudio.shared.$visuelLarge, LecteurAudio.shared.$aSuivre.map { $0?.emission })
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.rafraichir() }
             .store(in: &abonnements)
@@ -78,9 +79,32 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         bouton.title = actif ? "Pause" : "Écouter"
         let titre = lecteur.titreEnCours.isEmpty ? Contenu.shared.config.radio.nom : m.emission
         let sujet = lecteur.titreEnCours.isEmpty ? "À l'antenne" : m.sujet
-        let h = CPListTemplateDetailsHeader(thumbnail: CPThumbnailImage(image: image),
-                                            title: titre, subtitle: sujet, actionButtons: [bouton])
-        return h
+        // iOS 27 : la vignette entiere, en largeur, sans mot coupe (27/12).
+        var vignette = image
+        if #available(iOS 27.0, *), let large = lecteur.visuelLarge, large.size.height > 0 {
+            let permis = CPThumbnailImage.maximumImageSize(forAspectRatio: large.size.width / large.size.height)
+            vignette = Self.reduire(large, a: permis)
+        }
+        // « À suivre : 16h00 · Un jour une histoire », sous le sujet.
+        var lignes: [NSAttributedString] = []
+        if let s = lecteur.aSuivre {
+            let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "HH'h'mm"
+            lignes = [NSAttributedString(string: "À suivre : \(f.string(from: s.debut)) · \(s.emission)")]
+        }
+        return CPListTemplateDetailsHeader(thumbnail: CPThumbnailImage(image: vignette),
+                                           title: titre, subtitle: sujet,
+                                           bodyVariants: lignes, actionButtons: [bouton])
+    }
+
+    /// L'image a la taille permise par CarPlay (en points, a l'echelle de l'ecran).
+    private static func reduire(_ image: UIImage, a taille: CGSize) -> UIImage {
+        guard taille.width > 0, taille.height > 0 else { return image }
+        let k = min(taille.width / image.size.width, taille.height / image.size.height, 1)
+        let cible = CGSize(width: (image.size.width * k).rounded(), height: (image.size.height * k).rounded())
+        let format = UIGraphicsImageRendererFormat(); format.scale = 3
+        return UIGraphicsImageRenderer(size: cible, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: cible))
+        }
     }
 
     private func sections() -> [CPListSection] {
@@ -123,9 +147,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if #available(iOS 26.4, *) {} else {
             s.append(CPListSection(items: [direct], header: "À l'antenne", sectionIndexTitle: nil))
         }
-        // Les 3 derniers Flash cote a cote, en cartes bleues (iOS 26 et plus).
+        // Les 6 derniers Flash cote a cote, en cartes bleues (iOS 26 et plus) :
+        // toute la largeur de l'ecran (Michael, 27/12).
         if #available(iOS 26.0, *), !Contenu.shared.flashs.isEmpty {
-            let trois = Array(Contenu.shared.flashs.prefix(3))
+            let trois = Array(Contenu.shared.flashs.prefix(6))
             let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
             let cartes = trois.map { f in
                 // « Matin », « Midi », « Soir » en titre, le jour dessous :
@@ -147,7 +172,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             s.append(CPListSection(items: [rangee], header: "Flash Info", sectionIndexTitle: nil))
             // Les plus anciens restent en lignes dessous.
-            let suite = Array(flashs.dropFirst(3))
+            let suite = Array(flashs.dropFirst(6))
             if !suite.isEmpty { s.append(CPListSection(items: suite, header: nil, sectionIndexTitle: nil)) }
         } else if !flashs.isEmpty {
             s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
