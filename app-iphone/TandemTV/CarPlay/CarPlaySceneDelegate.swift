@@ -98,8 +98,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         // iOS 27 : la vignette entiere, en largeur, sans mot coupe (27/12).
         var vignette = image
         if #available(iOS 27.0, *), let large = lecteur.visuelLarge, large.size.height > 0 {
-            let permis = CPThumbnailImage.maximumImageSize(forAspectRatio: large.size.width / large.size.height)
-            vignette = Self.reduire(large, a: permis)
+            // Taille raisonnable : CarPlay l'ajuste lui-meme a l'ecran. (La
+            // fonction d'Apple qui donne la taille exacte demande Xcode 27.)
+            let k = large.size.width / large.size.height
+            vignette = Self.reduire(large, a: CGSize(width: 400 * k, height: 400))
         }
         // « À suivre : 16h00 · Un jour une histoire », sous le sujet.
         var lignes: [NSAttributedString] = []
