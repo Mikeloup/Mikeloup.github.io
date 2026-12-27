@@ -8,6 +8,8 @@ import UIKit
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interface: CPInterfaceController?
     private var liste: CPListTemplate?
+    private var pageFlash: CPListTemplate?
+    private var pageSuite: CPListTemplate?
     private var abonnements = Set<AnyCancellable>()
 
     // Le systeme appelle toujours ces deux methodes sur le fil principal.
@@ -25,20 +27,32 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         MainActor.assumeIsolated { deconnecter() }
     }
 
+    /// Trois onglets en haut plutot qu'une page qui defile (Michael, 27/12) :
+    /// Antenne, Flash Info, A suivre.
     private func connecter(_ interfaceController: CPInterfaceController) {
         interface = interfaceController
-        let modele = CPListTemplate(title: "Tandem Radio", sections: sections())
-        if #available(iOS 26.4, *) { modele.listHeader = enTete() }
-        modele.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
-        liste = modele
-        interfaceController.setRootTemplate(modele, animated: false, completion: nil)
+        let antenne = CPListTemplate(title: "Antenne", sections: sectionsAntenne())
+        if #available(iOS 26.4, *) { antenne.listHeader = enTete() }
+        antenne.tabTitle = "Antenne"
+        antenne.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
+        let flash = CPListTemplate(title: "Flash Info", sections: sectionsFlash())
+        flash.tabTitle = "Flash Info"
+        flash.tabImage = UIImage(systemName: "bolt.fill")
+        let suite = CPListTemplate(title: "À suivre", sections: sectionsSuite())
+        suite.tabTitle = "À suivre"
+        suite.tabImage = UIImage(systemName: "clock")
+        suite.emptyViewTitleVariants = ["Programme bientôt disponible"]
+        liste = antenne; pageFlash = flash; pageSuite = suite
+        let onglets = CPTabBarTemplate(templates: [antenne, flash, suite])
+        interfaceController.setRootTemplate(onglets, animated: false, completion: nil)
 
-        // Le contenu arrive ou change : on redessine la liste.
+        // Le contenu arrive ou change : on redessine les pages.
         Contenu.shared.$flashs
             .combineLatest(LecteurAudio.shared.$source, LecteurAudio.shared.$enLecture)
             .combineLatest(LecteurAudio.shared.$visuelEmission, LecteurAudio.shared.$titreEnCours)
             .combineLatest(LecteurAudio.shared.$visuelTV, LecteurAudio.shared.$visuelFlash)
             .combineLatest(LecteurAudio.shared.$visuelLarge, LecteurAudio.shared.$aSuivre.map { $0?.emission })
+            .combineLatest(LecteurAudio.shared.$programme)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.rafraichir() }
             .store(in: &abonnements)
@@ -53,12 +67,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func deconnecter() {
         abonnements.removeAll()
         interface = nil
-        liste = nil
+        liste = nil; pageFlash = nil; pageSuite = nil
     }
 
     private func rafraichir() {
         if #available(iOS 26.4, *) { liste?.listHeader = enTete() }
-        liste?.updateSections(sections())
+        liste?.updateSections(sectionsAntenne())
+        pageFlash?.updateSections(sectionsFlash())
+        pageSuite?.updateSections(sectionsSuite())
     }
 
     /// La radio en grand en haut de la liste (Michael, 25/12) : grande image,
@@ -107,54 +123,63 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
     }
 
-    private func sections() -> [CPListSection] {
+    /// Une ligne de Flash (lecture au toucher).
+    private func ligneFlash(_ f: EditionFlash) -> CPListItem {
         let lecteur = LecteurAudio.shared
-        let pochette = UIImage(named: "RadioPochette")
-
-        let direct = CPListItem(
-            text: Contenu.shared.config.radio.nom,
-            // Comme sur l'iPhone : ce qui passe a l'antenne, meme sans l'ecouter.
-            // Le sujet de l'episode, sans le nom de l'emission en double (25/12).
-            detailText: lecteur.titreEnCours.isEmpty ? "À l'antenne" : lecteur.morceauxTitre.sujet,
-            image: lecteur.visuelEmission ?? pochette
+        let item = CPListItem(
+            text: f.intitule,
+            detailText: f.titres.prefix(2).joined(separator: " · "),
+            image: lecteur.visuelFlash ?? UIImage(systemName: icone(f.moment))
         )
-        direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
-        direct.handler = { [weak self] _, fini in
-            LecteurAudio.shared.ecouterDirect()
+        item.isPlaying = lecteur.source == .flash(f) && lecteur.enLecture
+        item.handler = { [weak self] _, fini in
+            LecteurAudio.shared.ecouter(f)
             self?.montrerALEcoute()
             fini()
         }
+        return item
+    }
 
-        // Plus de ligne « Tandem TV » (le son) : la radio suffit dans la
-        // voiture (Michael, 25/12). La TV reste entiere dans l'app iPhone.
-
-        let flashs: [CPListItem] = Contenu.shared.flashs.prefix(8).map { f in
-            let item = CPListItem(
-                text: f.intitule,
-                detailText: f.titres.prefix(2).joined(separator: " · "),
-                image: lecteur.visuelFlash ?? UIImage(systemName: icone(f.moment))
+    /// Onglet Antenne : l'en-tete en grand (iOS 26.4+), puis le dernier Flash.
+    private func sectionsAntenne() -> [CPListSection] {
+        let lecteur = LecteurAudio.shared
+        var s: [CPListSection] = []
+        if #available(iOS 26.4, *) {} else {
+            let direct = CPListItem(
+                text: Contenu.shared.config.radio.nom,
+                // Le sujet de l'episode, sans le nom de l'emission en double (25/12).
+                detailText: lecteur.titreEnCours.isEmpty ? "À l'antenne" : lecteur.morceauxTitre.sujet,
+                image: lecteur.visuelEmission ?? UIImage(named: "RadioPochette")
             )
-            item.isPlaying = lecteur.source == .flash(f) && lecteur.enLecture
-            item.handler = { [weak self] _, fini in
-                LecteurAudio.shared.ecouter(f)
+            direct.isPlaying = lecteur.source == .direct && lecteur.enLecture
+            direct.handler = { [weak self] _, fini in
+                LecteurAudio.shared.ecouterDirect()
                 self?.montrerALEcoute()
                 fini()
             }
-            return item
-        }
-
-        var s: [CPListSection] = []
-        if #available(iOS 26.4, *) {} else {
             s.append(CPListSection(items: [direct], header: "À l'antenne", sectionIndexTitle: nil))
         }
-        // Les 6 derniers Flash cote a cote, en cartes bleues (iOS 26 et plus) :
-        // toute la largeur de l'ecran (Michael, 27/12).
-        if #available(iOS 26.0, *), !Contenu.shared.flashs.isEmpty {
-            let trois = Array(Contenu.shared.flashs.prefix(6))
-            let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
-            let cartes = trois.map { f in
-                // « Matin », « Midi », « Soir » en titre, le jour dessous :
-                // « Flash du matin » etait coupe en voiture (27/12).
+        if let f = Contenu.shared.flashs.first {
+            s.append(CPListSection(items: [ligneFlash(f)], header: "Dernier Flash", sectionIndexTitle: nil))
+        }
+        return s
+    }
+
+    /// Onglet Flash Info : six cartes bleues sur deux rangees (iOS 26+),
+    /// « Matin / Midi / Soir » et le jour dessous ; les plus anciens en lignes.
+    private func sectionsFlash() -> [CPListSection] {
+        let lecteur = LecteurAudio.shared
+        let tous = Array(Contenu.shared.flashs.prefix(10))
+        guard !tous.isEmpty else { return [] }
+        guard #available(iOS 26.0, *) else {
+            return [CPListSection(items: tous.map(ligneFlash), header: nil, sectionIndexTitle: nil)]
+        }
+        let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
+        let six = Array(tous.prefix(6))
+        var rangees: [CPListImageRowItem] = []
+        for debut in stride(from: 0, to: six.count, by: 3) {
+            let groupe = Array(six[debut..<min(debut + 3, six.count)])
+            let cartes = groupe.map { f in
                 let morceaux = f.intitule.components(separatedBy: " · ")
                 return CPListImageRowItemCardElement(
                     image: image, showsImageFullHeight: false,
@@ -164,20 +189,30 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
             let rangee = CPListImageRowItem(text: nil, cardElements: cartes, allowsMultipleLines: false)
             rangee.listImageRowHandler = { [weak self] _, i, fini in
-                if i < trois.count {
-                    LecteurAudio.shared.ecouter(trois[i])
+                if i < groupe.count {
+                    LecteurAudio.shared.ecouter(groupe[i])
                     self?.montrerALEcoute()
                 }
                 fini()
             }
-            s.append(CPListSection(items: [rangee], header: "Flash Info", sectionIndexTitle: nil))
-            // Les plus anciens restent en lignes dessous.
-            let suite = Array(flashs.dropFirst(6))
-            if !suite.isEmpty { s.append(CPListSection(items: suite, header: nil, sectionIndexTitle: nil)) }
-        } else if !flashs.isEmpty {
-            s.append(CPListSection(items: flashs, header: "Flash Info", sectionIndexTitle: nil))
+            rangees.append(rangee)
         }
+        var s = [CPListSection(items: rangees, header: nil, sectionIndexTitle: nil)]
+        let suite = tous.dropFirst(6).map(ligneFlash)
+        if !suite.isEmpty { s.append(CPListSection(items: suite, header: "Plus anciens", sectionIndexTitle: nil)) }
         return s
+    }
+
+    /// Onglet A suivre : les prochaines emissions de la radio, avec l'heure.
+    private func sectionsSuite() -> [CPListSection] {
+        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "HH'h'mm"
+        let items: [CPListItem] = LecteurAudio.shared.programme.prefix(12).map { p in
+            let item = CPListItem(text: "\(f.string(from: p.debut)) · \(p.emission)",
+                                  detailText: p.titre.isEmpty ? nil : p.titre,
+                                  image: nil)
+            return item
+        }
+        return items.isEmpty ? [] : [CPListSection(items: items)]
     }
 
     private func montrerALEcoute() {
