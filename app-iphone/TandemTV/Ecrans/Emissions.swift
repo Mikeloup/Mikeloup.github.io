@@ -216,7 +216,8 @@ struct BoutonRemonter: View {
 
 struct VideosEcran: View {
     @EnvironmentObject private var contenu: Contenu
-    @State private var filtre: String?   // slug de l'emission, nil = tout
+    // slug de l'emission, nil = tout (« -filtre <slug> » pour les captures)
+    @State private var filtre: String? = UserDefaults.standard.string(forKey: "filtre")
     // slug de la categorie, nil = toutes (« -categorie <slug> » pour les captures)
     @State private var categorie: String? = UserDefaults.standard.string(forKey: "categorie")
     @State private var nombre = 30
@@ -285,14 +286,18 @@ struct VideosEcran: View {
                 PucesCategories(categories: contenu.categories(de: contenu.videos).map(\.0), choisie: $categorie)
                     .padding(.top, 10)
             }
+            ScrollViewReader { lecteur in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     Puce(texte: "Toutes les émissions", choisie: filtre == nil, petite: true) { filtre = nil }
                     ForEach(contenu.emissions) { e in
                         Puce(texte: e.titre, choisie: filtre == e.slug, petite: true) { filtre = e.slug }
+                            .id(e.slug)
                     }
                 }
                 .padding(.horizontal).padding(.vertical, 10)
+            }
+            .onAppear { if let filtre { lecteur.scrollTo(filtre, anchor: .center) } }
             }
         }
         .background(Color("Nuit").opacity(0.96))

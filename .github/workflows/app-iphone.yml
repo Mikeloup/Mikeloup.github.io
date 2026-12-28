@@ -122,7 +122,7 @@ jobs:
             xcrun simctl io "$UDID" screenshot "captures/appstore/$N.png"
           done
           xcrun simctl terminate "$UDID" net.tandemtv.app || true
-          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet emissions -categorie $CATEGORIE
+          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet emissions ${CATEGORIE:+-categorie $CATEGORIE} ${FILTRE:+-filtre $FILTRE}
           sleep 18
           xcrun simctl io "$UDID" screenshot captures/appstore/videos.png
           xcrun simctl terminate "$UDID" net.tandemtv.app || true
