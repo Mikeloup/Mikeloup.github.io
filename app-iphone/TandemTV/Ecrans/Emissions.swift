@@ -305,6 +305,7 @@ struct PucesCategories: View {
     @Binding var choisie: String?
 
     var body: some View {
+        ScrollViewReader { lecteur in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 Puce(texte: "Tout", choisie: choisie == nil) { choisie = nil }
@@ -312,9 +313,13 @@ struct PucesCategories: View {
                     Puce(texte: c.titre, choisie: choisie == c.slug) {
                         choisie = choisie == c.slug ? nil : c.slug
                     }
+                    .id(c.slug)
                 }
             }
             .padding(.horizontal)
+        }
+        // La pastille choisie reste visible (choix au lancement, captures).
+        .onAppear { if let choisie { lecteur.scrollTo(choisie, anchor: .center) } }
         }
     }
 }
