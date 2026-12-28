@@ -2203,3 +2203,34 @@ a.pied-don { font-weight: 700; }
   color: inherit;
   padding: 0 1px;
 }
+
+/* Encadré « lettre » qui glisse en bas de l'écran (plan de communication, 28/12/2026). */
+.encadre-lettre {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 60;
+  width: min(380px, calc(100vw - 2rem)); padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--brand); color: rgb(255 255 255 / 88%);
+  border-radius: var(--radius); box-shadow: 0 12px 32px rgb(21 18 58 / 30%);
+  transform: translateY(130%); transition: transform .35s ease;
+}
+.encadre-lettre.visible { transform: none; }
+.encadre-lettre[hidden] { display: none; }
+.encadre-lettre-titre { margin: 0 1.6rem .35rem 0; color: #fff; font-family: var(--font-titre); font-size: 1.15rem; font-weight: 700; }
+.encadre-lettre-texte { margin: 0 0 .8rem; font-size: .9rem; }
+.encadre-lettre-form { display: flex; gap: .5rem; }
+.encadre-lettre-form input {
+  flex: 1 1 auto; min-width: 0; padding: .6rem .9rem; font: inherit; font-size: .9rem;
+  color: var(--text); background: #fff; border: 1px solid transparent; border-radius: 999px;
+}
+.encadre-lettre-form input:focus { outline: 2px solid var(--sky); outline-offset: 2px; }
+.encadre-lettre-form .btn-primary { background: #fff; border-color: #fff; color: var(--brand); box-shadow: none; flex: 0 0 auto; }
+.encadre-lettre-form .btn-primary:hover { background: var(--sky); border-color: var(--sky); }
+.encadre-lettre-fermer {
+  position: absolute; top: .35rem; right: .45rem; width: 2rem; height: 2rem;
+  font-size: 1.5rem; line-height: 1; color: rgb(255 255 255 / 75%);
+  background: none; border: 0; cursor: pointer;
+}
+.encadre-lettre-fermer:hover { color: #fff; }
+@media (max-width: 560px) {
+  .encadre-lettre { right: 0; bottom: 0; width: 100%; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .encadre-lettre { transition: none; } }
