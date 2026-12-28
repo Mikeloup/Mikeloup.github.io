@@ -107,3 +107,27 @@ export function libelle(raison, { invites = [], video = {}, categories = {} } = 
 
 /** Marque des alertes chez OneSignal : hors du plafond du jour des nouveautés. */
 export const NOM_ALERTE = 'alerte';
+
+/**
+ * Chabbat et fêtes (28/12). `silences` = { abonne: [début, fin] } en secondes
+ * Unix, posé par l'app quand l'option est allumée. Rend des groupes à envoyer :
+ * { apres: null } tout de suite, { apres: "<date ISO>" } à la fin de la fenêtre
+ * (plus 5 minutes). Une fenêtre passée ou à venir ne retient rien.
+ */
+export function repartirSilence(ids, silences = {}, maintenant = Date.now()) {
+  const t = Math.floor(maintenant / 1000);
+  const tout = [];
+  const parFin = new Map();
+  for (const id of ids) {
+    const w = silences[id];
+    if (Array.isArray(w) && w.length === 2 && t >= w[0] && t < w[1]) {
+      const apres = new Date((w[1] + 300) * 1000).toISOString();
+      if (!parFin.has(apres)) parFin.set(apres, []);
+      parFin.get(apres).push(id);
+    } else tout.push(id);
+  }
+  const groupes = [];
+  if (tout.length) groupes.push({ apres: null, ids: tout });
+  for (const [apres, l] of parFin) groupes.push({ apres, ids: l });
+  return groupes;
+}

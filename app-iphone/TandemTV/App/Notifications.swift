@@ -120,13 +120,23 @@ enum Notifications {
     static func majSilenceChabbat(ville: Ville) async {
         guard silenceChabbat else {
             OneSignal.User.removeTags(["silence_debut", "silence_fin"])
+            UserDefaults.standard.removeObject(forKey: "silenceFenetre")
+            await Alertes.shared.synchroniser()
             return
         }
         guard let f = await prochaineFenetre(ville) else { return }
-        OneSignal.User.addTags([
-            "silence_debut": String(Int(f.debut.timeIntervalSince1970)),
-            "silence_fin": String(Int(f.fin.timeIntervalSince1970)),
-        ])
+        let d = Int(f.debut.timeIntervalSince1970), fin = Int(f.fin.timeIntervalSince1970)
+        OneSignal.User.addTags(["silence_debut": String(d), "silence_fin": String(fin)])
+        // Les alertes « Me prevenir » partent par liste d'abonnes, sans les
+        // etiquettes : la meme fenetre va au serveur des alertes (28/12).
+        UserDefaults.standard.set([d, fin], forKey: "silenceFenetre")
+        await Alertes.shared.synchroniser()
+    }
+
+    /// Fenetre de silence en cours ou a venir (secondes Unix), si l'option est allumee.
+    static var fenetreSilence: [Int]? {
+        guard silenceChabbat, let f = UserDefaults.standard.array(forKey: "silenceFenetre") as? [Int], f.count == 2 else { return nil }
+        return f
     }
 
     /// Premier allumage des bougies (Chabbat ou fete) et la havdala qui suit.

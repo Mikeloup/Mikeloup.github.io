@@ -47,7 +47,10 @@ final class Alertes: ObservableObject {
         var r = URLRequest(url: Self.adresse)
         r.httpMethod = "PUT"
         r.setValue("application/json", forHTTPHeaderField: "content-type")
-        r.httpBody = try? JSONSerialization.data(withJSONObject: ["abonne": abonne, "suivis": Array(suivis)])
+        var corps: [String: Any] = ["abonne": abonne, "suivis": Array(suivis)]
+        // Chabbat et fetes : le serveur retient l'alerte jusqu'a la havdala.
+        if let f = Notifications.fenetreSilence { corps["silence"] = f }
+        r.httpBody = try? JSONSerialization.data(withJSONObject: corps)
         _ = try? await URLSession.shared.data(for: r)
     }
 

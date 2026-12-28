@@ -14,7 +14,7 @@
 //   PUT /radio  (en-tête x-cle = variable secrète RADIO_CLE) -> enregistre
 //
 // Et depuis le 26/12 : les alertes « Me prévenir » de l'app.
-//   PUT /alertes  {"abonne":"<id OneSignal>","suivis":["e:…","p:…","c:…","s:iran"]}
+//   PUT /alertes  {"abonne":"<id OneSignal>","suivis":["e:…","p:…","c:…","s:iran"],"silence":[debut,fin]?}
 //                 -> garde les choix de cet iPhone (liste vide = tout effacer)
 //   GET /alertes  (en-tête x-cle = variable secrète ALERTES_CLE)
 //                 -> { abonnes: { "<id>": [suivis] } }, lu par le site
@@ -73,23 +73,32 @@ export default {
         if (!ABONNE.test(abonne)) return repondre({ erreur: 'abonne' }, 400);
         const suivis = [...new Set((Array.isArray(d.suivis) ? d.suivis : []).map(String))].filter((x) => SUIVI.test(x));
         if (suivis.length > 200) return repondre({ erreur: 'taille' }, 413);
+        // Chabbat et fêtes (28/12) : fenêtre [début, fin] en secondes Unix,
+        // envoyée par l'app si l'option est allumée. L'alerte attend la fin.
+        const w = Array.isArray(d.silence) && d.silence.length === 2 && d.silence.every((x) => Number.isInteger(x) && x > 0)
+          && d.silence[1] > d.silence[0] && d.silence[1] - d.silence[0] < 5 * 86400 ? d.silence : null;
         if (suivis.length === 0) await env.VOTES.delete(`al:${abonne}`);
-        else await env.VOTES.put(`al:${abonne}`, JSON.stringify(suivis), { expirationTtl: 120 * 86400 });
+        else await env.VOTES.put(`al:${abonne}`, JSON.stringify(w ? { s: suivis, w } : suivis), { expirationTtl: 120 * 86400 });
         return repondre({ ok: true, suivis: suivis.length });
       }
       if (req.method === 'GET') {
         if (!env.ALERTES_CLE || req.headers.get('x-cle') !== env.ALERTES_CLE) return repondre({ erreur: 'cle' }, 403);
         const abonnes = {};
+        const silences = {};
         let curseur;
         do {
           const page = await env.VOTES.list({ prefix: 'al:', cursor: curseur });
           for (const k of page.keys) {
             const brut = await env.VOTES.get(k.name);
-            if (brut) abonnes[k.name.slice(3)] = JSON.parse(brut);
+            if (!brut) continue;
+            const v = JSON.parse(brut);
+            const id = k.name.slice(3);
+            if (Array.isArray(v)) abonnes[id] = v;
+            else { abonnes[id] = v.s || []; if (v.w) silences[id] = v.w; }
           }
           curseur = page.list_complete ? undefined : page.cursor;
         } while (curseur);
-        return repondre({ abonnes });
+        return repondre({ abonnes, silences });
       }
       return repondre({ erreur: 'methode' }, 405);
     }
