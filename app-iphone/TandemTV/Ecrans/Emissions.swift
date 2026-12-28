@@ -217,7 +217,8 @@ struct BoutonRemonter: View {
 struct VideosEcran: View {
     @EnvironmentObject private var contenu: Contenu
     @State private var filtre: String?   // slug de l'emission, nil = tout
-    @State private var categorie: String?   // slug de la categorie, nil = toutes
+    // slug de la categorie, nil = toutes (« -categorie <slug> » pour les captures)
+    @State private var categorie: String? = UserDefaults.standard.string(forKey: "categorie")
     @State private var nombre = 30
 
     private var liste: [Video] {
