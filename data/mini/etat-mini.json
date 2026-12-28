@@ -1,7 +1,7 @@
 {
  "genere_a": {
-  "israel": "2026-12-28T22:05:04+02:00",
-  "utc": "2026-12-28T20:05:04Z"
+  "israel": "2026-12-28T22:15:01+02:00",
+  "utc": "2026-12-28T20:15:01Z"
  },
  "machine": "Mac mini",
  "jour": "2026-12-28",
@@ -13,7 +13,12 @@
  },
  "taches": {
   "nombre": 50,
-  "en_erreur": []
+  "en_erreur": [
+   {
+    "tache": "flashveille",
+    "code": "3"
+   }
+  ]
  },
  "diffusion": {
   "short": {
@@ -72,11 +77,11 @@
     "reproches": 0
    },
    "soir": {
-    "etat": "depose a la radio",
-    "mots": 384,
+    "etat": "valide, pas encore depose",
+    "mots": 415,
     "validation": "validé",
     "redige_a": "18:28",
-    "depose_a": "20:27",
+    "depose_a": null,
     "relecture_concorde": true,
     "reproches": 0
    }
