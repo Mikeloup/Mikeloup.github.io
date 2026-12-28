@@ -1269,3 +1269,54 @@
     });
   });
 })();
+
+/* Encadré « lettre » : bloc à part, car le bloc principal peut s'arrêter plus tôt (return). */
+(function () {
+  'use strict';
+  // --- Encadré « lettre » (plan de communication, 28/12/2026) ---------------
+  // Une seule apparition, après 30 s ou aux deux tiers de la page. Fermé :
+  // plus rien pendant 30 jours. Inscrit : plus jamais. Jamais par-dessus le
+  // formulaire de la page quand celui-ci est à l'écran.
+    var box = document.getElementById('encadre-lettre');
+    if (!box) return;
+    var CLE = 'tandem-encadre-lettre';
+    var etat = null;
+    try { etat = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { etat = null; }
+    if (etat && (etat.inscrit || (Date.now() - etat.ferme) < 30 * 864e5)) return;
+    var memoriser = function (v) { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch (e) {} };
+    var montre = false;
+    var formPage = document.getElementById('lettre');
+    var formVisible = function () {
+      if (!formPage) return false;
+      var r = formPage.getBoundingClientRect();
+      return r.top < window.innerHeight && r.bottom > 0;
+    };
+    var montrer = function () {
+      if (montre || formVisible()) return;
+      montre = true;
+      window.removeEventListener('scroll', auDefilement);
+      box.hidden = false;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { box.classList.add('visible'); }); });
+    };
+    var cacher = function () {
+      box.classList.remove('visible');
+      setTimeout(function () { box.hidden = true; }, 400);
+    };
+    var auDefilement = function () {
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      if (h > 0 && window.scrollY / h > 0.66) montrer();
+    };
+    window.addEventListener('scroll', auDefilement, { passive: true });
+    setTimeout(montrer, 30000);
+    box.querySelector('.encadre-lettre-fermer').addEventListener('click', function () {
+      memoriser({ ferme: Date.now() });
+      cacher();
+    });
+    box.querySelector('form').addEventListener('submit', function () {
+      memoriser({ inscrit: true });
+      setTimeout(cacher, 300);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && montre && !box.hidden) { memoriser({ ferme: Date.now() }); cacher(); }
+    });
+})();

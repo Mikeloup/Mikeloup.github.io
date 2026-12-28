@@ -678,6 +678,31 @@ function newsletterForm(config, { compact = false } = {}) {
 }
 
 /**
+ * Encadré « lettre » qui glisse en bas de l'écran (levier 3 du plan de
+ * communication, accepté par Michael le 28/12/2026). Caché au départ :
+ * assets/app.js le montre une seule fois, après 30 secondes ou aux deux tiers
+ * de la page, et ne le remontre pas pendant 30 jours après une fermeture
+ * (ni jamais après une inscription). Absent des pages qui ont déjà le
+ * formulaire en tête de page (/suivre/, /merci/) et de la page des dons.
+ */
+function encadreLettre(config, canonical) {
+  const n = config.newsletter;
+  if (!n?.formId) return '';
+  if (/^\/(suivre|merci|dons)\//.test(canonical || '')) return '';
+  return `
+<aside class="encadre-lettre" id="encadre-lettre" hidden aria-labelledby="encadre-lettre-titre">
+  <button class="encadre-lettre-fermer" type="button" aria-label="Fermer">×</button>
+  <p class="encadre-lettre-titre" id="encadre-lettre-titre">Ne manquez plus une interview</p>
+  <p class="encadre-lettre-texte">Chaque vendredi, les nouvelles émissions de Tandem TV dans votre boîte mail. Gratuit, désinscription en un clic.</p>
+  <form class="encadre-lettre-form" action="https://app.kit.com/forms/${escapeHtml(n.formId)}/subscriptions" method="post" target="_blank">
+    <label class="visually-hidden" for="encadre-lettre-email">Votre adresse e-mail</label>
+    <input id="encadre-lettre-email" type="email" name="email_address" required autocomplete="email" placeholder="votre@adresse.fr">
+    <button class="btn btn-primary" type="submit">Je m'inscris</button>
+  </form>
+</aside>`;
+}
+
+/**
  * Corps HTML d'un envoi de la lettre d'information. Volontairement rustique :
  * tableaux et styles en ligne, parce que les logiciels de messagerie ignorent
  * une bonne partie du CSS moderne. Pas d'image de fond, pas de police externe.
@@ -1024,6 +1049,7 @@ ${content}
   </div>
 </footer>
 
+${encadreLettre(config, canonical)}
 <script src="/assets/app.js${config.empreintes?.js ? `?v=${config.empreintes.js}` : ''}" defer></script>
 </body>
 </html>`;
