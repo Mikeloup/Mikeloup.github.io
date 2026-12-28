@@ -1,0 +1,383 @@
+{
+ "lundi": "2026-12-28",
+ "semaine": {
+  "debut": "2026-12-21",
+  "fin": "2026-12-27"
+ },
+ "tableau": [
+  {
+   "cle": "youtube_vues_semaine",
+   "libelle": "YouTube, vues par semaine",
+   "valeur": 7736,
+   "semaine_d_avant": 10966,
+   "moyenne_4_semaines": 10577,
+   "cible": 15000,
+   "progression_pct": -28
+  },
+  {
+   "cle": "youtube_abonnes_semaine",
+   "libelle": "YouTube, abonnes gagnes par semaine",
+   "valeur": 23,
+   "semaine_d_avant": 30,
+   "moyenne_4_semaines": 26,
+   "cible": 60,
+   "progression_pct": -28
+  },
+  {
+   "cle": "youtube_minutes_semaine",
+   "libelle": "YouTube, minutes regardees par semaine",
+   "valeur": 13583,
+   "semaine_d_avant": 26420,
+   "moyenne_4_semaines": 23777,
+   "cible": 35000,
+   "progression_pct": -49
+  },
+  {
+   "cle": "facebook_abonnes",
+   "libelle": "Facebook, abonnes de la Page",
+   "valeur": 234,
+   "semaine_d_avant": 176,
+   "moyenne_4_semaines": null,
+   "cible": 500,
+   "progression_pct": 18
+  },
+  {
+   "cle": "instagram_abonnes",
+   "libelle": "Instagram, abonnes",
+   "valeur": 3090,
+   "semaine_d_avant": 3060,
+   "moyenne_4_semaines": null,
+   "cible": 3400,
+   "progression_pct": 11
+  },
+  {
+   "cle": "site_visites_semaine",
+   "libelle": "Site, visites sur 7 jours",
+   "valeur": 891,
+   "semaine_d_avant": 790,
+   "moyenne_4_semaines": 763,
+   "cible": 1300,
+   "progression_pct": 4
+  },
+  {
+   "cle": "lettre_abonnes",
+   "libelle": "Lettre, abonnes",
+   "valeur": 15,
+   "semaine_d_avant": 15,
+   "moyenne_4_semaines": null,
+   "cible": 100,
+   "progression_pct": 0
+  },
+  {
+   "cle": "notifications_inscrits",
+   "libelle": "Notifications, inscrits",
+   "valeur": 17,
+   "semaine_d_avant": 17,
+   "moyenne_4_semaines": null,
+   "cible": 80,
+   "progression_pct": 2
+  },
+  {
+   "cle": "radio_auditeurs_moyenne",
+   "libelle": "Radio, auditeurs en moyenne",
+   "valeur": 2.9,
+   "semaine_d_avant": 1.1,
+   "moyenne_4_semaines": null,
+   "cible": 25,
+   "progression_pct": 8
+  }
+ ],
+ "action": {
+  "semaine": "2026-12-21",
+  "reseau": "YouTube",
+  "action": "Chaque Short d'interview renvoie vers l'interview entiere (lien video associee) ; chaque interview finit par un appel a s'abonner.",
+  "chiffre": "youtube_abonnes_semaine",
+  "attendu": 70,
+  "verdict": "en_cours",
+  "mesure": 23
+ },
+ "youtube": {
+  "fin_des_donnees": "2026-12-25",
+  "semaines": [
+   {
+    "debut": "2026-12-19",
+    "fin": "2026-12-25",
+    "vues": 7736,
+    "minutes": 13583,
+    "abonnes_gagnes": 23,
+    "abonnes_perdus": 5,
+    "jours": 7
+   },
+   {
+    "debut": "2026-12-12",
+    "fin": "2026-12-18",
+    "vues": 10966,
+    "minutes": 26420,
+    "abonnes_gagnes": 30,
+    "abonnes_perdus": 10,
+    "jours": 7
+   },
+   {
+    "debut": "2026-12-05",
+    "fin": "2026-12-11",
+    "vues": 9198,
+    "minutes": 16922,
+    "abonnes_gagnes": 21,
+    "abonnes_perdus": 12,
+    "jours": 7
+   },
+   {
+    "debut": "2026-11-28",
+    "fin": "2026-12-04",
+    "vues": 7806,
+    "minutes": 17614,
+    "abonnes_gagnes": 24,
+    "abonnes_perdus": 6,
+    "jours": 7
+   },
+   {
+    "debut": "2026-11-21",
+    "fin": "2026-11-27",
+    "vues": 14337,
+    "minutes": 34152,
+    "abonnes_gagnes": 31,
+    "abonnes_perdus": 7,
+    "jours": 7
+   }
+  ],
+  "videos": [
+   {
+    "video": "VkxUTjK9Pgk",
+    "views": 1399,
+    "estimatedMinutesWatched": 577,
+    "subscribersGained": 0,
+    "titre": "Onze vies racontent Israël #Shorts"
+   },
+   {
+    "video": "AAslhGTK0ys",
+    "views": 477,
+    "estimatedMinutesWatched": 3298,
+    "subscribersGained": 6,
+    "titre": "Le corps ne ment jamais : Michel Sultan décrypte nos douleurs | STUDIO 420"
+   },
+   {
+    "video": "TtmwbehIVQ8",
+    "views": 467,
+    "estimatedMinutesWatched": 359,
+    "subscribersGained": 4,
+    "titre": "Flash Info du soir — jeudi 24 décembre"
+   },
+   {
+    "video": "rMalZ6O2wFk",
+    "views": 463,
+    "estimatedMinutesWatched": 248,
+    "subscribersGained": 0,
+    "titre": "Le Hezbollah prépare-t-il la guerre ? #Shorts"
+   },
+   {
+    "video": "jLZL1mU7vdI",
+    "views": 392,
+    "estimatedMinutesWatched": 137,
+    "subscribersGained": 0,
+    "titre": "Israël frappe l’Iran au portefeuille : la guerre invisible #Shorts"
+   },
+   {
+    "video": "mpQywRhzzDU",
+    "views": 309,
+    "estimatedMinutesWatched": 188,
+    "subscribersGained": 2,
+    "titre": "Flash Info du soir — vendredi 25 décembre"
+   },
+   {
+    "video": "5-qpSaIt2Jc",
+    "views": 303,
+    "estimatedMinutesWatched": 157,
+    "subscribersGained": 2,
+    "titre": "Iran–Israël : le Hezbollah prépare-t-il la guerre ? | Stéphane Goldin"
+   },
+   {
+    "video": "OFd-7K7t6ws",
+    "views": 299,
+    "estimatedMinutesWatched": 178,
+    "subscribersGained": 0,
+    "titre": "Flash Info du soir — mercredi 23 décembre"
+   },
+   {
+    "video": "o0EGC-E0Dnc",
+    "views": 242,
+    "estimatedMinutesWatched": 241,
+    "subscribersGained": 0,
+    "titre": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin"
+   },
+   {
+    "video": "CB2_M4qQ6b8",
+    "views": 236,
+    "estimatedMinutesWatched": 500,
+    "subscribersGained": 0,
+    "titre": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal"
+   }
+  ],
+  "sources": [
+   {
+    "insightTrafficSourceType": "SHORTS",
+    "views": 3049,
+    "libelle": "fil des Shorts"
+   },
+   {
+    "insightTrafficSourceType": "SUBSCRIBER",
+    "views": 1542,
+    "libelle": "fil des abonnes"
+   },
+   {
+    "insightTrafficSourceType": "YT_SEARCH",
+    "views": 1428,
+    "libelle": "recherche YouTube"
+   },
+   {
+    "insightTrafficSourceType": "EXT_URL",
+    "views": 393,
+    "libelle": "sites et applis externes"
+   },
+   {
+    "insightTrafficSourceType": "RELATED_VIDEO",
+    "views": 379,
+    "libelle": "videos suggerees"
+   },
+   {
+    "insightTrafficSourceType": "NOTIFICATION",
+    "views": 331,
+    "libelle": "notifications"
+   },
+   {
+    "insightTrafficSourceType": "NO_LINK_OTHER",
+    "views": 257,
+    "libelle": "acces direct"
+   },
+   {
+    "insightTrafficSourceType": "YT_CHANNEL",
+    "views": 217,
+    "libelle": "page de la chaine"
+   },
+   {
+    "insightTrafficSourceType": "YT_OTHER_PAGE",
+    "views": 84,
+    "libelle": "autres pages YouTube"
+   },
+   {
+    "insightTrafficSourceType": "PLAYLIST",
+    "views": 50,
+    "libelle": "playlists"
+   },
+   {
+    "insightTrafficSourceType": "END_SCREEN",
+    "views": 2,
+    "libelle": "ecrans de fin"
+   },
+   {
+    "insightTrafficSourceType": "SOUND_PAGE",
+    "views": 2,
+    "libelle": "page des sons"
+   },
+   {
+    "insightTrafficSourceType": "SHORTS_CONTENT_LINKS",
+    "views": 1,
+    "libelle": "SHORTS_CONTENT_LINKS"
+   }
+  ]
+ },
+ "radio": [
+  {
+   "debut": "2026-12-21",
+   "fin": "2026-12-27",
+   "releves": 9654,
+   "moyenne": 2.9,
+   "matinale_moyenne": 2.6,
+   "pic": 9,
+   "pic_quand": "2026-12-21 16:18"
+  },
+  {
+   "debut": "2026-12-14",
+   "fin": "2026-12-20",
+   "releves": 9107,
+   "moyenne": 1.1,
+   "matinale_moyenne": 1.1,
+   "pic": 12,
+   "pic_quand": "2026-12-20 04:11"
+  },
+  {
+   "debut": "2026-12-07",
+   "fin": "2026-12-13",
+   "releves": 0
+  },
+  {
+   "debut": "2026-11-30",
+   "fin": "2026-12-06",
+   "releves": 0
+  },
+  {
+   "debut": "2026-11-23",
+   "fin": "2026-11-29",
+   "releves": 0
+  }
+ ],
+ "ecrit_le": "2026-12-28T07:00:06+02:00",
+ "portee": {
+  "debut": "2026-12-19",
+  "fin": "2026-12-25",
+  "jours": 7,
+  "impressions": 25933,
+  "taux_clic_pct": 4.23,
+  "videos": [
+   {
+    "video": "CB2_M4qQ6b8",
+    "impressions": 4424,
+    "taux_clic_pct": 1.47
+   },
+   {
+    "video": "o0EGC-E0Dnc",
+    "impressions": 1493,
+    "taux_clic_pct": 3.48
+   },
+   {
+    "video": "5-qpSaIt2Jc",
+    "impressions": 1423,
+    "taux_clic_pct": 4.01
+   },
+   {
+    "video": "DxLr_sv0ob4",
+    "impressions": 1095,
+    "taux_clic_pct": 5.39
+   },
+   {
+    "video": "AAslhGTK0ys",
+    "impressions": 804,
+    "taux_clic_pct": 12.31
+   },
+   {
+    "video": "Z3qcfKZasgY",
+    "impressions": 796,
+    "taux_clic_pct": 6.78
+   },
+   {
+    "video": "6DYxdcDFqZc",
+    "impressions": 604,
+    "taux_clic_pct": 3.48
+   },
+   {
+    "video": "rMalZ6O2wFk",
+    "impressions": 604,
+    "taux_clic_pct": 5.96
+   },
+   {
+    "video": "A_hb_LcDvak",
+    "impressions": 405,
+    "taux_clic_pct": 2.96
+   },
+   {
+    "video": "jLZL1mU7vdI",
+    "impressions": 347,
+    "taux_clic_pct": 8.65
+   }
+  ]
+ }
+}
