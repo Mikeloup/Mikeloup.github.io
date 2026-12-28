@@ -1934,8 +1934,7 @@ async function main() {
   // recevait encore de vraies visites sans mener nulle part (voir
   // data/anciennes-adresses.json). Document autonome comme /sponsoring/ :
   // l'annexe A du dossier de campagne interdit toute sortie vers le site.
-  // Priorite haute et frequence hebdomadaire : c'est la page de la campagne
-  // en cours, elle doit etre reexploree souvent jusqu'au 4 novembre.
+  // Priorite haute : c'est la page des dons, sans date de fin.
   await writePage('/dons/', R.donsPage(ctx));
   urls.push({ loc: '/dons/', freq: 'weekly', priority: '0.9' });
 

@@ -897,9 +897,8 @@ ${push}
       <!-- Sponsoring : seule page du site qui puisse rapporter de l'argent. Elle
            n'était atteignable qu'en déroulant toute la page jusqu'au pied. -->
       <a class="utility-fort" href="/sponsoring/">Sponsoring</a>
-      <!-- 01/10/2026 : la collecte d'octobre. Placee en dernier, la plus
-           visible : c'est la seule page du site qui demande quelque chose au
-           visiteur, et elle n'a que jusqu'au 4 novembre pour le faire. -->
+      <!-- 01/10/2026 : les dons. Places en dernier, la plus visible : c'est la
+           seule page du site qui demande quelque chose au visiteur. -->
       <a class="utility-don" href="/dons/">Faire un don</a>
     </nav>
 
@@ -3946,6 +3945,9 @@ export function storiesPage({ config, categories, nav, stories = [], buildTime }
 // reprise mot pour mot est la derniere, en pied de page, parce qu'elle conclut
 // mieux que tout ce qu'on pourrait ecrire a la place.
 //
+// SANS SOMME NI ECHEANCE (Michael, 28/12/2026) : « 200 000 NIS d'ici le
+// 4 novembre » etait depasse. L'appel aux dons est desormais permanent.
+//
 // CE QUI N'Y FIGURE PAS, ET POURQUOI : aucun compteur (rien ne le met a jour
 // automatiquement, et l'annexe dit « le compteur ne ment jamais »), aucun
 // chiffre d'audience (ceux du dossier datent du 29 aout et doivent etre
@@ -3958,7 +3960,7 @@ export function donsPage({ config }) {
   const url = `${racine}/dons/`;
   const titre = 'Soutenir Tandem TV';
   const description = 'Donnez-nous les moyens de nous battre pour Israël et le monde juif. Tandem TV, la chaîne francophone d’Israël, '
-    + 'lance sa collecte — objectif 200 000 NIS avant le 4 novembre.';
+    + 'a besoin de votre soutien : faites un don, ponctuel ou mensuel.';
   const LIEN = 'https://www.helloasso.com/associations/netsah/formulaires/13';
   const VIDEO = 'ES0iGnJ27ho';
 
@@ -4081,9 +4083,6 @@ h2{font-size:25px;margin:0 0 14px}
 .hero .marque span{text-transform:uppercase;letter-spacing:2.4px;font-size:11.5px;font-weight:700;opacity:.75}
 .hero h1{font-size:31px;line-height:1.14;margin:0 0 16px;max-width:19ch}
 .hero p.lede{font-size:18px;line-height:1.5;opacity:.94;margin:0 0 22px}
-.objectif{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:15px;opacity:.9}
-.objectif b{font-size:26px;font-weight:800;opacity:1}
-.objectif .mot{text-transform:uppercase;letter-spacing:1.6px;font-size:12px;font-weight:700;opacity:.72}
 .cta{display:block;width:100%;text-align:center;background:#fff;color:var(--brand);font-weight:800;
      font-size:19px;padding:17px 24px;border-radius:10px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.26)}
 .cta.sombre{background:var(--rouge);color:#fff}
@@ -4172,7 +4171,6 @@ ${analytics}
     </div>
     <p class="sondemande">Cliquez sur la vidéo pour activer le son.</p>
 
-    <p class="objectif"><span class="mot">Objectif :</span> <b>200 000 NIS</b> <span>à réunir d’ici le 4 novembre</span></p>
     <a class="cta" href="${LIEN}" rel="noopener">Faire un don</a>
     <p class="sousbouton">Paiement sécurisé par HelloAsso &middot; au profit de Tandem TV, via l’association NETSAH</p>
   </div>
