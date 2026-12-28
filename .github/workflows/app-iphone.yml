@@ -7,6 +7,10 @@ on:
     branches: ['claude/**']
     paths: ['app-iphone/**', '.github/workflows/app-iphone.yml']
   workflow_dispatch:
+    inputs:
+      mac:
+        description: "Mac de GitHub (macos-latest, ou macos-15-intel quand les Mac Apple Silicon manquent)"
+        default: macos-latest
 
 permissions:
   contents: write
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   compiler:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -29,6 +33,9 @@ jobs:
       - name: Outils
         run: |
           brew install xcodegen
+          # Le Xcode 26 le plus recent installe (Mac Intel : pas toujours celui par defaut).
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X" || true
           xcodebuild -version
 
       - name: Fabriquer le projet Xcode
