@@ -38,8 +38,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let flash = CPListTemplate(title: "Flash Info", sections: sectionsFlash())
         flash.tabTitle = "Flash Info"
         flash.tabImage = UIImage(systemName: "bolt.fill")
-        let suite = CPListTemplate(title: "À suivre", sections: sectionsSuite())
-        suite.tabTitle = "À suivre"
+        let suite = CPListTemplate(title: "Programme", sections: sectionsSuite())
+        suite.tabTitle = "Programme"
         suite.tabImage = UIImage(systemName: "clock")
         suite.emptyViewTitleVariants = ["Programme bientôt disponible"]
         liste = antenne; pageFlash = flash; pageSuite = suite
@@ -177,19 +177,21 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return [CPListSection(items: tous.map(ligneFlash), header: nil, sectionIndexTitle: nil)]
         }
         let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
+        // Deux grandes cartes par rangee (Michael, 28/12 : trois petites
+        // « minimisaient » le Flash), trois rangees.
         let six = Array(tous.prefix(6))
         var rangees: [CPListImageRowItem] = []
-        for debut in stride(from: 0, to: six.count, by: 3) {
-            let groupe = Array(six[debut..<min(debut + 3, six.count)])
+        for debut in stride(from: 0, to: six.count, by: 2) {
+            let groupe = Array(six[debut..<min(debut + 2, six.count)])
             let cartes = groupe.map { f in
                 let morceaux = f.intitule.components(separatedBy: " · ")
                 return CPListImageRowItemCardElement(
-                    image: image, showsImageFullHeight: false,
+                    image: Self.avecMoment(image, f.moment), showsImageFullHeight: false,
                     title: moment(f.moment) ?? morceaux.first ?? f.intitule,
                     subtitle: morceaux.count > 1 ? morceaux[1] : nil,
                     tintColor: UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1))
             }
-            let rangee = CPListImageRowItem(text: nil, cardElements: cartes, allowsMultipleLines: false)
+            let rangee = CPListImageRowItem(text: nil, cardElements: cartes, allowsMultipleLines: true)
             rangee.listImageRowHandler = { [weak self] _, i, fini in
                 if i < groupe.count {
                     LecteurAudio.shared.ecouter(groupe[i])
@@ -222,6 +224,32 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let ecoute = CPNowPlayingTemplate.shared
         if interface.topTemplate !== ecoute {
             interface.pushTemplate(ecoute, animated: true, completion: nil)
+        }
+    }
+
+    /// La pochette du Flash avec le soleil levant, le soleil ou la lune en
+    /// pastille : les cartes ne se ressemblent plus toutes (28/12).
+    private static func avecMoment(_ image: UIImage, _ moment: String) -> UIImage {
+        let nom: String
+        switch moment {
+        case "matin": nom = "sunrise.fill"
+        case "midi": nom = "sun.max.fill"
+        case "soir": nom = "moon.stars.fill"
+        default: return image
+        }
+        let c: CGFloat = 600
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: c, height: c), format: format).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: c, height: c))
+            let p = CGRect(x: c - 200, y: c - 200, width: 170, height: 170)
+            UIColor(red: 0xE0 / 255, green: 0x1E / 255, blue: 0x37 / 255, alpha: 1).setFill()
+            UIBezierPath(ovalIn: p).fill()
+            let conf = UIImage.SymbolConfiguration(pointSize: 90, weight: .bold)
+            if let s = UIImage(systemName: nom, withConfiguration: conf)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+                let k = min(110 / s.size.width, 110 / s.size.height)
+                let w = s.size.width * k, h = s.size.height * k
+                s.draw(in: CGRect(x: p.midX - w / 2, y: p.midY - h / 2, width: w, height: h))
+            }
         }
     }
 
