@@ -70,7 +70,9 @@ jobs:
         working-directory: app-iphone
         run: |
           set -x
-          TYPE=$(xcrun simctl list devicetypes | grep -oE 'iPhone 1[5-7] Pro \(' | head -1 | sed 's/ ($//')
+          # Format exige par l'App Store (6,9 pouces, 1320 x 2868) : un Pro Max recent.
+          TYPE=$(xcrun simctl list devicetypes | grep -oE 'iPhone 1[6-9] Pro Max \(' | tail -1 | sed 's/ ($//')
+          [ -n "$TYPE" ] || TYPE=$(xcrun simctl list devicetypes | grep -oE 'iPhone 1[5-7] Pro \(' | head -1 | sed 's/ ($//')
           RUNTIME=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
           UDID=$(xcrun simctl create captures "$TYPE" "$RUNTIME")
           xcrun simctl boot "$UDID"
