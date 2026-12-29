@@ -87,7 +87,7 @@ fun TexteEnrichi(texte: String, taille: Int = 17, couleur: Color = Color.White.c
             }
         }
     }
-    Text(a, modifier, couleur, taille.sp, fontStyle = if (italique) FontStyle.Italic else null, lineHeight = 1.42.em)
+    Text(a, modifier, color = couleur, fontSize = taille.sp, fontStyle = if (italique) FontStyle.Italic else null, lineHeight = 1.42.em)
 }
 
 @Composable
