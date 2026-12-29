@@ -143,7 +143,7 @@ private fun LigneIntervenant(p: Personne) = Row(
 private fun LecteurYouTube(v: Video, modifier: Modifier) {
     var pret by remember(v.id) { mutableStateOf(false) }
     var web by remember(v.id) { mutableStateOf<WebView?>(null) }
-    val activite = LocalContext.current as? MainActivity
+    val activite = androidx.activity.compose.LocalActivity.current as? MainActivity
     val voile by animateFloatAsState(if (pret) 0f else 1f, tween(250), label = "vignette")
     val vie = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(v.id) { delay(6_000); pret = true }   // jamais plus de 6 s de vignette
