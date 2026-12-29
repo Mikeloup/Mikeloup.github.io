@@ -222,7 +222,7 @@ class MoteurHero(contexte: Context, private val pret: (Surface) -> Unit) : Textu
         lire(textures[place], analyse, retourner = true)
         val image = Bitmap.createBitmap(analyse.w, analyse.h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(analyse.pixels) }
         runCatching {
-            detecteur.process(InputImage.fromBitmap(image, 0)).addOnCompleteListener({ h.post(it) }) { r ->
+            detecteur.process(InputImage.fromBitmap(image, 0)).addOnCompleteListener({ if (!fini) h.post(it) }) { r ->
                 analyseEnCours = false
                 if (fini || !r.isSuccessful) return@addOnCompleteListener
                 val w = analyse.w.toDouble()

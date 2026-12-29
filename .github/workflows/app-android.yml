@@ -28,12 +28,12 @@ jobs:
         with: { gradle-version: 9.9.4, cache-read-only: false }
       - name: Compiler
         run: |
-          gradle :app:assembleDebug --continue --console=plain > ../compil.log 2>&1 && exit 0
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest --continue --console=plain > ../compil.log 2>&1 && exit 0
           grep -E '^e: |error:' ../compil.log | sed "s#file:///home/runner/work/[^ ]*/kotlin/##" | head -120
           grep -A25 'What went wrong' ../compil.log | head -120; exit 1
       - uses: actions/upload-artifact@v4
         if: success()
-        with: { name: tandem-android, path: app-android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 14 }
+        with: { name: tandem-android, path: 'app-android/app/build/outputs/apk/**/*.apk', retention-days: 14 }
 
   verifier:
     runs-on: ubuntu-latest
@@ -48,8 +48,9 @@ jobs:
       - name: Essais du coeur, lint et version finale
         run: |
           gradle :coeur:test :app:lintDebug :app:assembleRelease --continue --console=plain > ../verif.log 2>&1 && r=0 || r=1
-          grep -E '^e: |FAILED|error:|Error:|BUILD|errors,|R8|Missing class' ../verif.log | head -60 || true
+          grep -E -A3 '^e: |FAILED|error:|Error:|BUILD|errors,|R8|Missing class' ../verif.log | head -90 || true
           grep -A25 'What went wrong' ../verif.log | head -100 || true
+          grep -hE '(Error|Warning): ' app/build/reports/lint-results-debug.txt | sed 's/.*app-android.//' | cut -c1-220 | sort | head -60 || true
           ls -l app/build/outputs/apk/*/ ; exit $r
 
   captures:

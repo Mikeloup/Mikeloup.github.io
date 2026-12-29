@@ -87,7 +87,7 @@ fun VideoEcran(id: String) {
                 Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
                     Etiquette(v.emission.uppercase())
                     Txt(v.titre, 24, FontWeight.Black)
-                    Txt(listOfNotNull(v.date?.let(Formats::court), v.dureeLisible.ifEmpty { null }, if (v.vues > 0) "${v.vues} vues" else null).joinToString("  ·  "), 13, couleur = Couleurs.Second)
+                    Txt(listOfNotNull(v.date?.let(Formats::court), v.dureeLisible.ifEmpty { null }, if (v.vues > 0) "%,d vues".format(java.util.Locale.FRENCH, v.vues) else null).joinToString("  ·  "), 13, couleur = Couleurs.Second)
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween) {
                         val dedans = Memoire.dansMaListe(id)
                         Action(if (dedans) Icons.Filled.Check else Icons.Filled.Add, "Ma liste") { Memoire.basculerMaListe(id) }

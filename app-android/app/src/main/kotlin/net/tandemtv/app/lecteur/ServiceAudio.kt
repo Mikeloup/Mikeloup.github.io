@@ -22,6 +22,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -205,7 +206,7 @@ class ServiceAudio : MediaLibraryService() {
 
         override fun onGetChildren(s: MediaLibrarySession, qui: MediaSession.ControllerInfo, parent: String, page: Int, taille: Int, p: LibraryParams?): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
             reponse {
-                val tous = enfants(parent) ?: return@reponse LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                val tous = enfants(parent) ?: return@reponse LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 val debut = page.toLong() * taille
                 LibraryResult.ofItemList(tous.drop(minOf(debut, tous.size.toLong()).toInt()).take(taille), p)
             }

@@ -115,7 +115,8 @@ fun CadrePage(titre: String, actions: @Composable RowScope.() -> Unit = {}, reto
 }
 
 @Composable
-fun BarreTitre(titre: String, actions: @Composable RowScope.() -> Unit = {}, retour: Boolean = true, fond: Color = Couleurs.Nuit) {
+fun BarreTitre(titre: String, actions: @Composable RowScope.() -> Unit = {}, retour: Boolean = true, fond: Color = Couleurs.Nuit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalSurImage provides (fond == Color.Transparent)) {
     Row(
         Modifier.fillMaxWidth().background(fond).statusBarsPadding().height(52.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +129,13 @@ fun BarreTitre(titre: String, actions: @Composable RowScope.() -> Unit = {}, ret
 
 @Composable
 fun BoutonIcone(icone: ImageVector, description: String, couleur: Color = Color.White, taille: Dp = 24.dp, action: () -> Unit) =
-    IconButton(onClick = action) { Icon(icone, description, Modifier.size(taille), couleur) }
+    IconButton(onClick = action) {
+        // Sur une image, un rond sombre garde l'icone lisible.
+        val rond = if (LocalSurImage.current) Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape) else Modifier
+        Box(rond, Alignment.Center) { Icon(icone, description, Modifier.size(taille), couleur) }
+    }
+
+private val LocalSurImage = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** Cloche « Me prevenir ». */
 @Composable

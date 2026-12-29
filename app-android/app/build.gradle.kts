@@ -13,6 +13,7 @@ android {
         // A augmenter a chaque envoi sur Google Play.
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // La cle de signature n'est jamais dans le depot : elle vient de l'environnement.
     val cle = System.getenv("CLE_FICHIER")
@@ -41,7 +42,7 @@ android {
         buildConfig = true
     }
     androidResources { localeFilters += "fr" }
-    lint { abortOnError = true; checkReleaseBuilds = false; disable += setOf("MissingTranslation", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
+    lint { textReport = true; abortOnError = true; checkReleaseBuilds = false; disable += setOf("MissingTranslation", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -70,4 +71,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }
