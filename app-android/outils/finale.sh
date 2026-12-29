@@ -10,6 +10,6 @@ lien tandemtv://flash 10
 adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"' | head -12
 lien tandemtv://radio 15
 adb shell dumpsys media_session | grep -E "state=PlaybackState|description=" | head -3
-lien https://www.tandemtv.net/video/$(curl -s https://www.tandemtv.net/search.json | grep -oE '"id": ?"[A-Za-z0-9_-]{11}"' | head -1 | grep -oE '[A-Za-z0-9_-]{11}')/ 12
-adb logcat -d | grep -E "FATAL EXCEPTION|ClassNotFound|NoSuchMethod" -A14 | head -80
-adb logcat -d | grep -q "FATAL EXCEPTION" && r=1; exit $r
+V=$(curl -s https://www.tandemtv.net/search.json | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])" 2> /dev/null); [ -n "$V" ] && lien "https://www.tandemtv.net/video/$V/" 12
+adb logcat -d | grep -E "FATAL EXCEPTION|ClassNotFound|NoSuchMethod|Could not instantiate" -A6 | head -40
+adb logcat -d | grep -qE "FATAL EXCEPTION|Invalid component registrar" && r=1; exit $r
