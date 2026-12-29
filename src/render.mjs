@@ -780,6 +780,7 @@ function itemListLd(config, videos, path) {
 export function layout({
   config, categories, nav = {}, title, description, canonical, image, ogType = 'website', bodyClass = '',
   content, jsonLd = null, buildTime, feed = null, robots = null, sansManifeste = false,
+  titreGoogle = null,
 }) {
   // Le nom du site n'est ajoute au titre que s'il tient.
   //
@@ -797,6 +798,10 @@ export function layout({
   const fullTitle = title === config.siteName
     ? `${config.siteName} — ${config.tagline}`
     : (title.length + suffixe.length <= LONGUEUR_TITRE_UTILE ? title + suffixe : title);
+  // Le titre des resultats Google et de l'onglet peut differer du titre partage :
+  // data/titres-google.json (ecrit a la main) d'abord, sinon celui que la page
+  // propose (« titreGoogle »), sinon le titre ordinaire. og:title ne bouge pas.
+  const titreOnglet = config.titresGoogle?.[canonical] || titreGoogle || fullTitle;
   const racine = config.siteUrl.replace(/\/$/, '');
   const url = racine + canonical;
   // Facebook, WhatsApp et LinkedIn exigent une adresse complète : une image
@@ -865,7 +870,7 @@ OneSignalDeferred.push(async function (OneSignal) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(fullTitle)}</title>
+<title>${escapeHtml(titreOnglet)}</title>
 <meta name="description" content="${escapeHtml(truncate(description, 300))}">
 <link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="${ogType}">
@@ -2333,6 +2338,28 @@ function extraitParleDe(nom, video, texte) {
   return mots.some((m) => champ.includes(m));
 }
 
+/**
+ * Titre Google d'une fiche : le nom, puis ce qu'est la personne.
+ *
+ * On cherche ces gens par leur nom, suivi de « wikipedia » ou « biographie » :
+ * le nom seul ne disait pas que la page repond. La fonction est celle, relue, de
+ * data/personnes.json. Trop longue, elle est coupee a une virgule ; si rien ne
+ * tient en 60 caracteres, elle reste entiere et Google coupe la fin. Les mentions
+ * qui ne sont pas des fonctions (« Installe a... », « Victime... ») sont ecartees.
+ */
+export function titreFiche(nom, role, site) {
+  if (!role || /^(Installée? à|Victime)/.test(role)) return null;
+  const MAX = 60;
+  const morceaux = role.split(', ');
+  let titre = `${nom} — ${role}`;
+  for (let i = morceaux.length; i > 0 && titre.length > MAX; i -= 1) {
+    const court = `${nom} — ${morceaux.slice(0, i).join(', ')}`;
+    if (court.length <= MAX) titre = court;
+  }
+  const suffixe = ` | ${site}`;
+  return titre.length + suffixe.length <= MAX ? titre + suffixe : titre;
+}
+
 export function personPage({ config, categories, nav, personne, buildTime }) {
   const n = personne.videos.length;
   const dates = personne.videos.map((v) => v.publishedAt).filter(Boolean).sort();
@@ -2462,6 +2489,7 @@ export function personPage({ config, categories, nav, personne, buildTime }) {
   return layout({
     config, categories, nav, buildTime,
     title: personne.nom,
+    titreGoogle: titreFiche(personne.nom, personne.fiche?.role || personne.identite, config.siteName),
     description: `${personne.nom}${personne.fiche?.role || personne.identite ? ` — ${personne.fiche?.role || personne.identite}` : ''}. ${n} vidéo${n > 1 ? 's' : ''} sur ${config.siteName}${periode ? `, ${periode}` : ''}.`.trim(),
     canonical: `/invites/${personne.slug}/`,
     image: personne.videos[0]?.thumbnail,
