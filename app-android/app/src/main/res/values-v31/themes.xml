@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Tandem.Lancement">
+        <item name="android:windowSplashScreenBackground">@color/nuit</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_lanceur_avant</item>
+    </style>
+</resources>

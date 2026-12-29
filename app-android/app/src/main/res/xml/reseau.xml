@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Annatel ne propose pas d'adresse https : exception pour elle seule. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">annatel.tv</domain>
+    </domain-config>
+</network-security-config>
