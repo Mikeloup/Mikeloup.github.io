@@ -129,10 +129,15 @@ struct HeroDirect: View {
         // L'heure de fin a cote de l'emission en cours (Michael, 25/12).
         let fin: Date? = ant.enCours == nil ? nil : ant.fin
         let jusqua: String = fin.map { " · jusqu'à \(Formats.heureH.string(from: $0))" } ?? ""
-        let emission: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
+        let emissionGrille: String = nomEmission.isEmpty ? "" : avant + nomEmission + jusqua
         // Pendant une annonce « À suivre », pas de sujet : il passait au-dessus
         // comme s'il etait a l'antenne (Myriam Spira a 7h34, Michael 26/12).
-        let sujet: String = suivante != nil ? "" : ((p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "")
+        let sujetGrille: String = suivante != nil ? "" : ((p?.titre).flatMap { $0.isEmpty || $0 == p?.emission ? nil : $0 } ?? "")
+        // « -vitrine <id video> » : captures App Store seulement (Michael, 29/12 :
+        // une grande interview Tandem a l'ecran, ni partenaire ni rediffusion).
+        let vitrine = Vitrine.video(contenu)
+        let sujet = vitrine?.titre ?? sujetGrille
+        let emission = vitrine.map { $0.emission } ?? emissionGrille
 
         ZStack(alignment: .bottom) {
             Color.black
@@ -152,6 +157,7 @@ struct HeroDirect: View {
                 Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
                     .frame(maxHeight: .infinity)
             }
+            if let vitrine { Vitrine.image(vitrine) }
             LinearGradient(
                 stops: [
                     // Haut et bas plus sombres (Michael, 25/12) : le bandeau de la
@@ -792,5 +798,23 @@ struct CarteRadioVoiture: View {
         .padding(12)
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.tandemCiel.opacity(0.35), lineWidth: 1))
+    }
+}
+
+/// Captures App Store : une video Tandem choisie a la place du direct
+/// (« -vitrine <id> » au lancement ; jamais utilise autrement).
+enum Vitrine {
+    @MainActor static func video(_ contenu: Contenu) -> Video? {
+        guard let id = UserDefaults.standard.string(forKey: "vitrine"), !id.isEmpty else { return nil }
+        return contenu.videos.first { $0.id == id }
+    }
+    static func image(_ v: Video) -> some View {
+        GeometryReader { g in
+            AsyncImage(url: URL(string: "https://i.ytimg.com/vi/\(v.id)/maxresdefault.jpg")) { i in
+                i.resizable().scaledToFill()
+            } placeholder: { Color.black }
+            .frame(width: g.size.width, height: g.size.height)
+            .clipped()
+        }
     }
 }

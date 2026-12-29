@@ -91,7 +91,9 @@ struct TVDirectEcran: View {
             VStack(alignment: .leading, spacing: 18) {
                 ZStack {
                     Color.black
-                    if let player, !indisponible {
+                    if let v = Vitrine.video(contenu) {
+                        Vitrine.image(v)
+                    } else if let player, !indisponible {
                         LecteurVideoSysteme(player: player)
                     } else if contenu.config.fluxTV == nil && contenu.chargement {
                         ProgressView()
@@ -120,6 +122,10 @@ struct TVDirectEcran: View {
                     HStack(spacing: 6) {
                         Circle().fill(Color("Rouge")).frame(width: 9, height: 9)
                         Text("À L'ANTENNE").font(.caption.weight(.heavy)).foregroundStyle(Color("Rouge"))
+                    }
+                    if let v = Vitrine.video(contenu) {
+                        Text(v.titre).font(.headline).lineLimit(2)
+                        Text(v.emission).font(.subheadline).foregroundStyle(.secondary)
                     }
                     HStack(alignment: .center) {
                         Text(contenu.config.tv.nom).font(.title.bold())
