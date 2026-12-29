@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "net.tandemtv.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "net.tandemtv.app"
         minSdk = 26
