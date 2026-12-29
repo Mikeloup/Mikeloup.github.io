@@ -36,6 +36,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         antenne.tabTitle = "Antenne"
         antenne.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
         let flash = CPListTemplate(title: "Flash Info", sections: sectionsFlash())
+        if #available(iOS 26.4, *) { flash.listHeader = enTeteFlash() }
         flash.tabTitle = "Flash Info"
         flash.tabImage = UIImage(systemName: "bolt.fill")
         let suite = CPListTemplate(title: "Programme", sections: sectionsSuite())
@@ -73,6 +74,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func rafraichir() {
         if #available(iOS 26.4, *) { liste?.listHeader = enTete() }
         liste?.updateSections(sectionsAntenne())
+        if #available(iOS 26.4, *) { pageFlash?.listHeader = enTeteFlash() }
         pageFlash?.updateSections(sectionsFlash())
         pageSuite?.updateSections(sectionsSuite())
     }
@@ -93,8 +95,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         }
         bouton.title = actif ? "Pause" : "Écouter"
-        let titre = lecteur.titreEnCours.isEmpty ? Contenu.shared.config.radio.nom : m.emission
-        let sujet = lecteur.titreEnCours.isEmpty ? "À l'antenne" : m.sujet
+        // Le sujet de l'episode en grand, l'emission dessous (Michael, 25/12 ;
+        // rappele le 29/12, c'etait reste a l'envers).
+        let enCours = !lecteur.titreEnCours.isEmpty
+        let titre = enCours ? (m.sujet.isEmpty ? m.emission : m.sujet) : Contenu.shared.config.radio.nom
+        let sujet = enCours ? (m.sujet.isEmpty ? "À l'antenne" : m.emission) : "À l'antenne"
+
         // iOS 27 : la vignette entiere, en largeur, sans mot coupe (27/12).
         var vignette = image
         if #available(iOS 27.0, *), let large = lecteur.visuelLarge, large.size.height > 0 {
@@ -131,7 +137,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let item = CPListItem(
             text: f.intitule,
             detailText: f.titres.prefix(2).joined(separator: " · "),
-            image: lecteur.visuelFlash ?? UIImage(systemName: icone(f.moment))
+            image: lecteur.visuelFlash.map { Self.avecMoment($0, f.moment) } ?? UIImage(systemName: icone(f.moment))
         )
         item.isPlaying = lecteur.source == .flash(f) && lecteur.enLecture
         item.handler = { [weak self] _, fini in
@@ -167,44 +173,46 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         return s
     }
 
-    /// Onglet Flash Info : six cartes bleues sur deux rangees (iOS 26+),
-    /// « Matin / Midi / Soir » et le jour dessous ; les plus anciens en lignes.
-    private func sectionsFlash() -> [CPListSection] {
+    /// Le dernier Flash en grand en haut de l'onglet (Michael, 29/12 : une
+    /// ligne par Flash, mais avec une grande image). CarPlay impose la taille
+    /// des cartes ; seul cet en-tete donne une grande image. iOS 26.4 et plus.
+    @available(iOS 26.4, *)
+    private func enTeteFlash() -> CPListTemplateDetailsHeader? {
+        guard let f = Contenu.shared.flashs.first else { return nil }
         let lecteur = LecteurAudio.shared
-        let tous = Array(Contenu.shared.flashs.prefix(10))
+        let image = Self.avecMoment(lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage(), f.moment)
+        let actif = lecteur.source == .flash(f) && lecteur.enLecture
+        let bouton = CPButton(image: UIImage(systemName: actif ? "pause.fill" : "play.fill") ?? UIImage()) { [weak self] _ in
+            if actif { LecteurAudio.shared.pause() } else {
+                LecteurAudio.shared.ecouter(f)
+                self?.montrerALEcoute()
+            }
+        }
+        bouton.title = actif ? "Pause" : "Écouter"
+        let titres = f.titres.prefix(3).map { NSAttributedString(string: "• \($0)") }
+        return CPListTemplateDetailsHeader(thumbnail: CPThumbnailImage(image: Self.reduire(image, a: CGSize(width: 400, height: 400))),
+                                           title: f.intitule, subtitle: nil,
+                                           bodyVariants: titres.isEmpty ? [] : [Self.joindre(Array(titres))],
+                                           actionButtons: [bouton])
+    }
+
+    private static func joindre(_ lignes: [NSAttributedString]) -> NSAttributedString {
+        let r = NSMutableAttributedString()
+        for (i, l) in lignes.enumerated() {
+            if i > 0 { r.append(NSAttributedString(string: "\n")) }
+            r.append(l)
+        }
+        return r
+    }
+
+    /// Onglet Flash Info : une ligne par Flash, sur toute la largeur (29/12).
+    /// Sous iOS 26.4+, le dernier est deja en grand dans l'en-tete.
+    private func sectionsFlash() -> [CPListSection] {
+        var tous = Array(Contenu.shared.flashs.prefix(10))
         guard !tous.isEmpty else { return [] }
-        guard #available(iOS 26.0, *) else {
-            return [CPListSection(items: tous.map(ligneFlash), header: nil, sectionIndexTitle: nil)]
-        }
-        let image = lecteur.visuelFlash ?? UIImage(systemName: "bolt.fill") ?? UIImage()
-        // Deux grandes cartes par rangee (Michael, 28/12 : trois petites
-        // « minimisaient » le Flash), trois rangees.
-        let six = Array(tous.prefix(6))
-        var rangees: [CPListImageRowItem] = []
-        for debut in stride(from: 0, to: six.count, by: 2) {
-            let groupe = Array(six[debut..<min(debut + 2, six.count)])
-            let cartes = groupe.map { f in
-                let morceaux = f.intitule.components(separatedBy: " · ")
-                return CPListImageRowItemCardElement(
-                    image: Self.avecMoment(image, f.moment), showsImageFullHeight: false,
-                    title: moment(f.moment) ?? morceaux.first ?? f.intitule,
-                    subtitle: morceaux.count > 1 ? morceaux[1] : nil,
-                    tintColor: UIColor(red: 0x2B / 255, green: 0x2A / 255, blue: 0xB8 / 255, alpha: 1))
-            }
-            let rangee = CPListImageRowItem(text: nil, cardElements: cartes, allowsMultipleLines: true)
-            rangee.listImageRowHandler = { [weak self] _, i, fini in
-                if i < groupe.count {
-                    LecteurAudio.shared.ecouter(groupe[i])
-                    self?.montrerALEcoute()
-                }
-                fini()
-            }
-            rangees.append(rangee)
-        }
-        var s = [CPListSection(items: rangees, header: nil, sectionIndexTitle: nil)]
-        let suite = tous.dropFirst(6).map(ligneFlash)
-        if !suite.isEmpty { s.append(CPListSection(items: suite, header: "Plus anciens", sectionIndexTitle: nil)) }
-        return s
+        if #available(iOS 26.4, *) { tous.removeFirst() }
+        guard !tous.isEmpty else { return [] }
+        return [CPListSection(items: tous.map(ligneFlash), header: "Précédents", sectionIndexTitle: nil)]
     }
 
     /// Onglet A suivre : les prochaines emissions de la radio, avec l'heure.
