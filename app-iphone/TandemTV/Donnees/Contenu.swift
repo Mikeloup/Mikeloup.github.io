@@ -71,7 +71,10 @@ final class Contenu: ObservableObject {
 
         if let x = rc.valeur { config = x }
         if let x = rv.valeur {
-            videos = x.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+            // « -exclure id,emission,... » : captures App Store seulement.
+            let exclues = Set((UserDefaults.standard.string(forKey: "exclure") ?? "").split(separator: ",").map(String.init))
+            videos = x.filter { !exclues.contains($0.id) && !exclues.contains($0.emissionSlug) }
+                .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
             parId = Dictionary(x.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         }
         if let x = re.valeur, !x.isEmpty {

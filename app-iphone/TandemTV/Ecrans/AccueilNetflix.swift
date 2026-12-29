@@ -157,7 +157,7 @@ struct HeroDirect: View {
                 Image("LogoLancement").resizable().scaledToFit().frame(width: 200).opacity(0.4)
                     .frame(maxHeight: .infinity)
             }
-            if let vitrine { Vitrine.image(vitrine) }
+            if let vitrine { Vitrine.image(vitrine, haut: 120) }
             LinearGradient(
                 stops: [
                     // Haut et bas plus sombres (Michael, 25/12) : le bandeau de la
@@ -808,13 +808,18 @@ enum Vitrine {
         guard let id = UserDefaults.standard.string(forKey: "vitrine"), !id.isEmpty else { return nil }
         return contenu.videos.first { $0.id == id }
     }
-    static func image(_ v: Video) -> some View {
-        GeometryReader { g in
-            AsyncImage(url: URL(string: "https://i.ytimg.com/vi/\(v.id)/maxresdefault.jpg")) { i in
-                i.resizable().scaledToFill()
-            } placeholder: { Color.black }
+    /// Image entiere (16:9) sur sa copie floue, comme le direct en plan large.
+    static func image(_ v: Video, haut: CGFloat = 0) -> some View {
+        let url = URL(string: "https://i.ytimg.com/vi/\(v.id)/maxresdefault.jpg")
+        return GeometryReader { g in
+            ZStack(alignment: .top) {
+                AsyncImage(url: url) { i in i.resizable().scaledToFill().blur(radius: 30).opacity(0.7) } placeholder: { Color.black }
+                    .frame(width: g.size.width, height: g.size.height).clipped()
+                AsyncImage(url: url) { i in i.resizable().scaledToFit() } placeholder: { Color.clear }
+                    .frame(width: g.size.width)
+                    .padding(.top, haut)
+            }
             .frame(width: g.size.width, height: g.size.height)
-            .clipped()
         }
     }
 }

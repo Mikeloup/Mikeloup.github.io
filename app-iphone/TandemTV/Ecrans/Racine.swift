@@ -97,7 +97,7 @@ struct Racine: View {
                 // « -personne <slug ou nom> » : fiche d'un invite (captures App Store).
                 let cle = UserDefaults.standard.string(forKey: "personne") ?? ""
                 // L'annuaire peut arriver apres le reste (cache) : on l'attend un peu.
-                for _ in 0..<40 where contenu.personnes.isEmpty {
+                for _ in 0..<120 where contenu.personnes.isEmpty {
                     try? await Task.sleep(nanoseconds: 250_000_000)
                 }
                 if contenu.personnes.isEmpty { await contenu.charger() }
