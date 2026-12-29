@@ -3207,7 +3207,7 @@ export function sponsoringPage({ config, categories, nav, channel, buildTime, vi
 
   <section class="follow-card">
     <h2>Qui nous regarde</h2>
-    <p>Un public francophone d'Israël, de France et de la diaspora, qui vient chercher chez nous ce qu'il ne trouve pas ailleurs : des entretiens longs, des débats menés jusqu'au bout, des analyses qui acceptent la complexité.</p>
+    <p>Un public francophone d'Israël, de France et de la diaspora, qui vient chercher chez nous ce qu'il ne trouve pas ailleurs : des entretiens longs, menés jusqu'au bout, et des analyses qui acceptent la complexité.</p>
     <p>Ce n'est pas une audience de passage. Nos formats durent souvent plus d'une heure, et sont regardés jusqu'au bout.</p>
   </section>
 

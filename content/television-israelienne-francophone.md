@@ -1,6 +1,6 @@
 # La télévision israélienne en français : où regarder Tandem TV
 
-**En bref.** **Tandem TV** est une chaîne de télévision de langue française basée en Israël. Elle est diffusée sur le **canal 14 du bouquet Annatel TV** et sur Internet. Ses émissions — entretiens, débats, analyses, documentaires — sont également publiées sur ce site : plus de mille vidéos, classées par rendez-vous, et la [grille des programmes](/grille/) jour par jour.
+**En bref.** **Tandem TV** est une chaîne de télévision de langue française basée en Israël. Elle est diffusée sur le **canal 14 du bouquet Annatel TV** et sur Internet. Ses émissions — entretiens, analyses, documentaires — sont également publiées sur ce site : plus de mille vidéos, classées par rendez-vous, et la [grille des programmes](/grille/) jour par jour.
 
 ---
 
@@ -39,7 +39,7 @@ Ils sont présentés sur la page [Autres programmes de l'antenne](/autres-progra
 
 En français, cet effort manque cruellement de temps d'antenne. L'actualité israélienne y arrive le plus souvent en séquences de quelques minutes, sans le contexte historique, juridique ou régional qui la rend intelligible. Ce qui n'est pas expliqué finit par être raconté par d'autres.
 
-C'est la raison d'être de Tandem TV : **donner le temps à la parole**. L'entretien long plutôt que la petite phrase, le débat mené jusqu'au bout, l'analyse qui accepte la complexité. La chaîne y consacre un rendez-vous entier, [Hasbara en Tandem](/emissions/hasbara-en-tandem/), et c'est l'esprit de toutes ses émissions.
+C'est la raison d'être de Tandem TV : **donner le temps à la parole**. L'entretien long, mené jusqu'au bout, plutôt que la petite phrase, et l'analyse qui accepte la complexité. La chaîne y consacre un rendez-vous entier, [Hasbara en Tandem](/emissions/hasbara-en-tandem/), et c'est l'esprit de toutes ses émissions.
 
 Expliquer n'est pas dicter. Les invités de la chaîne ne pensent pas la même chose, et leurs propos n'engagent qu'eux : le rôle de Tandem TV est de leur donner un cadre pour s'expliquer vraiment, et au spectateur les moyens de se faire son opinion.
 
