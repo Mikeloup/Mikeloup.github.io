@@ -93,6 +93,14 @@ struct Racine: View {
             case "emission":
                 let choisie = UserDefaults.standard.string(forKey: "emission").flatMap { s in contenu.emissions.first { $0.slug == s } }
                 if let e = choisie ?? contenu.emissions.max(by: { $0.nombre < $1.nombre }) { cheminAccueil.append(e) }
+            case "personne":
+                // « -personne <slug ou nom> » : fiche d'un invite (captures App Store).
+                let cle = UserDefaults.standard.string(forKey: "personne") ?? ""
+                if let p = contenu.personnes.first(where: { $0.slug == cle })
+                    ?? contenu.personnes.first(where: { !cle.isEmpty && $0.nom.localizedCaseInsensitiveContains(cle) }) {
+                    cheminAccueil.append(p)
+                }
+            case "invites": cheminAccueil.append(PageApp.invites)
             case "flash": if let f = contenu.dernierFlash { cheminAccueil.append(f) }
             case "widget": apercuWidgets = true
             case "revue": cheminAccueil.append(PageApp.revue)

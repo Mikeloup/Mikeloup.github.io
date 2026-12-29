@@ -1,12 +1,16 @@
 import SwiftUI
 
 /// Pages de l'app qu'on ouvre par leur nom (captures, liens internes).
-enum PageApp: String, Hashable { case revue, confidentialite, mentions = "mentions-legales" }
+enum PageApp: String, Hashable { case revue, confidentialite, mentions = "mentions-legales", invites }
 
 struct DestinationPage: View {
     let page: PageApp
     var body: some View {
-        if page == .revue { RevueEcran() } else { PageTexteEcran(page: page) }
+        switch page {
+        case .revue: RevueEcran()
+        case .invites: InvitesEcran()
+        default: PageTexteEcran(page: page)
+        }
     }
 }
 
