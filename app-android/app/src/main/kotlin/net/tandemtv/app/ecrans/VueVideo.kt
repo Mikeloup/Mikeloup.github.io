@@ -28,7 +28,7 @@ fun VueVideo(p: ExoPlayer?, commandes: Boolean, modifier: Modifier = Modifier, p
             }
         },
         modifier,
-        update = { it.player = if (masquee) null else p; it.keepScreenOn = p != null && !masquee },
+        update = { it.useController = commandes; it.player = if (masquee) null else p; it.keepScreenOn = p != null && !masquee },
         onRelease = { it.player = null },
     )
 }

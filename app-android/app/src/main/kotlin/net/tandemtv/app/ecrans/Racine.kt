@@ -99,9 +99,13 @@ fun demanderNotifications(): ((Boolean) -> Unit) -> Unit {
     }
 }
 
+/** Vrai quand l'app est reduite a la petite fenetre de la TV : on ne montre que l'image. */
+val LocalPetiteFenetre = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 fun Racine() {
     val garde = rememberSaveableStateHolder()
+    val pip = LocalPetiteFenetre.current
     BackHandler(Nav.pile.isNotEmpty() || Nav.onglet != Onglet.ACCUEIL || Nav.flashPleinEcran != null) { Nav.retour() }
     Box(Modifier.fillMaxSize().background(Couleurs.Nuit)) {
         Column {
@@ -119,8 +123,8 @@ fun Racine() {
                 ) { l -> garde.SaveableStateProvider("${l.onglet}-${l.rang}-${l.page}") { if (l.page == null) RacineOnglet(l.onglet) else Destination(l.page) } }
             }
             // Pas de mini lecteur la ou l'on regarde ou ecoute deja en grand.
-            if (Nav.pile.isNotEmpty() || (Nav.onglet != Onglet.ANTENNE && Nav.onglet != Onglet.FLASH)) MiniLecteur()
-            BarreOnglets()
+            if (!pip && (Nav.pile.isNotEmpty() || (Nav.onglet != Onglet.ANTENNE && Nav.onglet != Onglet.FLASH))) MiniLecteur()
+            if (!pip) BarreOnglets()
         }
         Nav.flashPleinEcran?.let { i -> Box(Modifier.fillMaxSize().background(Color.Black).navigationBarsPadding()) { FlashVertical(i) { Nav.flashPleinEcran = null } } }
         if (Nav.bienvenue) PremierLancement()

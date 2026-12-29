@@ -78,9 +78,10 @@ import net.tandemtv.coeur.Formats
 /** L'onglet du milieu : la television et la radio. */
 @Composable
 fun AntenneEcran() {
+    val pip = LocalPetiteFenetre.current
     Column(Modifier.fillMaxSize().background(Couleurs.Nuit)) {
-        BarreTitre("Antenne", retour = false)
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
+        if (!pip) BarreTitre("Antenne", retour = false)
+        if (!pip) Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
             BoutonDirect("Tandem TV", Icons.Filled.Tv, !Nav.radioChoisie, Modifier.weight(1f)) { Nav.choisirDirect(false) }
             BoutonDirect("Tandem Radio", Icons.Filled.Sensors, Nav.radioChoisie, Modifier.weight(1f)) { Nav.choisirDirect(true) }
         }
@@ -151,8 +152,7 @@ private fun LecteurTele(flux: String, modifier: Modifier) {
             override fun onIsPlayingChanged(joue: Boolean) { activite?.imageDansImage(joue) }
         }
         p.addListener(e)
-        activite?.lecteurTele = p
-        onDispose { activite?.lecteurTele = null; activite?.imageDansImage(false); p.release() }
+        onDispose { activite?.imageDansImage(false); p.release() }
     }
     // Un flux qui tombe : on reessaie seul (2 s, puis toutes les 15 s).
     LaunchedEffect(p, vie) {
@@ -171,7 +171,7 @@ private fun LecteurTele(flux: String, modifier: Modifier) {
     LaunchedEffect(LecteurAudio.enLecture) { if (LecteurAudio.enLecture) p.pause() }
 
     Box(modifier.background(Color.Black), Alignment.Center) {
-        VueVideo(p, commandes = true, modifier = Modifier.fillMaxSize(), pleinEcran = { activite?.pleinEcran(p) }, masquee = activite?.enPleinEcran == true)
+        VueVideo(p, commandes = !LocalPetiteFenetre.current, modifier = Modifier.fillMaxSize(), pleinEcran = { activite?.pleinEcran(p) }, masquee = activite?.enPleinEcran == true)
         if (indisponible) Column(Modifier.fillMaxSize().background(Color.Black).padding(20.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Icon(Icons.Filled.TvOff, null, Modifier.size(40.dp), Couleurs.Second)
             Txt(if (bloque) Tele.MESSAGE_BLOQUE else "Tandem TV ne répond pas pour le moment.", couleur = Couleurs.Second, centre = true)

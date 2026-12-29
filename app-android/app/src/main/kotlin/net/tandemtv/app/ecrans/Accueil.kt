@@ -1,5 +1,8 @@
 package net.tandemtv.app.ecrans
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,11 +20,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +61,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +75,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -126,8 +133,10 @@ fun AccueilEcran() {
         c.emissions.take(3).map { e -> e to c.videosDe(e).filter { it.id !in vues }.take(10) }
     }
 
+    val etat = rememberLazyListState()
+    val descendu by remember { derivedStateOf { etat.firstVisibleItemIndex > 0 || etat.firstVisibleItemScrollOffset > 120 } }
     PullToRefreshBox(tire, { portee.launch { tire = true; Contenu.charger(); tire = false } }, Modifier.fillMaxSize().background(Couleurs.FondAccueil)) {
-        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(state = etat, contentPadding = PaddingValues(bottom = 24.dp)) {
             item("hero") { HeroDirect() }
             item("phrase") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
@@ -173,6 +182,10 @@ fun AccueilEcran() {
             if (c.medias.isNotEmpty()) item("medias") {
                 Rangee("Ils parlent de Tandem TV") { items(c.mediasVitrine.take(8), key = { it.id }) { CarteMedia(it) } }
             }
+        }
+        // L'heure et la batterie restent lisibles quand les rangees passent dessous.
+        AnimatedVisibility(descendu, enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxWidth().background(Couleurs.Nuit.copy(alpha = 0.94f)).statusBarsPadding())
         }
     }
 }
@@ -297,9 +310,9 @@ private fun CarteFlash(f: Flash, nouveau: Boolean, action: () -> Unit) {
     val detail = (f.date?.let { Formats.jourCourt(it).majuscule() } ?: "") + if (f.duree > 0) " · ${maxOf(1, Math.round(f.duree / 60f))} min" else ""
     Box(
         Modifier.width(230.dp).heightIn(min = 160.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Couleurs.Bleu, Couleurs.Marine)))
-            .contour(if (nouveau) Couleurs.Ciel.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.08f), 10.dp, if (nouveau) 1.5.dp else 1.dp).clickable(onClick = action),
+            .contour(if (nouveau) Couleurs.Ciel.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.08f), 10.dp, if (nouveau) 1.5.dp else 1.dp).clickable(onClick = action)
+            .drawBehind { drawRect(Couleurs.RougeFond, size = size.copy(width = 4.dp.toPx())) },
     ) {
-        Box(Modifier.width(4.dp).height(400.dp).background(Couleurs.RougeFond).align(Alignment.CenterStart))
         Column(Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Bolt, null, Modifier.size(16.dp), Couleurs.Rouge)
@@ -449,7 +462,7 @@ private fun OuNousRegarder(modifier: Modifier, dehors: (String) -> Unit) {
             LigneOu(Icons.Filled.Tv, "À la télé", "Annatel, canal 14") { Nav.antenne(radio = false) }
             LigneOu(Icons.Filled.Sensors, "À la radio", "Tandem Radio, en continu") { Nav.antenne(radio = true) }
             LigneOu(Icons.Filled.DirectionsCar, "En voiture", "Tandem Radio sur l'écran Android Auto", null)
-            LigneOu(Icons.Filled.Mic, "Avec l'Assistant Google", "« Ok Google, écoute Tandem TV »", null)
+            LigneOu(Icons.Filled.Mic, "Avec l'Assistant Google", "« Ok Google, écoute Tandem Radio »", null)
             LigneOu(Icons.Filled.SmartDisplay, "Sur YouTube", "@tandem_tv") { dehors(config.youtube) }
             LigneOu(Icons.Filled.Language, "Sur le site", "tandemtv.net") { dehors(config.site) }
         }

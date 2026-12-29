@@ -20,6 +20,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import net.tandemtv.app.donnees.Contenu
 import net.tandemtv.app.donnees.Memoire
 import net.tandemtv.app.donnees.Notifications
 import net.tandemtv.app.ecrans.Essais
+import net.tandemtv.app.ecrans.LocalPetiteFenetre
 import net.tandemtv.app.ecrans.Nav
 import net.tandemtv.app.ecrans.Onglet
 import net.tandemtv.app.ecrans.Page
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
         if (resources.configuration.smallestScreenWidthDp < 600) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         onBackPressedDispatcher.addCallback(this, retourPleinEcran)
         if (BuildConfig.DEBUG) intent.getStringExtra("siteBase")?.let { Site.base = it }
-        setContent { ThemeTandem { Racine() } }
+        setContent { ThemeTandem { CompositionLocalProvider(LocalPetiteFenetre provides petiteFenetre) { Racine() } } }
         if (etat == null) {
             val p = Memoire.prefs
             Nav.bienvenue = (BuildConfig.DEBUG && intent.getBooleanExtra("bienvenue", false)) || (!p.getBoolean("bienvenueVue", false) && !captures && intent.data == null)
@@ -159,8 +161,6 @@ class MainActivity : ComponentActivity() {
 
     // --- Plein ecran (TV et videos), en paysage ---------------------------------------------------------
 
-    /** Le lecteur de la TV affiche en ce moment, pour l'image dans l'image. */
-    var lecteurTele: ExoPlayer? = null
     var enPleinEcran by mutableStateOf(false)
         private set
     private var calque: FrameLayout? = null
@@ -225,12 +225,10 @@ class MainActivity : ComponentActivity() {
         if (teleJoue && pipPossible && Build.VERSION.SDK_INT < 31) runCatching { enterPictureInPictureMode(reglages()) }
     }
 
-    private var ouvertPourPip = false
+    private var petiteFenetre by mutableStateOf(false)
     override fun onPictureInPictureModeChanged(dedans: Boolean, c: Configuration) {
         super.onPictureInPictureModeChanged(dedans, c)
-        // La petite fenetre ne montre que la TV, pas toute l'app en miniature.
-        if (dedans && !enPleinEcran) lecteurTele?.let { ouvertPourPip = true; pleinEcran(it) }
+        petiteFenetre = dedans
         (calque?.getChildAt(0) as? PlayerView)?.useController = !dedans
-        if (!dedans && ouvertPourPip) { ouvertPourPip = false; quitterPleinEcran() }
     }
 }
