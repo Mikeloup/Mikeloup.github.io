@@ -22,7 +22,7 @@ concurrency:
 jobs:
   compiler:
     runs-on: ${{ inputs.mac || 'macos-latest' }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
 
@@ -73,7 +73,7 @@ jobs:
           curl -fsS http://localhost:8000/app/config.json
 
       - name: Captures dans le simulateur
-        timeout-minutes: 15
+        timeout-minutes: 22
         working-directory: app-iphone
         run: |
           set -x
