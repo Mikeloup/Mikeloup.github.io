@@ -21,11 +21,11 @@ struct AProposEcran: View {
 
                 Section_(titre: "La chaîne") {
                     Paragraphe("**Tandem TV** est une chaîne de télévision francophone basée en Israël, diffusée sur le **canal 14 du bouquet Annatel TV**, sur Internet, et désormais sur **Tandem Radio**.")
-                    Paragraphe("Notre travail tient en une idée simple : donner le temps à la parole. Là où l'actualité se traite ailleurs en quelques minutes, Tandem TV fait le pari de l'entretien long, du débat mené jusqu'au bout et de l'analyse qui accepte la complexité.")
+                    Paragraphe("Notre travail tient en une idée simple : donner le temps à la parole. Là où l'actualité sur Israël et le Proche-Orient se traite ailleurs en séquences de quelques minutes, Tandem TV fait le pari de l'entretien long, mené jusqu'au bout, et de l'analyse qui accepte la complexité.")
                 }
 
                 Section_(titre: "Notre ligne éditoriale") {
-                    Paragraphe("Nous couvrons l'actualité d'Israël, du monde juif et de la scène internationale à travers des **interviews exclusives**, des **débats** et des **analyses approfondies** : politique, société, justice, médias, histoire, spiritualité et culture.")
+                    Paragraphe("Nous couvrons l'actualité d'Israël, du monde juif et de la scène internationale à travers des **interviews exclusives** et des **analyses approfondies** : politique, société, justice, médias, histoire, spiritualité et culture.")
                     Paragraphe("Nous recevons des voix qui ne pensent pas la même chose. Les propos de nos invités n'engagent qu'eux : notre rôle est de leur donner un cadre pour s'expliquer vraiment, et au spectateur les moyens de se faire son opinion.")
                 }
 
