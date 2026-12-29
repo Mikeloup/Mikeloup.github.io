@@ -121,17 +121,22 @@ jobs:
           . ./appstore-choix.env || true
           mkdir -p captures/appstore
           xcrun simctl ui "$UDID" appearance light || true
-          for E in "video:-video $VIDEO" "emission:-emission $EMISSION"; do
-            N=${E%%:*}; A=${E#*:}
+          # Plusieurs propositions : listes separees par des espaces (video-1.png, video-2.png...).
+          i=0; for V in $VIDEO; do i=$((i+1))
             xcrun simctl terminate "$UDID" net.tandemtv.app || true
-            xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil -ouvrir $N $A
-            sleep 14
-            xcrun simctl io "$UDID" screenshot "captures/appstore/$N.png"
+            xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil -ouvrir video -video "$V"
+            sleep 12; xcrun simctl io "$UDID" screenshot "captures/appstore/video-$i.png"
           done
-          xcrun simctl terminate "$UDID" net.tandemtv.app || true
-          xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet emissions ${CATEGORIE:+-categorie $CATEGORIE} ${FILTRE:+-filtre $FILTRE}
-          sleep 18
-          xcrun simctl io "$UDID" screenshot captures/appstore/videos.png
+          i=0; for V in $EMISSION; do i=$((i+1))
+            xcrun simctl terminate "$UDID" net.tandemtv.app || true
+            xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet accueil -ouvrir emission -emission "$V"
+            sleep 12; xcrun simctl io "$UDID" screenshot "captures/appstore/emission-$i.png"
+          done
+          i=0; for V in $FILTRE; do i=$((i+1))
+            xcrun simctl terminate "$UDID" net.tandemtv.app || true
+            xcrun simctl launch "$UDID" net.tandemtv.app -siteBase http://localhost:8000/ -onglet emissions -filtre "$V"
+            sleep 14; xcrun simctl io "$UDID" screenshot "captures/appstore/videos-$i.png"
+          done
           xcrun simctl terminate "$UDID" net.tandemtv.app || true
 
       - name: Visite filmee de l'app
