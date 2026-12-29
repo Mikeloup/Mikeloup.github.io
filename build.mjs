@@ -885,6 +885,7 @@ async function main() {
     annonceursJs: await empreinte('assets/annonceurs.js'),
   };
   config.siteUrl = config.siteUrl.replace(/\/$/, '');
+  config.titresGoogle = await readJson(path.join(ROOT, 'data', 'titres-google.json'), {});
 
   const data = await collectData(config);
   // Textes de presentation ecrits a la main pour les videos dont la description
