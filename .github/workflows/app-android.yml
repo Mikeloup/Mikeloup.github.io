@@ -47,9 +47,9 @@ jobs:
         with: { gradle-version: 9.9.4 }
       - name: Essais du coeur, lint et version finale
         run: |
-          gradle :coeur:test :app:lintDebug :app:assembleRelease --continue --console=plain > ../verif.log 2>&1; r=$?
-          grep -E '^e: |FAILED|error:|Error:|BUILD|errors,|R8|Missing class' ../verif.log | head -60
-          grep -A25 'What went wrong' ../verif.log | head -100
+          gradle :coeur:test :app:lintDebug :app:assembleRelease --continue --console=plain > ../verif.log 2>&1 && r=0 || r=1
+          grep -E '^e: |FAILED|error:|Error:|BUILD|errors,|R8|Missing class' ../verif.log | head -60 || true
+          grep -A25 'What went wrong' ../verif.log | head -100 || true
           ls -l app/build/outputs/apk/*/ ; exit $r
 
   captures:
