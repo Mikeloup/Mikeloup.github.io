@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-29T19:27:10.924553",
+  "exported_at": "2026-12-29T19:42:18.006751",
   "window_days": 7,
   "rows": [
     {
@@ -2805,34 +2805,18 @@
       "heure_debut": "08:38",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "STEPHANE_GOLDIN",
-      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
-      "duree_secondes": 219
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "RADIO_SHALOM_SZWARC",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "08:43",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
       "title": "",
       "duree_secondes": 562
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "08:53",
+      "heure_debut": "08:48",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Les Nabatéens",
-      "duree_secondes": 175
+      "channel_id": "STEPHANE_GOLDIN",
+      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
+      "duree_secondes": 219
     },
     {
       "date_diffusion": "2027-01-02",
@@ -2846,11 +2830,27 @@
       "bloc_apres": "RADIO_SHALOM_SZWARC",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
+      "channel_id": "ISRAEL_EN_FRANCAIS"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "RADIO_SHALOM_SZWARC",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "08:59",
+      "heure_debut": "08:56",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Les Nabatéens",
+      "duree_secondes": 175
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "09:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "ECUJE",
@@ -2859,12 +2859,12 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "09:07",
+      "heure_debut": "09:08",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "STUDIO_420",
-      "title": "Le corps ne ment jamais  : Michel Sultan décrypte nos douleurs | STUDIO 420",
-      "duree_secondes": 2520
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
     },
     {
       "date_diffusion": "2027-01-02",
@@ -2875,7 +2875,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "09:52",
+      "heure_debut": "09:49",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -2887,6 +2887,13 @@
       "bloc_apres": "ECUJE",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "ECUJE",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
     },
     {
@@ -2898,46 +2905,46 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "09:59",
+      "heure_debut": "10:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "TEL_AVIV_NEW_YORK",
-      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
-      "duree_secondes": 2369
+      "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
+      "title": "Israël : la guerre civile est-elle possible ? | Meir Ben Hayoun",
+      "duree_secondes": 2529
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "SOLAL_ISRAEL"
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "LEON_LE_MEDIA"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "10:43",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Zikhron Yaakov",
-      "duree_secondes": 225
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "heure_debut": "10:50",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Tibériade",
+      "duree_secondes": 177
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "ISRAEL_EN_FRANCAIS"
@@ -2947,60 +2954,28 @@
       "heure_debut": "11:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "title": "Israël : la guerre civile est-elle possible ? | Meir Ben Hayoun",
-      "duree_secondes": 2529
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "11:42",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "Le partage de la Palestine",
-      "duree_secondes": 390
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "LEON_LE_MEDIA"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "11:54",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Safed",
-      "duree_secondes": 232
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "12:00",
-      "type": "ANCRE",
-      "heure_fixe": true,
       "channel_id": "JEROME_HAAS_L_INTERVIEW",
       "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
       "duree_secondes": 1110
     },
     {
       "date_diffusion": "2027-01-02",
+      "heure_debut": "11:18",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 482
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2027-01-02",
       "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
@@ -3011,45 +2986,27 @@
       "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "12:39",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "STEPHANE_GOLDIN",
-      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
-      "duree_secondes": 219
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "12:46",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 403
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "12:55",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Belvoir",
-      "duree_secondes": 231
+      "channel_id": "TSAHAL_FR"
     },
     {
       "date_diffusion": "2027-01-02",
       "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
+      "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "13:00",
+      "heure_debut": "11:53",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Zikhron Yaakov",
+      "duree_secondes": 225
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "12:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "YINON_SHOW",
@@ -3058,12 +3015,10 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "13:50",
-      "type": "COURT_NOMME",
+      "bloc_apres": "YINON_SHOW",
+      "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 361
+      "channel_id": "TSAHAL_FR"
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3074,6 +3029,15 @@
     },
     {
       "date_diffusion": "2027-01-02",
+      "heure_debut": "12:53",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "STEPHANE_GOLDIN",
+      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
+      "duree_secondes": 219
+    },
+    {
+      "date_diffusion": "2027-01-02",
       "bloc_apres": "YINON_SHOW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
@@ -3081,7 +3045,14 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "14:00",
+      "bloc_apres": "YINON_SHOW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "ISRAEL_EN_FRANCAIS"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "13:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "TOUR_D_ISRAEL",
@@ -3090,12 +3061,21 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "14:22",
+      "heure_debut": "13:22",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "Le partage de la Palestine",
+      "duree_secondes": 390
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "13:29",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "La synagogue de Capharnaüm",
-      "duree_secondes": 266
+      "title": "Beit Alpha",
+      "duree_secondes": 383
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3103,6 +3083,13 @@
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "LEON_LE_MEDIA"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "bloc_apres": "TOUR_D_ISRAEL",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3120,16 +3107,7 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "14:52",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 400
-    },
-    {
-      "date_diffusion": "2027-01-02",
-      "heure_debut": "15:00",
+      "heure_debut": "14:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "OROT_VEKELIM",
@@ -3138,10 +3116,12 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "bloc_apres": "OROT_VEKELIM",
-      "type": "CLIPS_CHAINE",
+      "heure_debut": "15:15",
+      "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3152,21 +3132,37 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "16:18",
+      "bloc_apres": "OROT_VEKELIM",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "TSAHAL_FR"
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "16:01",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "STUDIO_420",
+      "title": "Le corps ne ment jamais  : Michel Sultan décrypte nos douleurs | STUDIO 420",
+      "duree_secondes": 2520
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "16:49",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
       "title": "",
-      "duree_secondes": 404
+      "duree_secondes": 403
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "16:27",
+      "heure_debut": "16:58",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Césarée",
-      "duree_secondes": 234
+      "title": "Safed",
+      "duree_secondes": 232
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3177,21 +3173,21 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "17:18",
+      "heure_debut": "17:49",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
       "title": "",
-      "duree_secondes": 335
+      "duree_secondes": 361
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "17:28",
+      "heure_debut": "17:59",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Ein Gedi",
-      "duree_secondes": 209
+      "title": "Belvoir",
+      "duree_secondes": 231
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3202,12 +3198,30 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "18:29",
+      "heure_debut": "18:50",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 400
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "18:59",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Ein Hod",
-      "duree_secondes": 184
+      "title": "Beit Shearim",
+      "duree_secondes": 255
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "19:51",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 404
     },
     {
       "date_diffusion": "2027-01-02",
@@ -3229,12 +3243,21 @@
     },
     {
       "date_diffusion": "2027-01-02",
-      "heure_debut": "21:59",
+      "heure_debut": "21:32",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "La synagogue de Capharnaüm",
+      "duree_secondes": 266
+    },
+    {
+      "date_diffusion": "2027-01-02",
+      "heure_debut": "22:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "ECUJE",
-      "title": "L'orchestre philarmonique d'Israël",
-      "duree_secondes": 416
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3243,29 +3266,20 @@
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
       "title": "",
-      "duree_secondes": 358
+      "duree_secondes": 335
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "00:09",
+      "heure_debut": "00:07",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "La grotte de Sédécias",
-      "duree_secondes": 276
+      "title": "Césarée",
+      "duree_secondes": 234
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "00:15",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
-      "duree_secondes": 1110
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "00:34",
+      "heure_debut": "00:12",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STUDIO_420",
@@ -3274,16 +3288,25 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "01:19",
+      "heure_debut": "01:02",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Les jardins bahaïs",
-      "duree_secondes": 249
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 358
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "01:27",
+      "heure_debut": "01:10",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Ein Gedi",
+      "duree_secondes": 209
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "02:04",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3292,25 +3315,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "01:49",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
-      "duree_secondes": 1110
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "02:20",
+      "heure_debut": "02:12",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Massada",
-      "duree_secondes": 226
+      "title": "Ein Hod",
+      "duree_secondes": 184
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "02:29",
+      "heure_debut": "03:05",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3319,25 +3333,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "03:20",
+      "heure_debut": "03:13",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Ramat Hanadiv",
-      "duree_secondes": 272
+      "title": "La grotte de Sédécias",
+      "duree_secondes": 276
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "03:28",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
-      "duree_secondes": 1110
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "03:49",
+      "heure_debut": "04:05",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3346,16 +3351,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "04:22",
+      "heure_debut": "04:15",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Rosh Hanikra",
-      "duree_secondes": 219
+      "title": "Les jardins bahaïs",
+      "duree_secondes": 249
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "04:51",
+      "heure_debut": "05:06",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3364,25 +3369,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "04:58",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
-      "duree_secondes": 1110
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "05:23",
+      "heure_debut": "05:16",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Apollonia",
-      "duree_secondes": 174
+      "title": "Massada",
+      "duree_secondes": 226
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "05:52",
+      "heure_debut": "06:07",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3391,16 +3387,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "06:24",
+      "heure_debut": "06:17",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Les Nabatéens",
-      "duree_secondes": 175
+      "title": "Ramat Hanadiv",
+      "duree_secondes": 272
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "06:53",
+      "heure_debut": "07:08",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3409,12 +3405,12 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "07:25",
+      "heure_debut": "07:17",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Tibériade",
-      "duree_secondes": 177
+      "title": "Rosh Hanikra",
+      "duree_secondes": 219
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3427,25 +3423,7 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "08:39",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 332
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "08:44",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Zikhron Yaakov",
-      "duree_secondes": 225
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "08:48",
+      "heure_debut": "08:38",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STEPHANE_GOLDIN",
@@ -3457,14 +3435,32 @@
       "bloc_apres": "RADIO_SHALOM_SZWARC",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
+      "channel_id": "ISRAEL_EN_FRANCAIS"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "08:43",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 351
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "08:49",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Apollonia",
+      "duree_secondes": 174
     },
     {
       "date_diffusion": "2027-01-03",
       "bloc_apres": "RADIO_SHALOM_SZWARC",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
+      "channel_id": "SOLAL_ISRAEL"
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3479,28 +3475,69 @@
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "ECUJE",
-      "title": "Hava Alberstein : la voix d'Israël",
-      "duree_secondes": 460
+      "title": "L'orchestre philarmonique d'Israël",
+      "duree_secondes": 416
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "09:08",
+      "heure_debut": "09:07",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "TEL_AVIV_NEW_YORK",
-      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
-      "duree_secondes": 2369
+      "channel_id": "STUDIO_420",
+      "title": "Le corps ne ment jamais  : Michel Sultan décrypte nos douleurs | STUDIO 420",
+      "duree_secondes": 2520
     },
     {
       "date_diffusion": "2027-01-03",
       "bloc_apres": "ECUJE",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
+      "channel_id": "LEON_LE_MEDIA"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "09:51",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 332
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "10:00",
+      "type": "ANCRE",
+      "heure_fixe": true,
+      "channel_id": "TEL_AVIV_NEW_YORK",
+      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
+      "duree_secondes": 2369
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "10:40",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Les Nabatéens",
+      "duree_secondes": 175
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "LEON_LE_MEDIA"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "TEL_AVIV_NEW_YORK",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
       "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "09:49",
+      "heure_debut": "10:52",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3509,21 +3546,7 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "bloc_apres": "ECUJE",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "bloc_apres": "ECUJE",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "09:59",
+      "heure_debut": "11:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "WILLIAM_ZERBIB_L_INTERVIEW",
@@ -3532,12 +3555,12 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "10:41",
+      "heure_debut": "11:42",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Beit Alpha",
-      "duree_secondes": 383
+      "title": "Tibériade",
+      "duree_secondes": 177
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3551,34 +3574,11 @@
       "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
       "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-03",
-      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "11:00",
-      "type": "ANCRE",
-      "heure_fixe": true,
-      "channel_id": "YINON_SHOW",
-      "title": "LE PARCOURS DE CONVERSION AU JUDAISME, LE DÉBAT",
-      "duree_secondes": 2979
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "11:50",
+      "heure_debut": "11:53",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3587,12 +3587,92 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "11:55",
+      "bloc_apres": "WILLIAM_ZERBIB_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "SOLAL_ISRAEL"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "12:00",
+      "type": "ANCRE",
+      "heure_fixe": true,
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
+      "duree_secondes": 1110
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "LEON_LE_MEDIA"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "ISRAEL_EN_FRANCAIS"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "12:39",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "STEPHANE_GOLDIN",
+      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
+      "duree_secondes": 219
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "12:45",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Safed",
-      "duree_secondes": 232
+      "title": "Zikhron Yaakov",
+      "duree_secondes": 225
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "12:54",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 313
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "TSAHAL_FR"
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "13:00",
+      "type": "ANCRE",
+      "heure_fixe": true,
+      "channel_id": "YINON_SHOW",
+      "title": "LE PARCOURS DE CONVERSION AU JUDAISME, LE DÉBAT",
+      "duree_secondes": 2979
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "13:50",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Beit Alpha",
+      "duree_secondes": 383
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "bloc_apres": "YINON_SHOW",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "LEON_LE_MEDIA"
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3603,12 +3683,21 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "12:00",
+      "heure_debut": "14:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "TOUR_D_ISRAEL",
       "title": "La Jérusalem musulmane",
       "duree_secondes": 1315
+    },
+    {
+      "date_diffusion": "2027-01-03",
+      "heure_debut": "14:22",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 316
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3633,23 +3722,16 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "bloc_apres": "TOUR_D_ISRAEL",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "12:50",
+      "heure_debut": "14:50",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 313
+      "channel_id": "CARTES_POSTALES",
+      "title": "Safed",
+      "duree_secondes": 232
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "13:00",
+      "heure_debut": "15:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "OROT_VEKELIM",
@@ -3658,50 +3740,23 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "14:15",
+      "heure_debut": "16:15",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "TEL_AVIV_NEW_YORK",
-      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
-      "duree_secondes": 2369
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 374
     },
     {
       "date_diffusion": "2027-01-03",
       "bloc_apres": "OROT_VEKELIM",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "LEON_LE_MEDIA"
+      "channel_id": "ISRAEL_EN_FRANCAIS"
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "14:57",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "STEPHANE_GOLDIN",
-      "title": "Israël frappe l’Iran au portefeuille : la guerre invisible | Stéphane Goldin",
-      "duree_secondes": 219
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "15:03",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "STUDIO_420",
-      "title": "Le corps ne ment jamais  : Michel Sultan décrypte nos douleurs | STUDIO 420",
-      "duree_secondes": 2520
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "15:48",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 364
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "15:57",
+      "heure_debut": "16:22",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
@@ -3713,32 +3768,7 @@
       "bloc_apres": "OROT_VEKELIM",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "16:48",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 316
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "bloc_apres": "OROT_VEKELIM",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "16:58",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Beit Shearim",
-      "duree_secondes": 255
     },
     {
       "date_diffusion": "2027-01-03",
@@ -3749,25 +3779,7 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "17:49",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 374
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "17:59",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "La synagogue de Capharnaüm",
-      "duree_secondes": 266
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "18:52",
+      "heure_debut": "17:17",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3776,52 +3788,43 @@
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "19:00",
+      "heure_debut": "17:25",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Césarée",
-      "duree_secondes": 234
+      "title": "Beit Shearim",
+      "duree_secondes": 255
     },
     {
       "date_diffusion": "2027-01-03",
-      "heure_debut": "19:59",
+      "heure_debut": "20:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "TEL_AVIV_NEW_YORK",
-      "title": "EPISODE 36- SEMAINE DU 13 AU 20 DECEMBRE",
-      "duree_secondes": 2369
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "20:39",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "LES_ISRAELIENNES",
-      "title": "Gouvernement Eisenkot : bonne surprise ou boomerang ?",
-      "duree_secondes": 3485
-    },
-    {
-      "date_diffusion": "2027-01-03",
-      "heure_debut": "21:37",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Ein Gedi",
-      "duree_secondes": 209
+      "channel_id": "OROT_VEKELIM",
+      "title": "Netanyahou est tombé : Israël a-t-il perdu sa droite ?",
+      "duree_secondes": 4326
     },
     {
       "date_diffusion": "2027-01-03",
       "heure_debut": "21:59",
       "type": "ANCRE",
       "heure_fixe": true,
+      "channel_id": "LES_ISRAELIENNES",
+      "title": "Gouvernement Eisenkot : bonne surprise ou boomerang ?",
+      "duree_secondes": 3485
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "00:00",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
       "channel_id": "JEROME_HAAS_L_INTERVIEW",
       "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
       "duree_secondes": 1110
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "00:00",
+      "heure_debut": "00:19",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STUDIO_420",
@@ -3830,7 +3833,7 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "00:43",
+      "heure_debut": "01:09",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3839,16 +3842,25 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "00:52",
+      "heure_debut": "01:17",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Ein Hod",
-      "duree_secondes": 184
+      "title": "La synagogue de Capharnaüm",
+      "duree_secondes": 266
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "01:44",
+      "heure_debut": "01:32",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
+      "duree_secondes": 1110
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "02:09",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3857,16 +3869,25 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "01:52",
+      "heure_debut": "02:20",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "La grotte de Sédécias",
-      "duree_secondes": 276
+      "title": "Césarée",
+      "duree_secondes": 234
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "02:45",
+      "heure_debut": "03:04",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
+      "duree_secondes": 1110
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "03:24",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3875,16 +3896,16 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "02:53",
+      "heure_debut": "03:33",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Les jardins bahaïs",
-      "duree_secondes": 249
+      "title": "Ein Gedi",
+      "duree_secondes": 209
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "03:45",
+      "heure_debut": "04:26",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3893,16 +3914,25 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "03:54",
+      "heure_debut": "04:33",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Massada",
-      "duree_secondes": 226
+      "title": "Ein Hod",
+      "duree_secondes": 184
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "04:47",
+      "heure_debut": "04:37",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
+      "duree_secondes": 1110
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "05:27",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3911,16 +3941,16 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "04:56",
+      "heure_debut": "05:36",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Ramat Hanadiv",
-      "duree_secondes": 272
+      "title": "La grotte de Sédécias",
+      "duree_secondes": 276
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "05:49",
+      "heure_debut": "06:27",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3929,16 +3959,16 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "05:58",
+      "heure_debut": "06:37",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Rosh Hanikra",
-      "duree_secondes": 219
+      "title": "Les jardins bahaïs",
+      "duree_secondes": 249
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "06:50",
+      "heure_debut": "07:28",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -3947,21 +3977,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "06:59",
+      "heure_debut": "07:39",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Apollonia",
-      "duree_secondes": 174
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "07:51",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 320
+      "title": "Massada",
+      "duree_secondes": 226
     },
     {
       "date_diffusion": "2027-01-04",
@@ -3990,12 +4011,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "08:38",
+      "heure_debut": "08:37",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Les Nabatéens",
-      "duree_secondes": 175
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 320
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4013,12 +4034,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "08:53",
+      "heure_debut": "08:44",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "un jour une hsitoire 221224",
-      "duree_secondes": 300
+      "channel_id": "CARTES_POSTALES",
+      "title": "Ramat Hanadiv",
+      "duree_secondes": 272
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4026,12 +4047,12 @@
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "ECUJE",
-      "title": "L'orchestre philarmonique d'Israël",
-      "duree_secondes": 416
+      "title": "Hava Alberstein : la voix d'Israël",
+      "duree_secondes": 460
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "09:06",
+      "heure_debut": "09:07",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STUDIO_420",
@@ -4047,19 +4068,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "09:51",
+      "heure_debut": "09:52",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Tibériade",
-      "duree_secondes": 177
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "bloc_apres": "ECUJE",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "un jour une hsitoire 221224",
+      "duree_secondes": 300
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4082,9 +4096,9 @@
       "heure_debut": "10:40",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 395
+      "channel_id": "CARTES_POSTALES",
+      "title": "Apollonia",
+      "duree_secondes": 174
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4105,9 +4119,9 @@
       "heure_debut": "10:53",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Zikhron Yaakov",
-      "duree_secondes": 225
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "un jour une histoire 15.12.24",
+      "duree_secondes": 358
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4123,9 +4137,9 @@
       "heure_debut": "11:42",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 362
+      "channel_id": "CARTES_POSTALES",
+      "title": "Les Nabatéens",
+      "duree_secondes": 175
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4160,36 +4174,13 @@
       "heure_debut": "12:00",
       "type": "ANCRE",
       "heure_fixe": true,
-      "channel_id": "JEROME_HAAS_L_INTERVIEW",
-      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
-      "duree_secondes": 1110
+      "channel_id": "YINON_SHOW",
+      "title": "LE PARCOURS DE CONVERSION AU JUDAISME, LE DÉBAT",
+      "duree_secondes": 2979
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "12:19",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Safed",
-      "duree_secondes": 232
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "LEON_LE_MEDIA"
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "bloc_apres": "JEROME_HAAS_L_INTERVIEW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "ISRAEL_EN_FRANCAIS"
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "12:35",
+      "heure_debut": "12:50",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "STEPHANE_GOLDIN",
@@ -4198,33 +4189,6 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "12:44",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 313
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "13:00",
-      "type": "ANCRE",
-      "heure_fixe": true,
-      "channel_id": "YINON_SHOW",
-      "title": "LE PARCOURS DE CONVERSION AU JUDAISME, LE DÉBAT",
-      "duree_secondes": 2979
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "13:50",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 280
-    },
-    {
-      "date_diffusion": "2027-01-04",
       "bloc_apres": "YINON_SHOW",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
@@ -4232,10 +4196,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "bloc_apres": "YINON_SHOW",
-      "type": "CLIPS_CHAINE",
+      "heure_debut": "12:56",
+      "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "SOLAL_ISRAEL"
+      "channel_id": "CARTES_POSTALES",
+      "title": "Tibériade",
+      "duree_secondes": 177
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4246,14 +4212,7 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "bloc_apres": "YINON_SHOW",
-      "type": "CLIPS_CHAINE",
-      "heure_fixe": false,
-      "channel_id": "TSAHAL_FR"
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "14:00",
+      "heure_debut": "12:59",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "TOUR_D_ISRAEL",
@@ -4262,12 +4221,12 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "14:22",
+      "heure_debut": "13:22",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Beit Shearim",
-      "duree_secondes": 255
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 313
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4292,16 +4251,14 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "14:51",
-      "type": "COURT_NOMME",
+      "bloc_apres": "TOUR_D_ISRAEL",
+      "type": "CLIPS_CHAINE",
       "heure_fixe": false,
-      "channel_id": "UN_JOUR_UNE_HISTOIRE",
-      "title": "",
-      "duree_secondes": 479
+      "channel_id": "SOLAL_ISRAEL"
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "15:00",
+      "heure_debut": "14:00",
       "type": "ANCRE",
       "heure_fixe": true,
       "channel_id": "OROT_VEKELIM",
@@ -4310,12 +4267,28 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "16:15",
+      "heure_debut": "15:15",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
       "title": "",
-      "duree_secondes": 327
+      "duree_secondes": 280
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "bloc_apres": "OROT_VEKELIM",
+      "type": "CLIPS_CHAINE",
+      "heure_fixe": false,
+      "channel_id": "LEON_LE_MEDIA"
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "15:23",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Beit Alpha",
+      "duree_secondes": 383
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4326,19 +4299,28 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "16:22",
-      "type": "COURT_NOMME",
-      "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "La synagogue de Capharnaüm",
-      "duree_secondes": 266
-    },
-    {
-      "date_diffusion": "2027-01-04",
       "bloc_apres": "OROT_VEKELIM",
       "type": "CLIPS_CHAINE",
       "heure_fixe": false,
       "channel_id": "TSAHAL_FR"
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "16:16",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 479
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "16:26",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Safed",
+      "duree_secondes": 232
     },
     {
       "date_diffusion": "2027-01-04",
@@ -4349,7 +4331,25 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "17:16",
+      "heure_debut": "17:17",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "UN_JOUR_UNE_HISTOIRE",
+      "title": "",
+      "duree_secondes": 327
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "17:26",
+      "type": "COURT_NOMME",
+      "heure_fixe": false,
+      "channel_id": "CARTES_POSTALES",
+      "title": "Belvoir",
+      "duree_secondes": 231
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "18:17",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "UN_JOUR_UNE_HISTOIRE",
@@ -4358,39 +4358,39 @@
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "17:23",
+      "heure_debut": "18:27",
       "type": "COURT_NOMME",
       "heure_fixe": false,
       "channel_id": "CARTES_POSTALES",
-      "title": "Césarée",
-      "duree_secondes": 234
+      "title": "Beit Shearim",
+      "duree_secondes": 255
     },
     {
       "date_diffusion": "2027-01-04",
-      "heure_debut": "18:24",
+      "heure_debut": "19:59",
+      "type": "ANCRE",
+      "heure_fixe": true,
+      "channel_id": "ECUJE",
+      "title": "L'orchestre philarmonique d'Israël",
+      "duree_secondes": 416
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "20:06",
       "type": "COURT_NOMME",
       "heure_fixe": false,
-      "channel_id": "CARTES_POSTALES",
-      "title": "Ein Gedi",
-      "duree_secondes": 209
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "20:00",
-      "type": "ANCRE",
-      "heure_fixe": true,
-      "channel_id": "OROT_VEKELIM",
-      "title": "Netanyahou est tombé : Israël a-t-il perdu sa droite ?",
-      "duree_secondes": 4326
-    },
-    {
-      "date_diffusion": "2027-01-04",
-      "heure_debut": "22:00",
-      "type": "ANCRE",
-      "heure_fixe": true,
       "channel_id": "LES_ISRAELIENNES",
       "title": "Gouvernement Eisenkot : bonne surprise ou boomerang ?",
       "duree_secondes": 3485
+    },
+    {
+      "date_diffusion": "2027-01-04",
+      "heure_debut": "21:59",
+      "type": "ANCRE",
+      "heure_fixe": true,
+      "channel_id": "JEROME_HAAS_L_INTERVIEW",
+      "title": "Mossad, Shoah, exil : onze vies racontent Israël | Sophie Rachel Attal",
+      "duree_secondes": 1110
     }
   ]
 }
