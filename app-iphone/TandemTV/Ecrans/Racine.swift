@@ -96,6 +96,11 @@ struct Racine: View {
             case "personne":
                 // « -personne <slug ou nom> » : fiche d'un invite (captures App Store).
                 let cle = UserDefaults.standard.string(forKey: "personne") ?? ""
+                // L'annuaire peut arriver apres le reste (cache) : on l'attend un peu.
+                for _ in 0..<40 where contenu.personnes.isEmpty {
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                }
+                if contenu.personnes.isEmpty { await contenu.charger() }
                 if let p = contenu.personnes.first(where: { $0.slug == cle })
                     ?? contenu.personnes.first(where: { !cle.isEmpty && $0.nom.localizedCaseInsensitiveContains(cle) }) {
                     cheminAccueil.append(p)
