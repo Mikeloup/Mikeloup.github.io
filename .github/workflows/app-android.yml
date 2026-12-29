@@ -1,0 +1,34 @@
+name: App Android - compiler et capturer
+
+# Compile l'app Android. Ne publie rien : ni sur le site, ni sur Google Play.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['app-android/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Dernieres versions publiees
+        run: |
+          for p in com/android/application/com.android.application.gradle.plugin androidx/compose/compose-bom androidx/media3/media3-session \
+            androidx/glance/glance-appwidget androidx/activity/activity-compose androidx/lifecycle/lifecycle-runtime-compose androidx/lifecycle/lifecycle-process \
+            androidx/mediarouter/mediarouter androidx/browser/browser com/google/mlkit/face-detection com/google/android/play/review-ktx \
+            androidx/compose/material/material-icons-extended androidx/core/core-ktx androidx/work/work-runtime androidx/webkit/webkit; do
+            echo "== $p"; curl -fsSL "https://dl.google.com/dl/android/maven2/$p/maven-metadata.xml" | grep -oE '<version>[^<]+' | cut -c10- | grep -viE 'alpha|beta|rc|dev' | tail -3 | tr '\n' ' '; echo
+          done | tee versions.txt
+          curl -sm 15 https://studio21.radiolize.com/api/nowplaying/113 | head -c 1200; echo
+          curl -sm 15 https://tandem-sondage.mikeloup1976.workers.dev/radio | head -c 2500; echo
+          curl -sLm 15 http://replay1-il.annatel.tv/tandem/video.m3u8 | head -20
+      - uses: actions/upload-artifact@v4
+        with: { name: versions, path: versions.txt, retention-days: 3 }
