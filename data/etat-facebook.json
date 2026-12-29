@@ -6,16 +6,14 @@
   "abonnes": 239
  },
  "fenetre_jours": 3,
- "publications_relues": 51,
- "candidates": [
-  {
-   "id": "SxT_8FkBGyQ",
-   "titre": "Israël : la guerre civile est-elle possible ? | Meir Ben Hayoun",
-   "jours": 3,
-   "surFacebook": true
-  }
- ],
+ "publications_relues": 52,
+ "candidates": [],
  "ecartees": [
+  {
+   "id": "pQ6uvQN9DOM",
+   "titre": "Flash Info du soir — mardi 29 décembre",
+   "raison": "c'est le Flash Info : il part en vidéo native, pas en lien (D-08)"
+  },
   {
    "id": "iKcvcsbOPDI",
    "titre": "Israël : la guerre civile est-elle possible ? #Shorts",
@@ -35,6 +33,11 @@
    "id": "BxG7xKflxXE",
    "titre": "Flash Info du soir — samedi 26 décembre",
    "raison": "c'est le Flash Info : il part en vidéo native, pas en lien (D-08)"
+  },
+  {
+   "id": "SxT_8FkBGyQ",
+   "titre": "Israël : la guerre civile est-elle possible ? | Meir Ben Hayoun",
+   "raison": "publiée il y a N jour(s), au-delà de la fenêtre de 3"
   },
   {
    "id": "mpQywRhzzDU",
@@ -130,11 +133,6 @@
    "id": "fQ4HBKJGa1U",
    "titre": "Faut-il choisir entre tradition et liberté ? #Shorts",
    "raison": "trop courte (63 s)"
-  },
-  {
-   "id": "jfYiIJi9D1Y",
-   "titre": "Défendre Israël m’a fait perdre des amis #Shorts",
-   "raison": "trop courte (62 s)"
   }
  ]
 }
