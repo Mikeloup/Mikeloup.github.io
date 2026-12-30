@@ -229,7 +229,7 @@ ep('UNE FICHE YOUTUBE SEULE NE REMPLIT PAS LA RUBRIQUE COMME UNE EDITION', () =>
 });
 
 ep('LA PAGE FACEBOOK EST DANS LA LETTRE, et disparait si elle n\'est pas declaree', () => {
-  const page = 'https://www.facebook.com/TandemTV.Israel';
+  const page = 'https://www.facebook.com/tandemtv2';
   const avec = R.lettreHebdo({ siteName: 'Tandem TV', siteUrl: 'https://x.test', social: { facebookPage: page } }, { une: v('YT0001', 'Titre') });
   assert.ok(avec.includes(`href="${page}"`));
   assert.ok(!R.lettreHebdo({ siteName: 'Tandem TV', siteUrl: 'https://x.test' }, { une: v('YT0001', 'Titre') }).includes('facebook.com'));
