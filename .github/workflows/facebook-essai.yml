@@ -21,8 +21,43 @@ on:
           - "non"
           - "oui"
 
+      mode:
+        description: "COPIE vers l'ancienne Page : verif, apercu ou copie (vide = essai ordinaire)"
+        required: false
+        default: ""
+      quoi:
+        description: "COPIE : seulement ces publications, separees par des virgules"
+        required: false
+        default: ""
+      combien:
+        description: "COPIE : combien au plus"
+        required: false
+        default: "1"
+
+concurrency:
+  group: facebook-essai
+  cancel-in-progress: false
+
 jobs:
+  copie:
+    if: ${{ inputs.mode != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          QUOI: ${{ inputs.quoi }}
+          COMBIEN: ${{ inputs.combien }}
+        run: node tools/facebook-copie.mjs
+
   essai:
+    if: ${{ inputs.mode == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
