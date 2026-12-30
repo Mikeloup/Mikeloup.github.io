@@ -109,6 +109,10 @@ if (!posts.ok || !videos.ok) {
 const textes = [...posts.publications, ...videos.publications]
   .map((p) => `${p.title || ''}\n${p.message || ''}\n${p.description || ''}`);
 
+if (mode === 'apercu') {
+  console.log('Sur la Page :');
+  for (const x of posts.publications.slice(0, 25)) console.log(`  ${x.created_time.slice(0, 16)}  ${String(x.message || '(sans texte)').split('\n')[0].slice(0, 90)}  ${x.permalink_url}`);
+}
 const quoi = env('QUOI').split(',').map((s) => s.trim()).filter(Boolean);
 const combien = Number(env('COMBIEN')) || 1;
 let faits = 0;
@@ -135,9 +139,10 @@ for (const l of liste) {
       file_url: p.video, title: p.titre, description: p.message,
       backdated_post: JSON.stringify({ backdated_time: quand, backdated_time_granularity: 'min' }),
     })
-    // Sur /feed, la forme ISO était décalée de dix heures (essai du 30/12).
+    // Sur /feed, Meta retire dix heures à la date donnée (deux essais le 30/12) ;
+    // on les ajoute, et la relecture affichée ci-dessous le vérifie.
     : await appel(`${pageId}/feed`, {
-      message: p.message, link: p.link, backdated_time: String(Math.floor(Date.parse(l.quand) / 1000)), backdated_time_granularity: 'min',
+      message: p.message, link: p.link, backdated_time: String(Math.floor(Date.parse(l.quand) / 1000) + 36000), backdated_time_granularity: 'min',
     });
   if (!r.ok) {
     // On s'arrête au premier refus : insister ferait des doublons ou un blocage.
