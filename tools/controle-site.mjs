@@ -191,7 +191,7 @@ export function trousACrier(attendues, maintenant = new Date()) {
 // disparaître des 2 748 pages d'un coup, sans que rien ne se plaigne — c'est
 // exactement le genre de perte qu'on ne remarque qu'au bout de six mois.
 export const LIENS_ATTENDUS = [
-  { quoi: 'la Page Facebook', motif: 'facebook.com/TandemTV.Israel' },
+  { quoi: 'la Page Facebook', motif: 'facebook.com/tandemtv2' },
   { quoi: 'le groupe Facebook (D-10)', motif: 'facebook.com/groups/1425584844147065' },
   { quoi: 'l\'étiquette « Groupe Facebook »', motif: 'Groupe Facebook' },
   { quoi: 'la chaîne YouTube', motif: 'youtube.com/@tandem_tv' },
@@ -398,7 +398,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const k = jugerLiens({
         http: d.ok ? d.r.status : null,
         texte,
-        attendus: [{ quoi: 'la Page Facebook', motif: 'facebook.com/TandemTV.Israel' }],
+        attendus: [{ quoi: 'la Page Facebook', motif: 'facebook.com/tandemtv2' }],
       });
       noter('page /flash-info/ : lien vers la Page Facebook', k.etat, k.detail);
     }

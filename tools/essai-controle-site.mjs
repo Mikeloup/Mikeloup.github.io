@@ -97,7 +97,7 @@ ep('un fil injoignable est INCONNU', () => {
 // --- LES LIENS DU PIED DE PAGE (SITE-06, 6 decembre) ------------------------
 {
   const pied = '<a href="https://www.youtube.com/@tandem_tv">YouTube</a>'
-    + '<a href="https://www.facebook.com/TandemTV.Israel">Facebook</a>'
+    + '<a href="https://www.facebook.com/tandemtv2">Facebook</a>'
     + '<a href="https://www.facebook.com/groups/1425584844147065">Groupe Facebook</a>'
     + '<a href="https://www.instagram.com/tandem_tv_2/">Instagram</a>';
 
@@ -115,7 +115,7 @@ ep('un fil injoignable est INCONNU', () => {
     assert.match(j.detail, /groupe/);
   });
   ep('la disparition de la Page est un echec aussi', () => {
-    const sansPage = pied.replace('https://www.facebook.com/TandemTV.Israel', 'https://exemple.invalid');
+    const sansPage = pied.replace('https://www.facebook.com/tandemtv2', 'https://exemple.invalid');
     assert.equal(c.jugerLiens({ http: 200, texte: sansPage }).etat, c.MAUVAIS);
   });
   ep('le detail NOMME ce qui manque, jamais un refus muet', () => {
@@ -129,8 +129,8 @@ ep('un fil injoignable est INCONNU', () => {
   ep('on peut n\'exiger qu\'un lien, pour la page du Flash', () => {
     const j = c.jugerLiens({
       http: 200,
-      texte: '<a href="https://www.facebook.com/TandemTV.Israel">Facebook</a>',
-      attendus: [{ quoi: 'la Page', motif: 'facebook.com/TandemTV.Israel' }],
+      texte: '<a href="https://www.facebook.com/tandemtv2">Facebook</a>',
+      attendus: [{ quoi: 'la Page', motif: 'facebook.com/tandemtv2' }],
     });
     assert.equal(j.etat, c.BON);
   });
