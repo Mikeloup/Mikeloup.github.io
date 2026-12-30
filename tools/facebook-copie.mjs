@@ -94,7 +94,8 @@ async function preparer(l) {
   const extrait = { id: l.quoi, titre: l.detail, emission, youtube: x.youtube };
   return {
     titre: extrait.titre, message: reels.legende(extrait), video: reels.adresseFichier(extrait),
-    marque: extrait.titre, commentaire: reels.commentaire(extrait),
+    // Le titre seul ne suffit pas : l'émission en lien porte le même.
+    marque: `${extrait.titre}\n\nUn extrait de`, commentaire: reels.commentaire(extrait),
   };
 }
 
