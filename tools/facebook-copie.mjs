@@ -135,8 +135,9 @@ for (const l of liste) {
       file_url: p.video, title: p.titre, description: p.message,
       backdated_post: JSON.stringify({ backdated_time: quand, backdated_time_granularity: 'min' }),
     })
+    // Sur /feed, la forme ISO était décalée de dix heures (essai du 30/12).
     : await appel(`${pageId}/feed`, {
-      message: p.message, link: p.link, backdated_time: quand, backdated_time_granularity: 'min',
+      message: p.message, link: p.link, backdated_time: String(Math.floor(Date.parse(l.quand) / 1000)), backdated_time_granularity: 'min',
     });
   if (!r.ok) {
     // On s'arrête au premier refus : insister ferait des doublons ou un blocage.
