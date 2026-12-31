@@ -103,6 +103,9 @@ const resultat = await insta.publierReel({
   token, userId, videoUrl, caption: legende, collaborateurs,
 });
 
+// Une ligne que le Mac mini relit pour noter le refus et prevenir Michael.
+if (resultat.refus) console.log(`REFUS_COLLABORATION ${JSON.stringify(resultat.refus)}`);
+
 if (resultat.ok) {
   console.log(`SUCCES : Reel publié (identifiant ${resultat.id}).`);
   if (resultat.avertissement) console.log(`ATTENTION : ${resultat.avertissement}`);

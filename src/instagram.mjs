@@ -37,7 +37,13 @@ async function api(chemin, params, token) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, erreur: data?.error?.message || `HTTP ${res.status}` };
+      const e = data?.error || {};
+      return {
+        ok: false,
+        erreur: e.message || `HTTP ${res.status}`,
+        // Meta met parfois le vrai motif ici, et le compte en cause avec.
+        detail: [e.message, e.error_user_title, e.error_user_msg].filter(Boolean).join(' | '),
+      };
     }
     return { ok: true, data };
   } catch (err) {
@@ -491,9 +497,18 @@ export async function publier({
  *      profil. Sans lui, il n'existe que dans l'onglet Reels — et la grille
  *      est la premiere chose que voit un visiteur qui decouvre le compte.
  */
+/** Les comptes invites que la reponse de Meta NOMME. Mot entier, jamais devine. */
+export function comptesDesignes(texte, comptes) {
+  const t = String(texte || '').toLowerCase();
+  return comptes.filter((c) => {
+    const nom = c.toLowerCase().replace(/[.]/g, '\\.');
+    return new RegExp(`(^|[^a-z0-9._])@?${nom}(?![a-z0-9_]|[.][a-z0-9_])`).test(t);
+  });
+}
+
 export async function publierReel({
   token, userId, videoUrl, caption, collaborateurs = [],
-  attenteMax = 300, partagerAuFil = true,
+  attenteMax = 300, partagerAuFil = true, pause = 8000,
 }) {
   if (!token || !userId) return { ok: false, erreur: 'jeton ou identifiant de compte manquant' };
   if (!videoUrl) return { ok: false, erreur: 'aucune vidéo' };
@@ -509,7 +524,7 @@ export async function publierReel({
     if (amis.length) params.collaborators = JSON.stringify(amis);
 
     const conteneur = await api(`${userId}/media`, params, token);
-    if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}` };
+    if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}`, detail: conteneur.detail };
     const id = conteneur.data?.id;
     if (!id) return { ok: false, erreur: 'conteneur sans identifiant' };
 
@@ -538,7 +553,7 @@ export async function publierReel({
     }
 
     const publication = await api(`${userId}/media_publish`, { creation_id: id }, token);
-    if (!publication.ok) return { ok: false, erreur: `publication refusée : ${publication.erreur}` };
+    if (!publication.ok) return { ok: false, erreur: `publication refusée : ${publication.erreur}`, detail: publication.detail };
     return { ok: true, id: publication.data?.id || id, amis };
   };
 
@@ -575,29 +590,46 @@ export async function publierReel({
   // refaisait tout le chemin par-dessus une publication déjà en ligne. On
   // vérifie donc avant de repartir, après quelques secondes le temps que la
   // publication apparaisse dans le fil.
-  await new Promise((r) => setTimeout(r, 8000));
-  const apres = await estDejaEnLigne({ token, userId, caption });
-  if (apres === true) {
-    return { ok: true, id: null, dejaEnLigne: true,
-      avertissement: `Meta a renvoyé une erreur (${premier.erreur}) alors que le `
-        + "Reel était bien publié. Rien n'a été republié." };
-  }
-  if (apres === null) {
-    return { ok: false, erreur: `${premier.erreur} — et impossible de vérifier si `
-      + "la publication a malgré tout eu lieu : on s'abstient de réessayer." };
-  }
+  //
+  // Copie du 31/12/2026 : si la reponse de Meta NOMME un compte invite, on
+  // renvoie d'abord sans lui seul ; sinon, ou si cela echoue encore, sans
+  // personne. Trois envois au plus : chaque envoi compte dans le frein de Meta.
+  // Avant CHAQUE renvoi, on redemande au compte si le Reel est deja en ligne.
+  const nommes = comptesDesignes(premier.detail, collaborateurs);
+  const refus = { surs: nommes, possibles: collaborateurs, motif: premier.erreur };
+  const suites = [];
+  const restants = collaborateurs.filter((c) => !nommes.includes(c));
+  if (nommes.length && restants.length) suites.push(restants);
+  suites.push([]);
 
-  const secours = await essai([]);
-  if (secours.ok) {
-    return {
-      ...secours,
-      erreur: null,
-      avertissement: `collaboration refusée par Meta (@${collaborateurs.join(', @')}) — `
-        + 'publié sans elle. Vérifiez que le compte existe, est public, et '
-        + "autorise qu'on l'identifie.",
-    };
+  let derniere = premier;
+  for (const amis of suites) {
+    await new Promise((r) => setTimeout(r, pause));
+    const apres = await estDejaEnLigne({ token, userId, caption });
+    if (apres === true) {
+      return { ok: true, id: null, dejaEnLigne: true,
+        avertissement: `Meta a renvoyé une erreur (${derniere.erreur}) alors que le `
+          + "Reel était bien publié. Rien n'a été republié." };
+    }
+    if (apres === null) {
+      return { ok: false, erreur: `${derniere.erreur} — et impossible de vérifier si `
+        + "la publication a malgré tout eu lieu : on s'abstient de réessayer." };
+    }
+    const secours = await essai(amis);
+    if (secours.ok) {
+      return {
+        ...secours,
+        erreur: null,
+        refus,
+        avertissement: 'collaboration refusée par Meta — publié '
+          + (amis.length ? `avec @${amis.join(', @')} seulement.` : 'sans elle.')
+          + ' Vérifiez que le compte existe, est public, et '
+          + "autorise qu'on l'identifie.",
+      };
+    }
+    derniere = secours;
   }
-  return { ok: false, erreur: `${premier.erreur} (et sans collaboration : ${secours.erreur})` };
+  return { ok: false, erreur: `${premier.erreur} (et sans collaboration : ${derniere.erreur})` };
 }
 
 // -----------------------------------------------------------------------------
