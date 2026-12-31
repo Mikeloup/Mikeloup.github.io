@@ -22,7 +22,7 @@ on:
         required: false
         default: 'non'
       recensement:
-        description: "Mettre « oui » pour demander à Google l'état de CHAQUE page du site (une fois par jour au plus)"
+        description: "Mettre « oui » pour demander à Google l'état de CHAQUE page du site (environ 45 minutes, une fois par jour au plus)"
         required: false
         default: 'non'
 
