@@ -7,7 +7,14 @@
  },
  "fenetre_jours": 3,
  "publications_relues": 100,
- "candidates": [],
+ "candidates": [
+  {
+   "id": "yoAkjAtML7E",
+   "titre": "David Lisnard peut-il déjouer le duel Le Pen–Mélenchon ? | Boris Janicek",
+   "jours": 0,
+   "surFacebook": false
+  }
+ ],
  "ecartees": [
   {
    "id": "Chh2NQ4nTzY",
@@ -128,11 +135,6 @@
    "id": "LQLcL8Uh4To",
    "titre": "Flash Info du soir — mercredi 16 décembre",
    "raison": "c'est le Flash Info : il part en vidéo native, pas en lien (D-08)"
-  },
-  {
-   "id": "AAslhGTK0ys",
-   "titre": "Le corps ne ment jamais : Michel Sultan décrypte nos douleurs | STUDIO",
-   "raison": "publiée il y a N jour(s), au-delà de la fenêtre de 3"
   }
  ]
 }
