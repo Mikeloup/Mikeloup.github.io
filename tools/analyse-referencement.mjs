@@ -30,6 +30,9 @@ import { jetonAcces, interroger } from './search-console.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JOURS = Math.max(7, Number(process.env.JOURS || 90));
+// RECENSEMENT=oui : interroge Google sur CHAQUE adresse du plan du site (environ
+// 1 500, soit la plus grande part des 2 000 inspections permises par jour).
+const RECENSEMENT = /^(oui|yes|1|true)$/i.test(process.env.RECENSEMENT || '');
 const BROUILLON = /^(oui|yes|1|true)$/i.test(process.env.BROUILLON || '');
 
 const jourISO = (d) => d.toISOString().slice(0, 10);
@@ -238,6 +241,61 @@ async function main() {
       + 'Search Console, pas seulement lecteur. Le reste du rapport est complet.)_\n';
   }
 
+  // --- Recensement : combien de pages Google connait-il vraiment ? ----------
+  // L'inspection ci-dessus ne voit que les pages de fond. Les videos, les fiches
+  // et les emissions sont les neuf dixiemes du site : sans elles, on ne sait pas
+  // si une page sans visite est mal placee ou simplement ignoree.
+  let recensement = '';
+  if (RECENSEMENT) {
+    try {
+      const xml = await (await fetch(`${config.siteUrl.replace(/\/$/, '')}/sitemap.xml`)).text();
+      const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).slice(0, 1900);
+      const affichees = new Map(pages.map((r) => [chemin(r.keys[0]), r.impressions]));
+      const etats = [];
+      const LOT = 8;
+      for (let i = 0; i < urls.length; i += LOT) {
+        await Promise.all(urls.slice(i, i + LOT).map(async (url) => {
+          let etat = 'réponse illisible';
+          let vue = '';
+          try {
+            const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ inspectionUrl: url, siteUrl: site }),
+            });
+            const d = await res.json().catch(() => ({}));
+            const x = d.inspectionResult?.indexStatusResult || {};
+            etat = res.ok ? (x.coverageState || '—') : `HTTP ${res.status}`;
+            vue = x.lastCrawlTime ? x.lastCrawlTime.slice(0, 10) : 'jamais';
+          } catch { /* reseau : l'adresse reste « illisible », elle n'est pas comptee absente */ }
+          etats.push({ page: chemin(url), genre: chemin(url).split('/')[1] || 'accueil', etat, vue });
+        }));
+        // 600 inspections par minute au plus.
+        await new Promise((ok) => setTimeout(ok, 800));
+      }
+      const groupes = new Map();
+      for (const e of etats) {
+        const genre = ['video', 'invites', 'emissions', 'sujets'].includes(e.genre) ? e.genre : 'autres';
+        const cle = `${genre}|${e.etat}`;
+        const g = groupes.get(cle) || { genre, etat: e.etat, n: 0, vues: 0 };
+        g.n += 1;
+        if (affichees.has(e.page)) g.vues += 1;
+        groupes.set(cle, g);
+      }
+      recensement = `### Recensement — ${etats.length} adresses du plan du site\n\n`
+        + tableau(['Genre', 'État Google', 'Pages', 'Dont affichées sur la période'],
+          [...groupes.values()].sort((x, y) => x.genre.localeCompare(y.genre) || y.n - x.n)
+            .map((g) => [g.genre, g.etat, g.n, g.vues]))
+        + '\n<details><summary>Pages hors index</summary>\n\n'
+        + etats.filter((e) => !/indexed|index/i.test(e.etat) || /not indexed|unknown/i.test(e.etat))
+          .sort((x, y) => x.page.localeCompare(y.page))
+          .map((e) => `- ${e.page} — ${e.etat} — ${e.vue}`).join('\n')
+        + '\n\n</details>\n\n';
+    } catch (e) {
+      recensement = `_Recensement impossible : ${String(e.message).slice(0, 160)}_\n\n`;
+    }
+  }
+
   // Un ecart de zero doit se lire « stable », pas « (+0) » : le second se lit
   // comme une mesure ratee.
   const ecart = (x, y, d = 0, unite = '') => {
@@ -353,7 +411,7 @@ ${sujets.length
 ### Sont-elles indexées ?
 
 ${indexation}
-### Ce que Google montre et qui n'existe plus
+${recensement}### Ce que Google montre et qui n'existe plus
 
 ${adressesMortes}
 ### Pays

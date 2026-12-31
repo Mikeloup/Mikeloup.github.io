@@ -1977,6 +1977,7 @@ export function videoPage({
     description: excerpt(video.description, 300) || video.title,
     canonical: `/video/${video.id}/`,
     image: video.thumbnail || YT_THUMB(video.id),
+    titreGoogle: titreVideo(video.title, invites.filter((p) => !p.presente?.length).map((p) => p.nom)),
     ogType: 'video.other',
     bodyClass: 'page-video',
     content,
@@ -2339,6 +2340,37 @@ function extraitParleDe(nom, video, texte) {
 }
 
 /**
+ * Titre Google d'une vidéo : le nom de l'invité passe devant quand il serait coupé.
+ *
+ * Search Console, 90 jours au 27/12/2026 : hors du nom de la chaîne, on arrive
+ * presque uniquement en cherchant une PERSONNE. Or les titres YouTube la citent
+ * en dernier (« … | Chantal Viotte-Rabinovitch »), là où Google coupe, vers 60
+ * caractères. On ne réécrit rien : mêmes mots, seul le nom change de place, et
+ * seulement si le titre est trop long. Titre YouTube, H1 et partages intacts.
+ * Les présentateurs et chroniqueurs sont laissés de côté : leur fiche répond
+ * déjà à leur nom, et vingt vidéos ne doivent pas lui faire concurrence.
+ */
+export function titreVideo(titre, noms) {
+  const MAX = 60;
+  if (!titre || titre.length <= MAX) return null;
+  // Découpage aux séparateurs, gardés pour rendre le sujet tel qu'il est écrit.
+  const morceaux = titre.split(/(\s+[|/–—-]\s+)/);
+  const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^dr /, '');
+  // Le nom doit être un morceau à lui seul : « avec X et Y » ou « Les Experts
+  // avec X » ne se déplacent pas sans abîmer la phrase.
+  for (let k = 2; k < morceaux.length; k += 2) {
+    const nom = noms.find((n) => simple(n) === simple(morceaux[k]));
+    if (!nom) continue;
+    const avant = morceaux.slice(0, k - 1).join('');
+    // Déjà entièrement visible avant la coupure : rien à gagner.
+    if ((avant + morceaux[k - 1] + morceaux[k]).trim().length <= MAX) return null;
+    return `${nom} | ${avant.trim()}`;
+  }
+  return null;
+}
+
+/**
  * Titre Google d'une fiche : le nom, puis ce qu'est la personne.
  *
  * On cherche ces gens par leur nom, suivi de « wikipedia » ou « biographie » :
@@ -2370,7 +2402,7 @@ export function personPage({ config, categories, nav, personne, buildTime }) {
 
   const resume = personne.presente.length
     ? `${escapeHtml(personne.nom)} présente ${personne.presente.length > 1 ? 'les émissions' : "l'émission"} ${personne.presente.map((t) => escapeHtml(t)).join(', ')} sur ${escapeHtml(config.siteName)}.`
-    : `${escapeHtml(personne.nom)} est intervenu${n > 1 ? ' à ' + n + ' reprises' : ''} sur ${escapeHtml(config.siteName)}${periode ? ` ${periode}` : ''}.`;
+    : `${escapeHtml(personne.nom)} a pris la parole${n > 1 ? ' à ' + n + ' reprises' : ''} sur ${escapeHtml(config.siteName)}${periode ? ` ${periode}` : ''}.`;
 
   // « Qui est … ? » — la question que les gens posent réellement.
   //
