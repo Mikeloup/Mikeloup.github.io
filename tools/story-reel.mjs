@@ -126,6 +126,25 @@ export async function fabriquer(video, sortie) {
   return { duree, fin: vraie, pause, poids };
 }
 
+/**
+ * Le Mac mini remplace les fichiers de la release « reels » environ toutes les
+ * heures : l'adresse peut manquer un instant. On retente, sans risque de
+ * doublon puisque rien n'est encore depose ni envoye.
+ */
+export async function telecharger(url, essais = 5, pause = 45000) {
+  let motif = '';
+  for (let i = 1; i <= essais; i += 1) {
+    try {
+      const rep = await fetch(url);
+      if (rep.ok) return Buffer.from(await rep.arrayBuffer());
+      motif = `HTTP ${rep.status}`;
+    } catch (e) { motif = e.message; }
+    console.log(`Reel injoignable (${motif}), essai ${i} sur ${essais}.`);
+    if (i < essais) await new Promise((r) => setTimeout(r, pause));
+  }
+  throw new Error(`Reel inaccessible après ${essais} essais (${motif}).`);
+}
+
 async function principal() {
   let url = (process.env.VIDEO_URL || '').trim();
   if (process.env.JOURNAL) url = reelPublie(await fs.readFile(process.env.JOURNAL, 'utf8'));
@@ -150,12 +169,11 @@ async function principal() {
     }
   }
 
-  const rep = await fetch(url);
-  if (!rep.ok) throw new Error(`Reel inaccessible (HTTP ${rep.status}).`);
+  const contenu = await telecharger(url);
   await fs.mkdir(dossier, { recursive: true });
   const source = path.join(dossier, `source-${emission}.mp4`);
   const sortie = path.join(dossier, nom);
-  await fs.writeFile(source, Buffer.from(await rep.arrayBuffer()));
+  await fs.writeFile(source, contenu);
   const r = await fabriquer(source, sortie);
   await fs.rm(source);
   console.log(`Story : ${r.fin.toFixed(1)} s sur ${r.duree.toFixed(1)} s, ${r.poids.toFixed(1)} Mo, `
