@@ -54,6 +54,15 @@ jobs:
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
         run: node tools/statistiques-reference.mjs
 
+      # Un echec ici ne doit jamais empecher de conserver le reste du releve.
+      - name: Relever les Reels Instagram
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-reels.mjs
+
       - name: Conserver le relevé
         if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
         run: |
