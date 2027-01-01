@@ -119,9 +119,21 @@ if (deja) {
   process.exit(0);
 }
 
-const envoi = await fb.publierVideo({
-  token, pageId, fileUrl: adresse, title: extrait.titre, description: texte,
-});
+// VRAIS REELS (1/01/2027, en essai) : FORMAT=reel passe par l'API Reels de
+// Meta ; sans lui, rien ne change (video ordinaire, comme avant).
+const enReel = env('FORMAT').toLowerCase() === 'reel';
+console.log(`Format      : ${enReel ? 'Reel Facebook (API Reels)' : 'video ordinaire (/videos)'}`);
+const enVideo = () => fb.publierVideo({ token, pageId, fileUrl: adresse, title: extrait.titre, description: texte });
+let envoi = enReel
+  ? await fb.publierReelFacebook({ token, pageId, fileUrl: adresse, description: texte })
+  : await enVideo();
+// Refus AVANT la publication (start ou envoi : rien n'est en ligne, par exemple
+// un extrait de plus de 90 s) : on publie en video ordinaire, comme avant.
+// Refus au « finish » : on ne sait pas, on ne retente pas (doublon possible).
+if (enReel && !envoi.ok && (envoi.etape === 'start' || envoi.etape === 'envoi')) {
+  console.log(`::warning title=Reel refusé, envoi en vidéo::${envoi.erreur}`);
+  envoi = await enVideo();
+}
 if (!envoi.ok) {
   // SANS CODE META, ON NE SAIT PAS : la coupure a pu arriver après l'envoi.
   // On ne retentera pas cet extrait tout seul.
