@@ -1,41 +1,53 @@
 {
  "genere_a": {
-  "israel": "2027-01-01T07:00:01+02:00",
-  "utc": "2027-01-01T05:00:01Z"
+  "israel": "2027-01-01T21:50:00+02:00",
+  "utc": "2027-01-01T19:50:00Z"
  },
  "machine": "Mac mini",
  "jour": "2027-01-01",
  "grille_annatel": {
-  "exported_at": "2027-01-01T06:53:43+02:00",
-  "lignes": 12082,
+  "exported_at": "2027-01-01T21:43:41+02:00",
+  "lignes": 12848,
   "date_min": "2027-01-01",
-  "date_max": "2027-01-15"
+  "date_max": "2027-01-16"
  },
  "taches": {
-  "nombre": 53,
+  "nombre": 49,
   "en_erreur": []
  },
  "diffusion": {
   "short": {
-   "etat": "pas publie",
-   "journal": "aucun passage aujourd'hui"
+   "etat": "publie",
+   "edition": "2027-01-01-soir",
+   "id": "rKf3vtvAHVI",
+   "heure": "20:15",
+   "visibilite": "public"
   },
   "reel": {
-   "etat": "pas publie",
-   "journal": "aucun passage aujourd'hui"
+   "etat": "publie",
+   "edition": "2027-01-01-soir",
+   "id": "18115749371578271",
+   "heure": "20:32",
+   "verdict": "success"
   },
   "stories": {
    "matin": {
-    "etat": "pas publie",
-    "journal": "aucun passage aujourd'hui"
+    "etat": "publie",
+    "segments": 4,
+    "heure": "08:04",
+    "verdict": "success"
    },
    "midi": {
-    "etat": "pas publie",
-    "journal": "aucun passage aujourd'hui"
+    "etat": "publie",
+    "segments": 4,
+    "heure": "13:06",
+    "verdict": "success"
    },
    "soir": {
-    "etat": "pas publie",
-    "journal": "aucun passage aujourd'hui"
+    "etat": "publie",
+    "segments": 4,
+    "heure": "20:05",
+    "verdict": "success"
    }
   }
  },
@@ -46,45 +58,57 @@
     "mots": 392,
     "validation": "validé",
     "redige_a": "06:12",
-    "depose_a": "06:23",
+    "depose_a": "06:19",
     "relecture_concorde": true,
     "reproches": 0
    },
    "midi": {
-    "etat": "pas redige"
+    "etat": "depose a la radio",
+    "mots": 395,
+    "validation": "validé",
+    "redige_a": "10:42",
+    "depose_a": "10:53",
+    "relecture_concorde": true,
+    "reproches": 0
    },
    "soir": {
-    "etat": "pas redige"
+    "etat": "depose a la radio",
+    "mots": 398,
+    "validation": "validé",
+    "redige_a": "18:13",
+    "depose_a": "18:31",
+    "relecture_concorde": true,
+    "reproches": 0
    }
   },
   "validations_refusees": 0,
   "alertes_envoyees": []
  },
  "radio": {
-  "lignes": 41,
-  "lectures": 32,
+  "lignes": 209,
+  "lectures": 185,
   "lectures_incompletes": 0,
-  "erreurs": 3,
+  "erreurs": 4,
   "deconnexions": 0,
   "plus_grand_ecart": {
    "secondes": 1,
    "a": "06:20:01"
   },
-  "derniere_lecture_finie_a": "06:59",
+  "derniere_lecture_finie_a": "21:35",
   "dernier_flash": {
-   "joue_a": "05:59",
-   "fabrique_le": "2026-12-31 19:04",
+   "joue_a": "20:59",
+   "fabrique_le": "2027-01-01 18:30",
    "complet": true
   },
   "silences": []
  },
  "disques": {
   "ssd": {
-   "libre_go": 219,
+   "libre_go": 216,
    "total_go": 2000
   },
   "mini": {
-   "libre_go": 201,
+   "libre_go": 174,
    "total_go": 494
   }
  }
