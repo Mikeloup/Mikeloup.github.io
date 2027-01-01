@@ -40,6 +40,8 @@ name: Controle du site
 
 on:
   push:
+    # main seulement : sans cela, pousser une autre branche remise a jour lance de vrais envois.
+    branches: [main]
     paths:
       - 'data/flash/**'
       - 'data/editions-declarees.json'
