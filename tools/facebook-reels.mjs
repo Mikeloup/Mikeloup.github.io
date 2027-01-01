@@ -14,6 +14,7 @@
 // -----------------------------------------------------------------------------
 
 import fs from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as fb from '../src/facebook.mjs';
@@ -121,7 +122,22 @@ if (deja) {
 
 // VRAIS REELS (1/01/2027, en essai) : FORMAT=reel passe par l'API Reels de
 // Meta ; sans lui, rien ne change (video ordinaire, comme avant).
-const enReel = env('FORMAT').toLowerCase() === 'reel';
+// Condition de Michael (1/01/2027) : seul un fichier VERTICAL part en Reel.
+// Une video horizontale reste une video ordinaire, jamais recadree ici.
+function dimensions(url) {
+  try {
+    const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0',
+      '-show_entries', 'stream=width,height', '-of', 'csv=p=0', url], { timeout: 60000 }).toString().trim();
+    const [l, h] = out.split(',').map(Number);
+    return l > 0 && h > 0 ? { l, h } : null;
+  } catch { return null; }
+}
+const dim = env('FORMAT').toLowerCase() === 'reel' ? dimensions(adresse) : null;
+const vertical = !!dim && dim.h / dim.l > 1.7;
+if (env('FORMAT').toLowerCase() === 'reel') {
+  console.log(`Dimensions  : ${dim ? `${dim.l}x${dim.h}` : 'illisibles'}${vertical ? '' : ' : pas en Reel'}`);
+}
+const enReel = env('FORMAT').toLowerCase() === 'reel' && vertical;
 console.log(`Format      : ${enReel ? 'Reel Facebook (API Reels)' : 'video ordinaire (/videos)'}`);
 const enVideo = () => fb.publierVideo({ token, pageId, fileUrl: adresse, title: extrait.titre, description: texte });
 let envoi = enReel
