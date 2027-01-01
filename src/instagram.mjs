@@ -37,7 +37,13 @@ async function api(chemin, params, token) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, erreur: data?.error?.message || `HTTP ${res.status}` };
+      const e = data?.error || {};
+      return {
+        ok: false,
+        erreur: e.message || `HTTP ${res.status}`,
+        // Meta met parfois le vrai motif ici, et le compte en cause avec.
+        detail: [e.message, e.error_user_title, e.error_user_msg].filter(Boolean).join(' | '),
+      };
     }
     return { ok: true, data };
   } catch (err) {
@@ -491,15 +497,48 @@ export async function publier({
  *      profil. Sans lui, il n'existe que dans l'onglet Reels — et la grille
  *      est la premiere chose que voit un visiteur qui decouvre le compte.
  */
+/** Les comptes invites que la reponse de Meta NOMME. Mot entier, jamais devine. */
+export function comptesDesignes(texte, comptes) {
+  const t = String(texte || '').toLowerCase();
+  return comptes.filter((c) => {
+    const nom = c.toLowerCase().replace(/[.]/g, '\\.');
+    return new RegExp(`(^|[^a-z0-9._])@?${nom}(?![a-z0-9_]|[.][a-z0-9_])`).test(t);
+  });
+}
+
+/**
+ * Les comptes des personnes DONT ON PARLE, a identifier sur le Reel.
+ *
+ * Seuls comptent les noms ecrits en entier dans les textes ET inscrits dans la
+ * rubrique « identifies » du carnet avec confirme a true : rien ne se devine.
+ * Un compte deja invite comme coauteur n'est pas identifie une seconde fois.
+ */
+export function comptesAIdentifier(textes, carnet, exclus = []) {
+  const propre = (s) => String(s || '').normalize('NFC').replace(/’/g, "'").replace(/\s+/g, ' ');
+  const texte = textes.map(propre).join(' \n ');
+  const deja = new Set(exclus.map((c) => c.toLowerCase()));
+  const comptes = [];
+  for (const [nom, fiche] of Object.entries(carnet?.identifies || {})) {
+    if (fiche?.confirme !== true) continue;
+    const compte = String(fiche.compte || '').trim().replace(/^@/, '');
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(compte) || deja.has(compte.toLowerCase())) continue;
+    const motif = propre(nom).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!motif || !new RegExp(`(?<![\\p{L}\\p{N}-])${motif}(?![\\p{L}\\p{N}-])`, 'u').test(texte)) continue;
+    deja.add(compte.toLowerCase());
+    comptes.push(compte);
+  }
+  return comptes.slice(0, 20);
+}
+
 export async function publierReel({
-  token, userId, videoUrl, caption, collaborateurs = [],
-  attenteMax = 300, partagerAuFil = true,
+  token, userId, videoUrl, caption, collaborateurs = [], identifies = [],
+  attenteMax = 300, partagerAuFil = true, pause = 8000,
 }) {
   if (!token || !userId) return { ok: false, erreur: 'jeton ou identifiant de compte manquant' };
   if (!videoUrl) return { ok: false, erreur: 'aucune vidéo' };
 
   /** Un essai complet : conteneur, attente du traitement, publication. */
-  const essai = async (amis) => {
+  const essai = async (amis, cites) => {
     const params = {
       media_type: 'REELS',
       video_url: videoUrl,
@@ -507,9 +546,11 @@ export async function publierReel({
       share_to_feed: partagerAuFil ? 'true' : 'false',
     };
     if (amis.length) params.collaborators = JSON.stringify(amis);
+    // Sur une video, Meta ne demande pas de position : le nom du compte suffit.
+    if (cites.length) params.user_tags = JSON.stringify(cites.map((username) => ({ username })));
 
     const conteneur = await api(`${userId}/media`, params, token);
-    if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}` };
+    if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}`, detail: conteneur.detail };
     const id = conteneur.data?.id;
     if (!id) return { ok: false, erreur: 'conteneur sans identifiant' };
 
@@ -538,7 +579,7 @@ export async function publierReel({
     }
 
     const publication = await api(`${userId}/media_publish`, { creation_id: id }, token);
-    if (!publication.ok) return { ok: false, erreur: `publication refusée : ${publication.erreur}` };
+    if (!publication.ok) return { ok: false, erreur: `publication refusée : ${publication.erreur}`, detail: publication.detail };
     return { ok: true, id: publication.data?.id || id, amis };
   };
 
@@ -556,8 +597,8 @@ export async function publierReel({
       + '— on s\'abstient plutôt que de risquer un doublon.' };
   }
 
-  const premier = await essai(collaborateurs);
-  if (premier.ok || !collaborateurs.length) return premier;
+  const premier = await essai(collaborateurs, identifies);
+  if (premier.ok || (!collaborateurs.length && !identifies.length)) return premier;
 
   // Une collaboration se propose, elle ne s'impose pas — et Meta ne le dit pas
   // proprement. Le 9 août 2026, un Reel invitant @williamzerbib a été refusé
@@ -575,29 +616,63 @@ export async function publierReel({
   // refaisait tout le chemin par-dessus une publication déjà en ligne. On
   // vérifie donc avant de repartir, après quelques secondes le temps que la
   // publication apparaisse dans le fil.
-  await new Promise((r) => setTimeout(r, 8000));
-  const apres = await estDejaEnLigne({ token, userId, caption });
-  if (apres === true) {
-    return { ok: true, id: null, dejaEnLigne: true,
-      avertissement: `Meta a renvoyé une erreur (${premier.erreur}) alors que le `
-        + "Reel était bien publié. Rien n'a été republié." };
+  //
+  // Copie du 31/12/2026 : si la reponse de Meta NOMME un compte invite, on
+  // renvoie d'abord sans lui seul ; sinon, ou si cela echoue encore, sans
+  // personne. Trois envois au plus : chaque envoi compte dans le frein de Meta.
+  // Avant CHAQUE renvoi, on redemande au compte si le Reel est deja en ligne.
+  //
+  // Les personnes identifiees suivent la meme regle. Quand Meta ne nomme
+  // personne, on retire d'abord les identifications : un coauteur apporte son
+  // audience, une identification n'est qu'un signe.
+  const nommes = comptesDesignes(premier.detail, [...collaborateurs, ...identifies]);
+  const sauf = (liste) => liste.filter((c) => !nommes.includes(c));
+  const suites = [];
+  if (nommes.length) {
+    if (sauf(collaborateurs).length || sauf(identifies).length) {
+      suites.push([sauf(collaborateurs), sauf(identifies)]);
+    }
+  } else if (collaborateurs.length && identifies.length) {
+    suites.push([collaborateurs, []]);
   }
-  if (apres === null) {
-    return { ok: false, erreur: `${premier.erreur} — et impossible de vérifier si `
-      + "la publication a malgré tout eu lieu : on s'abstient de réessayer." };
-  }
+  suites.push([[], []]);
+  // Ce qui a ete retire de la version publiee, et rien d'autre.
+  const constat = (avantRepli, gardes) => (gardes.length === avantRepli.length ? undefined : {
+    surs: avantRepli.filter((c) => nommes.includes(c)),
+    possibles: avantRepli,
+    motif: premier.erreur,
+  });
 
-  const secours = await essai([]);
-  if (secours.ok) {
-    return {
-      ...secours,
-      erreur: null,
-      avertissement: `collaboration refusée par Meta (@${collaborateurs.join(', @')}) — `
-        + 'publié sans elle. Vérifiez que le compte existe, est public, et '
-        + "autorise qu'on l'identifie.",
-    };
+  let derniere = premier;
+  for (const [amis, cites] of suites) {
+    await new Promise((r) => setTimeout(r, pause));
+    const apres = await estDejaEnLigne({ token, userId, caption });
+    if (apres === true) {
+      return { ok: true, id: null, dejaEnLigne: true,
+        avertissement: `Meta a renvoyé une erreur (${derniere.erreur}) alors que le `
+          + "Reel était bien publié. Rien n'a été republié." };
+    }
+    if (apres === null) {
+      return { ok: false, erreur: `${derniere.erreur} — et impossible de vérifier si `
+        + "la publication a malgré tout eu lieu : on s'abstient de réessayer." };
+    }
+    const secours = await essai(amis, cites);
+    if (secours.ok) {
+      return {
+        ...secours,
+        erreur: null,
+        refus: constat(collaborateurs, amis),
+        refusIdentification: constat(identifies, cites),
+        avertissement: 'invitation ou identification refusée par Meta — publié '
+          + (amis.length || cites.length
+            ? `avec @${[...amis, ...cites].join(', @')} seulement.` : 'sans aucun compte.')
+          + ' Vérifiez que le compte existe, est public, et '
+          + "autorise qu'on l'identifie.",
+      };
+    }
+    derniere = secours;
   }
-  return { ok: false, erreur: `${premier.erreur} (et sans collaboration : ${secours.erreur})` };
+  return { ok: false, erreur: `${premier.erreur} (et sans aucun compte : ${derniere.erreur})` };
 }
 
 // -----------------------------------------------------------------------------

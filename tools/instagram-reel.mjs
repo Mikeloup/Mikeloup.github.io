@@ -9,7 +9,10 @@
 // Le jeton ne bouge pas.
 //
 // Variables : INSTAGRAM_TOKEN (secret), VIDEO_URL, LEGENDE, COLLABORATEURS
-// (facultatif, separes par des virgules), PUBLIER=oui pour publier reellement.
+// (facultatif, separes par des virgules), TITRE (facultatif : le titre de
+// l'interview), PUBLIER=oui pour publier reellement.
+//
+// Sans TITRE, personne n'est identifie : les Reels du Flash n'en envoient pas.
 // -----------------------------------------------------------------------------
 
 import fs from 'node:fs/promises';
@@ -31,6 +34,19 @@ const publier = String(process.env.PUBLIER || 'non').toLowerCase() === 'oui';
 const collaborateurs = (process.env.COLLABORATEURS || '')
   .split(',').map((c) => c.trim().replace(/^@/, '')).filter(Boolean).slice(0, 3);
 
+// Les personnes dont on parle. Un carnet illisible n'empeche jamais de publier.
+const titre = (process.env.TITRE || '').trim();
+let identifies = [];
+if (titre) {
+  try {
+    const carnet = JSON.parse(await fs.readFile(
+      path.join(ROOT, 'data', 'instagram-collaborateurs.json'), 'utf8'));
+    identifies = insta.comptesAIdentifier([titre, legende], carnet, collaborateurs);
+  } catch (err) {
+    console.log(`ATTENTION : carnet des comptes illisible (${err.message}), personne n'est identifie.`);
+  }
+}
+
 if (!videoUrl) { console.error('ECHEC : VIDEO_URL absente.'); process.exit(1); }
 if (!userId) { console.error('ECHEC : instagram.userId absent de site.config.json.'); process.exit(1); }
 
@@ -39,6 +55,7 @@ console.log(`Compte  : ${userId}`);
 console.log(`Vidéo   : ${videoUrl}`);
 console.log(`Légende :\n${legende}`);
 if (collaborateurs.length) console.log(`Collaborations : @${collaborateurs.join(', @')}`);
+if (identifies.length) console.log(`Identifications : @${identifies.join(', @')}`);
 console.log('------------------------------------------------------------------');
 
 // La vidéo doit être accessible à Meta : s'il ne peut pas la télécharger, la
@@ -100,8 +117,14 @@ if (deja === null) {
 console.log('Verifie : aucun Reel portant cette empreinte sur le compte.');
 
 const resultat = await insta.publierReel({
-  token, userId, videoUrl, caption: legende, collaborateurs,
+  token, userId, videoUrl, caption: legende, collaborateurs, identifies,
 });
+
+// Une ligne que le Mac mini relit pour noter le refus et prevenir Michael.
+if (resultat.refus) console.log(`REFUS_COLLABORATION ${JSON.stringify(resultat.refus)}`);
+if (resultat.refusIdentification) {
+  console.log(`REFUS_IDENTIFICATION ${JSON.stringify(resultat.refusIdentification)}`);
+}
 
 if (resultat.ok) {
   console.log(`SUCCES : Reel publié (identifiant ${resultat.id}).`);

@@ -54,6 +54,32 @@ jobs:
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
         run: node tools/statistiques-reference.mjs
 
+      # Un echec ici ne doit jamais empecher de conserver le reste du releve.
+      - name: Relever les Reels Instagram
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-reels.mjs
+
+      - name: Relever les vidéos de la Page Facebook
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-facebook-videos.mjs
+
+      - name: Relever le canal Telegram
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-telegram.mjs
+
       - name: Conserver le relevé
         if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
         run: |
