@@ -736,6 +736,50 @@ export async function publierVideo({ token, pageId, fileUrl, title, description 
   return id ? { ok: true, id } : { ok: false, erreur: 'Meta n\'a rendu aucun identifiant' };
 }
 
+/**
+ * Publie un VRAI REEL Facebook (API Reels de Meta), et non une video ordinaire.
+ *
+ * Pourquoi (1/01/2027) : sur la Page, nos extraits envoyes par /videos font
+ * 3 a 5 vues, quand deux videos publiees a la main le 31/12 en font 208 et 81.
+ * Facebook montre surtout les Reels aux gens qui ne suivent pas encore la Page.
+ * Doc : https://developers.facebook.com/docs/video-api/guides/reels-publishing
+ * Trois temps : start (reserve un identifiant), envoi par file_url sur
+ * rupload.facebook.com, finish avec video_state=PUBLISHED.
+ * Limites Meta : 9:16, 3 a 90 secondes. Memes droits que publierVideo.
+ */
+export async function publierReelFacebook({ token, pageId, fileUrl, description }) {
+  if (!token) return { ok: false, erreur: 'jeton absent' };
+  if (!pageId) return { ok: false, erreur: 'identifiant de Page absent' };
+  if (!fileUrl || !/^https?:\/\//i.test(String(fileUrl))) {
+    return { ok: false, erreur: 'adresse de video absente ou non publique' };
+  }
+  const page = `${API}/${encodeURIComponent(pageId)}/video_reels`;
+  const form = (o) => ({
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ...o, access_token: String(token) }).toString(),
+  });
+
+  const debut = await appel(page, form({ upload_phase: 'start' }));
+  if (!debut.ok) return { ...debut, etape: 'start' };
+  const videoId = debut.data?.video_id;
+  if (!videoId) return { ok: false, erreur: 'Meta n\'a rendu aucun video_id', etape: 'start' };
+
+  const version = API.split('/').pop();
+  const envoi = await appel(`https://rupload.facebook.com/video-upload/${version}/${videoId}`, {
+    method: 'POST',
+    headers: { authorization: `OAuth ${token}`, file_url: String(fileUrl) },
+  });
+  // Rien n'est encore public a ce stade : un echec ici ne laisse aucune trace.
+  if (!envoi.ok) return { ...envoi, etape: 'envoi', videoId };
+
+  const champs = { upload_phase: 'finish', video_id: videoId, video_state: 'PUBLISHED' };
+  if (description) champs.description = String(description);
+  const fin = await appel(page, form(champs));
+  if (!fin.ok) return { ...fin, etape: 'finish', videoId };
+  return { ok: true, id: videoId };
+}
+
 /** Relit une video par son identifiant. */
 export async function relireVideo({ token, videoId }) {
   const url = `${API}/${encodeURIComponent(videoId)}`
