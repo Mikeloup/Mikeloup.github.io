@@ -862,6 +862,12 @@ ${files.map((f) => `  <sitemap><loc>${config.siteUrl}/${f}</loc><lastmod>${new D
 </sitemapindex>`;
 }
 
+/** La plus récente de deux dates ; une date absente ou illisible ne compte pas. */
+function plusRecente(a, b) {
+  const t = (d) => { const n = d ? new Date(d).getTime() : NaN; return Number.isNaN(n) ? -1 : n; };
+  return t(b) > t(a) ? b : a;
+}
+
 function sitemap(config, urls) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -885,6 +891,8 @@ async function main() {
     annonceursJs: await empreinte('assets/annonceurs.js'),
   };
   config.siteUrl = config.siteUrl.replace(/\/$/, '');
+  config.titresGoogle = await readJson(path.join(ROOT, 'data', 'titres-google.json'), {});
+  config.datesTextes = await readJson(path.join(ROOT, 'data', 'dates-textes.json'), {});
 
   const data = await collectData(config);
   // Textes de presentation ecrits a la main pour les videos dont la description
@@ -1371,7 +1379,7 @@ async function main() {
         loc: `/invites/${personne.slug}/`,
         freq: 'monthly',
         priority: '0.6',
-        lastmod: personne.videos[0]?.publishedAt,
+        lastmod: plusRecente(personne.videos[0]?.publishedAt, config.datesTextes?.fiches?.[personne.slug]),
       });
     }
     log(`${personnes.length} fiche(s) d'invités ou de présentateurs : ${personnes.slice(0, 6).map((p) => `${p.nom} (${p.videos.length})`).join(', ')}…`);
@@ -1581,7 +1589,7 @@ async function main() {
     if (htmlVideo.includes('class="qui-est"')) pagesQuiEst++;
     if (htmlVideo.includes('chapters-questions')) pagesQuestions++;
     await writePage(`/video/${video.id}/`, htmlVideo);
-    urls.push({ loc: `/video/${video.id}/`, freq: 'monthly', priority: '0.7', lastmod: video.publishedAt });
+    urls.push({ loc: `/video/${video.id}/`, freq: 'monthly', priority: '0.7', lastmod: plusRecente(video.publishedAt, config.datesTextes?.videos?.[video.id]) });
   }
   log(`« Les questions posées » : ${pagesQuestions} page(s) vidéo sur ${allVideos.length} `
     + `(bloc de repli, affiché seulement quand la description YouTube n'a pas de chapitres).`);
@@ -1934,8 +1942,7 @@ async function main() {
   // recevait encore de vraies visites sans mener nulle part (voir
   // data/anciennes-adresses.json). Document autonome comme /sponsoring/ :
   // l'annexe A du dossier de campagne interdit toute sortie vers le site.
-  // Priorite haute et frequence hebdomadaire : c'est la page de la campagne
-  // en cours, elle doit etre reexploree souvent jusqu'au 4 novembre.
+  // Priorite haute : c'est la page des dons, sans date de fin.
   await writePage('/dons/', R.donsPage(ctx));
   urls.push({ loc: '/dons/', freq: 'weekly', priority: '0.9' });
 

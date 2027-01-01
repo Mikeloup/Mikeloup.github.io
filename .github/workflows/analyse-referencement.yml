@@ -21,6 +21,10 @@ on:
         description: "Mettre « oui » pour seulement afficher le rapport, sans créer de ticket"
         required: false
         default: 'non'
+      recensement:
+        description: "Mettre « oui » pour demander à Google l'état de CHAQUE page du site (environ 45 minutes, une fois par jour au plus)"
+        required: false
+        default: 'non'
 
 permissions:
   contents: read
@@ -42,4 +46,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOURS: ${{ github.event.inputs.jours }}
           BROUILLON: ${{ github.event.inputs.brouillon }}
+          RECENSEMENT: ${{ github.event.inputs.recensement }}
         run: node tools/analyse-referencement.mjs

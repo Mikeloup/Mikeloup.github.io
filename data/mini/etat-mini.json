@@ -1,18 +1,18 @@
 {
  "genere_a": {
-  "israel": "2026-12-28T07:00:01+02:00",
-  "utc": "2026-12-28T05:00:01Z"
+  "israel": "2027-01-01T07:00:01+02:00",
+  "utc": "2027-01-01T05:00:01Z"
  },
  "machine": "Mac mini",
- "jour": "2026-12-28",
+ "jour": "2027-01-01",
  "grille_annatel": {
-  "exported_at": "2026-12-28T06:48:14+02:00",
-  "lignes": 18264,
-  "date_min": "2026-12-28",
-  "date_max": "2027-01-11"
+  "exported_at": "2027-01-01T06:53:43+02:00",
+  "lignes": 12082,
+  "date_min": "2027-01-01",
+  "date_max": "2027-01-15"
  },
  "taches": {
-  "nombre": 49,
+  "nombre": 53,
   "en_erreur": []
  },
  "diffusion": {
@@ -43,10 +43,10 @@
   "editions": {
    "matin": {
     "etat": "depose a la radio",
-    "mots": 182,
+    "mots": 392,
     "validation": "validé",
-    "redige_a": "06:09",
-    "depose_a": "06:27",
+    "redige_a": "06:12",
+    "depose_a": "06:23",
     "relecture_concorde": true,
     "reproches": 0
    },
@@ -61,30 +61,30 @@
   "alertes_envoyees": []
  },
  "radio": {
-  "lignes": 30,
-  "lectures": 25,
+  "lignes": 41,
+  "lectures": 32,
   "lectures_incompletes": 0,
-  "erreurs": 0,
+  "erreurs": 3,
   "deconnexions": 0,
   "plus_grand_ecart": {
    "secondes": 1,
-   "a": "05:20:30"
+   "a": "06:20:01"
   },
   "derniere_lecture_finie_a": "06:59",
   "dernier_flash": {
    "joue_a": "05:59",
-   "fabrique_le": "2026-12-27 18:16",
+   "fabrique_le": "2026-12-31 19:04",
    "complet": true
   },
   "silences": []
  },
  "disques": {
   "ssd": {
-   "libre_go": 290,
+   "libre_go": 219,
    "total_go": 2000
   },
   "mini": {
-   "libre_go": 265,
+   "libre_go": 201,
    "total_go": 494
   }
  }

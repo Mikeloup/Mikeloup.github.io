@@ -53,6 +53,33 @@ const sansD = (config.pages || []).filter((p) => !p.description).map((p) => p.sl
 vrai(`chaque page declaree a une description${sansD.length ? ` — manque : ${sansD.join(', ')}` : ''}`,
   sansD.length === 0);
 
+// LE NOM DE L'INVITE, COUPE PAR GOOGLE. Les gens cherchent des personnes ; le
+// titre YouTube les cite en dernier, apres le soixantieme caractere.
+const { titreVideo } = await import('../src/render.mjs');
+const long = 'Béziers, la « petite Jérusalem » : l’histoire oubliée des Juifs | Chantal VIOTTE-RABINOVITCH';
+vrai('un nom coupe passe devant, sans changer les mots',
+  titreVideo(long, ['Chantal Viotte-Rabinovitch'])
+    === 'Chantal Viotte-Rabinovitch | Béziers, la « petite Jérusalem » : l’histoire oubliée des Juifs');
+vrai('un titre court reste tel quel',
+  titreVideo('Trop connectés pour être heureux ? | Claire Dahan', ['Claire Dahan']) === null);
+vrai('un nom pris dans une phrase ne bouge pas',
+  titreVideo('Charia et Islamisme en Europe : Décryptage avec Florence Bergeaud-Blackler', ['Florence Bergeaud-Blackler']) === null);
+vrai('sans nom reconnu, rien ne change', titreVideo(long, []) === null);
+vrai('les presentateurs ne passent pas devant leur propre fiche',
+  /titreVideo\(video\.title, invites\.filter\(\(p\) => !p\.presente\?\.length\)/.test(rendu));
+
+// LE PLAN DU SITE DIT QUAND LE TEXTE A CHANGE, pas seulement quand la video est
+// sortie : sinon Google ne relit jamais une page enrichie apres coup.
+const dates = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'dates-textes.json'), 'utf8'));
+const construction = await fs.readFile(path.join(ROOT, 'build.mjs'), 'utf8');
+vrai('le plan du site suit la date des textes, videos et fiches',
+  /plusRecente\(video\.publishedAt, config\.datesTextes\?\.videos/.test(construction)
+  && /plusRecente\(personne\.videos\[0\]\?\.publishedAt, config\.datesTextes\?\.fiches/.test(construction));
+const jourMax = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+vrai('aucune date de texte mal ecrite ou dans le futur',
+  [...Object.values(dates.videos), ...Object.values(dates.fiches)]
+    .every((d) => /^20\d\d-\d\d-\d\d$/.test(d) && d <= jourMax));
+
 // L'outil d'audit lui-meme.
 const audit = await fs.readFile(path.join(ROOT, 'tools', 'audit-seo.mjs'), 'utf8');
 vrai('l’audit distingue un alias canonique d’un vrai doublon',

@@ -780,6 +780,7 @@ function itemListLd(config, videos, path) {
 export function layout({
   config, categories, nav = {}, title, description, canonical, image, ogType = 'website', bodyClass = '',
   content, jsonLd = null, buildTime, feed = null, robots = null, sansManifeste = false,
+  titreGoogle = null,
 }) {
   // Le nom du site n'est ajoute au titre que s'il tient.
   //
@@ -797,6 +798,10 @@ export function layout({
   const fullTitle = title === config.siteName
     ? `${config.siteName} — ${config.tagline}`
     : (title.length + suffixe.length <= LONGUEUR_TITRE_UTILE ? title + suffixe : title);
+  // Le titre des resultats Google et de l'onglet peut differer du titre partage :
+  // data/titres-google.json (ecrit a la main) d'abord, sinon celui que la page
+  // propose (« titreGoogle »), sinon le titre ordinaire. og:title ne bouge pas.
+  const titreOnglet = config.titresGoogle?.[canonical] || titreGoogle || fullTitle;
   const racine = config.siteUrl.replace(/\/$/, '');
   const url = racine + canonical;
   // Facebook, WhatsApp et LinkedIn exigent une adresse complète : une image
@@ -865,7 +870,7 @@ OneSignalDeferred.push(async function (OneSignal) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(fullTitle)}</title>
+<title>${escapeHtml(titreOnglet)}</title>
 <meta name="description" content="${escapeHtml(truncate(description, 300))}">
 <link rel="canonical" href="${escapeHtml(url)}">
 <meta property="og:type" content="${ogType}">
@@ -922,9 +927,8 @@ ${push}
       <!-- Sponsoring : seule page du site qui puisse rapporter de l'argent. Elle
            n'était atteignable qu'en déroulant toute la page jusqu'au pied. -->
       <a class="utility-fort" href="/sponsoring/">Sponsoring</a>
-      <!-- 01/10/2026 : la collecte d'octobre. Placee en dernier, la plus
-           visible : c'est la seule page du site qui demande quelque chose au
-           visiteur, et elle n'a que jusqu'au 4 novembre pour le faire. -->
+      <!-- 01/10/2026 : les dons. Places en dernier, la plus visible : c'est la
+           seule page du site qui demande quelque chose au visiteur. -->
       <a class="utility-don" href="/dons/">Faire un don</a>
     </nav>
 
@@ -1973,6 +1977,7 @@ export function videoPage({
     description: excerpt(video.description, 300) || video.title,
     canonical: `/video/${video.id}/`,
     image: video.thumbnail || YT_THUMB(video.id),
+    titreGoogle: titreVideo(video.title, invites.filter((p) => !p.presente?.length).map((p) => p.nom)),
     ogType: 'video.other',
     bodyClass: 'page-video',
     content,
@@ -2334,6 +2339,59 @@ function extraitParleDe(nom, video, texte) {
   return mots.some((m) => champ.includes(m));
 }
 
+/**
+ * Titre Google d'une vidéo : le nom de l'invité passe devant quand il serait coupé.
+ *
+ * Search Console, 90 jours au 27/12/2026 : hors du nom de la chaîne, on arrive
+ * presque uniquement en cherchant une PERSONNE. Or les titres YouTube la citent
+ * en dernier (« … | Chantal Viotte-Rabinovitch »), là où Google coupe, vers 60
+ * caractères. On ne réécrit rien : mêmes mots, seul le nom change de place, et
+ * seulement si le titre est trop long. Titre YouTube, H1 et partages intacts.
+ * Les présentateurs et chroniqueurs sont laissés de côté : leur fiche répond
+ * déjà à leur nom, et vingt vidéos ne doivent pas lui faire concurrence.
+ */
+export function titreVideo(titre, noms) {
+  const MAX = 60;
+  if (!titre || titre.length <= MAX) return null;
+  // Découpage aux séparateurs, gardés pour rendre le sujet tel qu'il est écrit.
+  const morceaux = titre.split(/(\s+[|/–—-]\s+)/);
+  const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^dr /, '');
+  // Le nom doit être un morceau à lui seul : « avec X et Y » ou « Les Experts
+  // avec X » ne se déplacent pas sans abîmer la phrase.
+  for (let k = 2; k < morceaux.length; k += 2) {
+    const nom = noms.find((n) => simple(n) === simple(morceaux[k]));
+    if (!nom) continue;
+    const avant = morceaux.slice(0, k - 1).join('');
+    // Déjà entièrement visible avant la coupure : rien à gagner.
+    if ((avant + morceaux[k - 1] + morceaux[k]).trim().length <= MAX) return null;
+    return `${nom} | ${avant.trim()}`;
+  }
+  return null;
+}
+
+/**
+ * Titre Google d'une fiche : le nom, puis ce qu'est la personne.
+ *
+ * On cherche ces gens par leur nom, suivi de « wikipedia » ou « biographie » :
+ * le nom seul ne disait pas que la page repond. La fonction est celle, relue, de
+ * data/personnes.json. Trop longue, elle est coupee a une virgule ; si rien ne
+ * tient en 60 caracteres, elle reste entiere et Google coupe la fin. Les mentions
+ * qui ne sont pas des fonctions (« Installe a... », « Victime... ») sont ecartees.
+ */
+export function titreFiche(nom, role, site) {
+  if (!role || /^(Installée? à|Victime)/.test(role)) return null;
+  const MAX = 60;
+  const morceaux = role.split(', ');
+  let titre = `${nom} — ${role}`;
+  for (let i = morceaux.length; i > 0 && titre.length > MAX; i -= 1) {
+    const court = `${nom} — ${morceaux.slice(0, i).join(', ')}`;
+    if (court.length <= MAX) titre = court;
+  }
+  const suffixe = ` | ${site}`;
+  return titre.length + suffixe.length <= MAX ? titre + suffixe : titre;
+}
+
 export function personPage({ config, categories, nav, personne, buildTime }) {
   const n = personne.videos.length;
   const dates = personne.videos.map((v) => v.publishedAt).filter(Boolean).sort();
@@ -2344,7 +2402,7 @@ export function personPage({ config, categories, nav, personne, buildTime }) {
 
   const resume = personne.presente.length
     ? `${escapeHtml(personne.nom)} présente ${personne.presente.length > 1 ? 'les émissions' : "l'émission"} ${personne.presente.map((t) => escapeHtml(t)).join(', ')} sur ${escapeHtml(config.siteName)}.`
-    : `${escapeHtml(personne.nom)} est intervenu${n > 1 ? ' à ' + n + ' reprises' : ''} sur ${escapeHtml(config.siteName)}${periode ? ` ${periode}` : ''}.`;
+    : `${escapeHtml(personne.nom)} a pris la parole${n > 1 ? ' à ' + n + ' reprises' : ''} sur ${escapeHtml(config.siteName)}${periode ? ` ${periode}` : ''}.`;
 
   // « Qui est … ? » — la question que les gens posent réellement.
   //
@@ -2463,6 +2521,7 @@ export function personPage({ config, categories, nav, personne, buildTime }) {
   return layout({
     config, categories, nav, buildTime,
     title: personne.nom,
+    titreGoogle: titreFiche(personne.nom, personne.fiche?.role || personne.identite, config.siteName),
     description: `${personne.nom}${personne.fiche?.role || personne.identite ? ` — ${personne.fiche?.role || personne.identite}` : ''}. ${n} vidéo${n > 1 ? 's' : ''} sur ${config.siteName}${periode ? `, ${periode}` : ''}.`.trim(),
     canonical: `/invites/${personne.slug}/`,
     image: personne.videos[0]?.thumbnail,
@@ -3208,7 +3267,7 @@ export function sponsoringPage({ config, categories, nav, channel, buildTime, vi
 
   <section class="follow-card">
     <h2>Qui nous regarde</h2>
-    <p>Un public francophone d'Israël, de France et de la diaspora, qui vient chercher chez nous ce qu'il ne trouve pas ailleurs : des entretiens longs, des débats menés jusqu'au bout, des analyses qui acceptent la complexité.</p>
+    <p>Un public francophone d'Israël, de France et de la diaspora, qui vient chercher chez nous ce qu'il ne trouve pas ailleurs : des entretiens longs, menés jusqu'au bout, et des analyses qui acceptent la complexité.</p>
     <p>Ce n'est pas une audience de passage. Nos formats durent souvent plus d'une heure, et sont regardés jusqu'au bout.</p>
   </section>
 
@@ -3972,6 +4031,9 @@ export function storiesPage({ config, categories, nav, stories = [], buildTime }
 // reprise mot pour mot est la derniere, en pied de page, parce qu'elle conclut
 // mieux que tout ce qu'on pourrait ecrire a la place.
 //
+// SANS SOMME NI ECHEANCE (Michael, 28/12/2026) : « 200 000 NIS d'ici le
+// 4 novembre » etait depasse. L'appel aux dons est desormais permanent.
+//
 // CE QUI N'Y FIGURE PAS, ET POURQUOI : aucun compteur (rien ne le met a jour
 // automatiquement, et l'annexe dit « le compteur ne ment jamais »), aucun
 // chiffre d'audience (ceux du dossier datent du 29 aout et doivent etre
@@ -3984,7 +4046,7 @@ export function donsPage({ config }) {
   const url = `${racine}/dons/`;
   const titre = 'Soutenir Tandem TV';
   const description = 'Donnez-nous les moyens de nous battre pour Israël et le monde juif. Tandem TV, la chaîne francophone d’Israël, '
-    + 'lance sa collecte — objectif 200 000 NIS avant le 4 novembre.';
+    + 'a besoin de votre soutien : faites un don, ponctuel ou mensuel.';
   const LIEN = 'https://www.helloasso.com/associations/netsah/formulaires/13';
   const VIDEO = 'ES0iGnJ27ho';
 
@@ -4107,9 +4169,6 @@ h2{font-size:25px;margin:0 0 14px}
 .hero .marque span{text-transform:uppercase;letter-spacing:2.4px;font-size:11.5px;font-weight:700;opacity:.75}
 .hero h1{font-size:31px;line-height:1.14;margin:0 0 16px;max-width:19ch}
 .hero p.lede{font-size:18px;line-height:1.5;opacity:.94;margin:0 0 22px}
-.objectif{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 20px;font-size:15px;opacity:.9}
-.objectif b{font-size:26px;font-weight:800;opacity:1}
-.objectif .mot{text-transform:uppercase;letter-spacing:1.6px;font-size:12px;font-weight:700;opacity:.72}
 .cta{display:block;width:100%;text-align:center;background:#fff;color:var(--brand);font-weight:800;
      font-size:19px;padding:17px 24px;border-radius:10px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.26)}
 .cta.sombre{background:var(--rouge);color:#fff}
@@ -4198,7 +4257,6 @@ ${analytics}
     </div>
     <p class="sondemande">Cliquez sur la vidéo pour activer le son.</p>
 
-    <p class="objectif"><span class="mot">Objectif :</span> <b>200 000 NIS</b> <span>à réunir d’ici le 4 novembre</span></p>
     <a class="cta" href="${LIEN}" rel="noopener">Faire un don</a>
     <p class="sousbouton">Paiement sécurisé par HelloAsso &middot; au profit de Tandem TV, via l’association NETSAH</p>
   </div>
