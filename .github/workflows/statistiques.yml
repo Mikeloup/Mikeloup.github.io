@@ -70,7 +70,7 @@ jobs:
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
-        run: node tools/_lecture.mjs
+        run: node tools/statistiques-facebook-videos.mjs
 
       - name: Relever le canal Telegram
         if: ${{ !cancelled() }}
