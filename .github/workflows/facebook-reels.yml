@@ -62,6 +62,8 @@ jobs:
           EXTRAIT: ${{ inputs.extrait }}
           A_LA_MAIN: ${{ github.event_name == 'workflow_dispatch' && 'oui' || 'non' }}
           PUBLIER: ${{ github.event_name == 'workflow_dispatch' && inputs.publier || 'oui' }}
+          # Vrais Reels Facebook (1/01/2027) : vide = video ordinaire, comme avant.
+          FORMAT: reel
         run: node tools/facebook-reels.mjs
 
       - name: Inscrire la preuve au depot
