@@ -15,7 +15,8 @@
 //
 // LE LIEN. L'API de Meta refuse les autocollants de lien. Un bandeau dans
 // l'image renvoie donc a la bio. Il est pose entre la zone qu'Instagram
-// recouvre en haut (250 px) et les visages.
+// recouvre en haut (250 px) et les visages, a droite du logo : il ne couvre le
+// titre ni dans l'ancienne presentation ni dans « image entiere » (1er janvier).
 //
 // PAS DE DOUBLON. Une story n'a pas de legende : on ne peut pas la reconnaitre
 // sur le compte. Le temoin est le fichier depose dans la release
@@ -112,7 +113,7 @@ export async function fabriquer(video, sortie) {
   const fondu = (fin - FONDU).toFixed(2);
   await lancer('ffmpeg', ['-v', 'error', '-y', '-t', fin.toFixed(2), '-i', video, '-i', BANDEAU,
     '-filter_complex',
-    `[0:v]scale=1080:1920,setsar=1[a];[a][1:v]overlay=0:256,fade=t=out:st=${fondu}:d=${FONDU}[v];`
+    `[0:v]scale=1080:1920,setsar=1[a];[a][1:v]overlay=0:244,fade=t=out:st=${fondu}:d=${FONDU}[v];`
     + `[0:a]afade=t=out:st=${fondu}:d=${FONDU}[s]`,
     '-map', '[v]', '-map', '[s]', '-t', fin.toFixed(2),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-maxrate', '10M', '-bufsize', '20M',
