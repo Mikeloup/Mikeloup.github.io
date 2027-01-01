@@ -506,15 +506,39 @@ export function comptesDesignes(texte, comptes) {
   });
 }
 
+/**
+ * Les comptes des personnes DONT ON PARLE, a identifier sur le Reel.
+ *
+ * Seuls comptent les noms ecrits en entier dans les textes ET inscrits dans la
+ * rubrique « identifies » du carnet avec confirme a true : rien ne se devine.
+ * Un compte deja invite comme coauteur n'est pas identifie une seconde fois.
+ */
+export function comptesAIdentifier(textes, carnet, exclus = []) {
+  const propre = (s) => String(s || '').normalize('NFC').replace(/’/g, "'").replace(/\s+/g, ' ');
+  const texte = textes.map(propre).join(' \n ');
+  const deja = new Set(exclus.map((c) => c.toLowerCase()));
+  const comptes = [];
+  for (const [nom, fiche] of Object.entries(carnet?.identifies || {})) {
+    if (fiche?.confirme !== true) continue;
+    const compte = String(fiche.compte || '').trim().replace(/^@/, '');
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(compte) || deja.has(compte.toLowerCase())) continue;
+    const motif = propre(nom).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!motif || !new RegExp(`(?<![\\p{L}\\p{N}-])${motif}(?![\\p{L}\\p{N}-])`, 'u').test(texte)) continue;
+    deja.add(compte.toLowerCase());
+    comptes.push(compte);
+  }
+  return comptes.slice(0, 20);
+}
+
 export async function publierReel({
-  token, userId, videoUrl, caption, collaborateurs = [],
+  token, userId, videoUrl, caption, collaborateurs = [], identifies = [],
   attenteMax = 300, partagerAuFil = true, pause = 8000,
 }) {
   if (!token || !userId) return { ok: false, erreur: 'jeton ou identifiant de compte manquant' };
   if (!videoUrl) return { ok: false, erreur: 'aucune vidéo' };
 
   /** Un essai complet : conteneur, attente du traitement, publication. */
-  const essai = async (amis) => {
+  const essai = async (amis, cites) => {
     const params = {
       media_type: 'REELS',
       video_url: videoUrl,
@@ -522,6 +546,8 @@ export async function publierReel({
       share_to_feed: partagerAuFil ? 'true' : 'false',
     };
     if (amis.length) params.collaborators = JSON.stringify(amis);
+    // Sur une video, Meta ne demande pas de position : le nom du compte suffit.
+    if (cites.length) params.user_tags = JSON.stringify(cites.map((username) => ({ username })));
 
     const conteneur = await api(`${userId}/media`, params, token);
     if (!conteneur.ok) return { ok: false, erreur: `conteneur refusé : ${conteneur.erreur}`, detail: conteneur.detail };
@@ -571,8 +597,8 @@ export async function publierReel({
       + '— on s\'abstient plutôt que de risquer un doublon.' };
   }
 
-  const premier = await essai(collaborateurs);
-  if (premier.ok || !collaborateurs.length) return premier;
+  const premier = await essai(collaborateurs, identifies);
+  if (premier.ok || (!collaborateurs.length && !identifies.length)) return premier;
 
   // Une collaboration se propose, elle ne s'impose pas — et Meta ne le dit pas
   // proprement. Le 9 août 2026, un Reel invitant @williamzerbib a été refusé
@@ -595,15 +621,30 @@ export async function publierReel({
   // renvoie d'abord sans lui seul ; sinon, ou si cela echoue encore, sans
   // personne. Trois envois au plus : chaque envoi compte dans le frein de Meta.
   // Avant CHAQUE renvoi, on redemande au compte si le Reel est deja en ligne.
-  const nommes = comptesDesignes(premier.detail, collaborateurs);
-  const refus = { surs: nommes, possibles: collaborateurs, motif: premier.erreur };
+  //
+  // Les personnes identifiees suivent la meme regle. Quand Meta ne nomme
+  // personne, on retire d'abord les identifications : un coauteur apporte son
+  // audience, une identification n'est qu'un signe.
+  const nommes = comptesDesignes(premier.detail, [...collaborateurs, ...identifies]);
+  const sauf = (liste) => liste.filter((c) => !nommes.includes(c));
   const suites = [];
-  const restants = collaborateurs.filter((c) => !nommes.includes(c));
-  if (nommes.length && restants.length) suites.push(restants);
-  suites.push([]);
+  if (nommes.length) {
+    if (sauf(collaborateurs).length || sauf(identifies).length) {
+      suites.push([sauf(collaborateurs), sauf(identifies)]);
+    }
+  } else if (collaborateurs.length && identifies.length) {
+    suites.push([collaborateurs, []]);
+  }
+  suites.push([[], []]);
+  // Ce qui a ete retire de la version publiee, et rien d'autre.
+  const constat = (avantRepli, gardes) => (gardes.length === avantRepli.length ? undefined : {
+    surs: avantRepli.filter((c) => nommes.includes(c)),
+    possibles: avantRepli,
+    motif: premier.erreur,
+  });
 
   let derniere = premier;
-  for (const amis of suites) {
+  for (const [amis, cites] of suites) {
     await new Promise((r) => setTimeout(r, pause));
     const apres = await estDejaEnLigne({ token, userId, caption });
     if (apres === true) {
@@ -615,21 +656,23 @@ export async function publierReel({
       return { ok: false, erreur: `${derniere.erreur} — et impossible de vérifier si `
         + "la publication a malgré tout eu lieu : on s'abstient de réessayer." };
     }
-    const secours = await essai(amis);
+    const secours = await essai(amis, cites);
     if (secours.ok) {
       return {
         ...secours,
         erreur: null,
-        refus,
-        avertissement: 'collaboration refusée par Meta — publié '
-          + (amis.length ? `avec @${amis.join(', @')} seulement.` : 'sans elle.')
+        refus: constat(collaborateurs, amis),
+        refusIdentification: constat(identifies, cites),
+        avertissement: 'invitation ou identification refusée par Meta — publié '
+          + (amis.length || cites.length
+            ? `avec @${[...amis, ...cites].join(', @')} seulement.` : 'sans aucun compte.')
           + ' Vérifiez que le compte existe, est public, et '
           + "autorise qu'on l'identifie.",
       };
     }
     derniere = secours;
   }
-  return { ok: false, erreur: `${premier.erreur} (et sans collaboration : ${derniere.erreur})` };
+  return { ok: false, erreur: `${premier.erreur} (et sans aucun compte : ${derniere.erreur})` };
 }
 
 // -----------------------------------------------------------------------------
