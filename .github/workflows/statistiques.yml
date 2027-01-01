@@ -63,6 +63,15 @@ jobs:
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
         run: node tools/statistiques-reels.mjs
 
+      - name: Relever les vidéos de la Page Facebook
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-facebook-videos.mjs
+
       - name: Conserver le relevé
         if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
         run: |

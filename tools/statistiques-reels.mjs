@@ -21,11 +21,15 @@ const DOSSIER = path.join(ROOT, 'data', 'statistiques', 'reels');
 const JOURS = 22;
 const METRIQUES = ['views', 'reach', 'likes', 'comments', 'shares', 'saved'];
 
-/** Le Flash se reconnait a la premiere ligne de sa legende. */
+/**
+ * Flash : premiere ligne de la legende. Interview : la legende dit « L'interview
+ * de ... ». Tout le reste (partenaires, autres emissions) est a part.
+ */
 export function categorie(legende) {
-  const debut = String(legende || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .split('\n')[0].toLowerCase();
-  return /\bflash\b/.test(debut) ? 'flash' : 'autre';
+  const t = String(legende || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2019\u2018]/g, "'").toLowerCase();
+  if (/\bflash\b/.test(t.split('\n')[0])) return 'flash';
+  return /\bl'interview de\b/.test(t) ? 'interview' : 'autre';
 }
 
 async function lire(chemin, params) {
@@ -89,7 +93,8 @@ export async function relever(maintenant = Date.now()) {
     if (mesures.comments === null && Number.isFinite(m.comments_count)) { mesures.comments = m.comments_count; delete pourquoi.comments; }
     sortie.push({
       id: m.id, publie_le: m.timestamp, categorie: categorie(m.caption), lien: m.permalink || null,
-      debut: String(m.caption || '').split('\n')[0].slice(0, 120), ...mesures,
+      debut: String(m.caption || '').split('\n')[0].slice(0, 120),
+      emission: String(m.caption || '').split('\n').map((l) => l.trim()).filter(Boolean)[1]?.slice(0, 80) || null, ...mesures,
       ...(Object.keys(pourquoi).length ? { indisponible: pourquoi } : {}),
     });
   }
@@ -102,7 +107,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const r = await relever();
     console.log(`Reels depuis ${JOURS} jours : ${r.reels.length} (liste complete : ${r.complet ? 'oui' : 'NON'})`);
     for (const x of r.reels) {
-      console.log([x.publie_le.slice(0, 16), x.categorie.padEnd(5), ...METRIQUES.map((m) => `${m} ${x[m] ?? 'n/d'}`), x.debut.slice(0, 50)].join(' | '));
+      console.log([x.publie_le.slice(0, 16), x.categorie.padEnd(9), ...METRIQUES.map((m) => `${m} ${x[m] ?? 'n/d'}`), x.debut.slice(0, 40), x.emission].join(' | '));
       if (x.indisponible) console.log(`    indisponible : ${JSON.stringify(x.indisponible)}`);
     }
     if (String(process.env.ECRIRE || 'non').toLowerCase() === 'oui') {
