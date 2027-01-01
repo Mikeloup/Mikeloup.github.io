@@ -1,0 +1,72 @@
+name: Passer le Reel d'une interview en story
+
+# Part tout seul apres chaque « Publier un Reel Instagram » reussi. Le programme
+# s'arrete de lui-meme si c'etait le Reel du Flash, un apercu ou un doublon.
+# Pour tout arreter : desactiver ce workflow dans l'onglet Actions.
+
+on:
+  workflow_run:
+    workflows: ["Publier un Reel Instagram"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: "Adresse du Reel (release « reels », fichier TTV….mp4)"
+        required: true
+      publier:
+        description: "Publier reellement ? (non = la story est seulement fabriquee)"
+        required: true
+        default: "non"
+        type: choice
+        options:
+          - "non"
+          - "oui"
+
+permissions:
+  contents: write   # deposer la video dans la release « stories-reels »
+  actions: read     # relire le journal du Reel
+
+concurrency:
+  group: story-reel
+  cancel-in-progress: false
+
+jobs:
+  story:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Relire le journal du Reel
+        if: github.event_name == 'workflow_run'
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          for essai in 1 2 3 4 5; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/logs" > "$RUNNER_TEMP/journal.zip" && break
+            [ "$essai" = 5 ] && exit 1
+            sleep 15
+          done
+          unzip -p "$RUNNER_TEMP/journal.zip" > "$RUNNER_TEMP/journal.txt"
+          echo "JOURNAL=$RUNNER_TEMP/journal.txt" >> "$GITHUB_ENV"
+
+      - name: Preparer ffmpeg et la release
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          gh release view stories-reels >/dev/null 2>&1 || gh release create stories-reels \
+            --latest=false --title "Stories des Reels" --notes "Fichiers temoins : une story par Reel d'interview."
+
+      - name: Fabriquer et publier
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          PUBLIER: ${{ github.event_name == 'workflow_run' && 'oui' || inputs.publier }}
+          SORTIE: ${{ runner.temp }}/story
+        run: node tools/story-reel.mjs
