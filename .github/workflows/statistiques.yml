@@ -72,6 +72,14 @@ jobs:
           ECRIRE: ${{ inputs.ecrire || 'oui' }}
         run: node tools/statistiques-facebook-videos.mjs
 
+      - name: Relever le canal Telegram
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+        run: node tools/statistiques-telegram.mjs
+
       - name: Conserver le relevé
         if: ${{ (inputs.ecrire || 'oui') == 'oui' }}
         run: |

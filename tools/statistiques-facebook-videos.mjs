@@ -25,7 +25,7 @@ const nombre = (v) => (v === null || v === undefined || !Number.isFinite(Number(
 export function categorie(video, extraits) {
   const titre = String(video.title || video.description || '').split('\n')[0];
   if (/\bflash\b/i.test(titre)) return 'flash';
-  return extraits.has(String(video.id)) ? 'extrait' : 'autre';
+  return extraits.has(String(video.id)) || extraits.has(titre.trim()) ? 'extrait' : 'autre';
 }
 
 async function lire(chemin, params) {
@@ -82,7 +82,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const ligne of journal.split('\n')) {
       try {
         const l = JSON.parse(ligne);
-        if (/reel|extrait/i.test(`${l.type}`)) for (const c of ['id', 'idFacebook', 'postId', 'videoId', 'video_id']) if (l[c]) extraits.add(String(l[c]).split('_').pop());
+        // L'identifiant, et le titre : une copie a change d'identifiant.
+        if (l.type === 'reel-interview') {
+          if (l.id) extraits.add(String(l.id));
+          if (l.detail?.includes(' | ')) extraits.add(String(l.detail).trim());
+        }
       } catch { /* ligne vide ou abimee */ }
     }
     const r = await relever(pageId, extraits);
