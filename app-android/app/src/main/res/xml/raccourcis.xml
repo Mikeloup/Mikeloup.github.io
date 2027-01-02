@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="radio" android:enabled="true" android:icon="@drawable/rac_antenne"
+        android:shortcutShortLabel="@string/raccourci_radio" android:shortcutLongLabel="@string/raccourci_radio">
+        <intent android:action="android.intent.action.VIEW" android:data="tandemtv://radio"
+            android:targetPackage="net.tandemtv.app" android:targetClass="net.tandemtv.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="tv" android:enabled="true" android:icon="@drawable/rac_tele"
+        android:shortcutShortLabel="@string/raccourci_tv" android:shortcutLongLabel="@string/raccourci_tv">
+        <intent android:action="android.intent.action.VIEW" android:data="tandemtv://tv"
+            android:targetPackage="net.tandemtv.app" android:targetClass="net.tandemtv.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="flash" android:enabled="true" android:icon="@drawable/rac_eclair"
+        android:shortcutShortLabel="@string/raccourci_flash" android:shortcutLongLabel="@string/raccourci_flash">
+        <intent android:action="android.intent.action.VIEW" android:data="tandemtv://flash"
+            android:targetPackage="net.tandemtv.app" android:targetClass="net.tandemtv.app.MainActivity" />
+    </shortcut>
+</shortcuts>
