@@ -57,7 +57,6 @@ import { fileURLToPath } from 'node:url';
 import * as yt from '../src/youtube.mjs';
 import * as fb from '../src/facebook.mjs';
 import * as jrn from '../src/journal.mjs';
-import { testEnCours } from '../src/facebook-reels.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -246,18 +245,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const pageId = process.env.FACEBOOK_PAGE_ID;
   const cle = process.env.YOUTUBE_API_KEY;
   let publier = String(process.env.PUBLIER || '').trim().toLowerCase() === 'oui';
-  // PENDANT LE TEST DES EXTRAITS (Michael, 22/12/2026), pas de publication avec
-  // lien en automatique : l'extrait vertical la remplace, l'adresse de
-  // l'émission en premier commentaire. À la main, rien ne change. On ne sort
-  // pas d'ici pour autant : le relevé des abonnés de la Page s'écrit plus bas.
+  // PLUS AUCUN LIEN EN AUTOMATIQUE (Michael, 02/01/2027). Les emissions entieres
+  // sont posees sur la Page par Muse (Meta), en video native, sans l'adresse
+  // youtu.be que `dejaPublie` recherche : le relais ne les verrait pas et
+  // publierait chaque emission une seconde fois. A la main, rien ne change. On
+  // ne sort pas d'ici pour autant : le releve des abonnes s'ecrit plus bas.
   if (publier && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
-    try {
-      const reglages = JSON.parse(await fs.readFile(path.join(ROOT, 'data/facebook-reels.json'), 'utf8'));
-      if (testEnCours(reglages)) {
-        publier = false;
-        console.log(`Test des extraits en cours jusqu'au ${reglages.fin} : aucun lien publié en automatique.`);
-      }
-    } catch (e) { console.log(`(réglage des extraits illisible : ${e.message}) — le relais continue.`); }
+    publier = false;
+    console.log('Les emissions entieres sont publiees par Muse : aucun lien en automatique.');
   }
   const forcer = String(process.env.FORCER || '').trim().toLowerCase() === 'oui';
   let rattrapage = null;
