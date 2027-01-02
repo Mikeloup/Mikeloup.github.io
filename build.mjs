@@ -3174,10 +3174,13 @@ async function alerterSuiveurs(config, allVideos, known, personnesParVideo = new
   if (fresh.length === 0) return;
 
   let carte = {};
+  let silences = {};
   try {
     const r = await fetch(adresse, { headers: { 'x-cle': cle } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    carte = (await r.json()).abonnes || {};
+    const lu = await r.json();
+    carte = lu.abonnes || {};
+    silences = lu.silences || {};
   } catch (e) {
     warn(`Alertes : liste des suivis illisible (${e.message}), aucune alerte.`);
     return;
@@ -3202,14 +3205,19 @@ async function alerterSuiveurs(config, allVideos, known, personnesParVideo = new
       if (!parRaison.has(x.raison)) parRaison.set(x.raison, []);
       parRaison.get(x.raison).push(x.abonne);
     }
-    for (const [raison, ids] of parRaison) {
+    for (const [raison, tous] of parRaison) {
       const quoi = alertes.libelle(raison, { invites, video, categories: nomsCat });
+      // Chabbat et fêtes (28/12) : qui est dans sa fenêtre reçoit l'alerte
+      // à la havdala (send_after), les autres tout de suite.
+      for (const { apres, ids } of alertes.repartirSilence(tous, silences, Date.now())) {
+      if (apres) log(`Alertes : ${ids.length} envoi(s) retenu(s) jusqu'à la fin du Chabbat (${apres}).`);
       for (let i = 0; i < ids.length; i += 2000) {
         const payload = {
           app_id: appId,
           name: alertes.NOM_ALERTE,
           target_channel: 'push',
           include_subscription_ids: ids.slice(i, i + 2000),
+          ...(apres ? { send_after: apres } : {}),
           headings: { en: `Alerte · ${quoi}` },
           contents: { en: fill('{titre}', video) },
           web_url: `${config.siteUrl}/video/${video.id}/`,
@@ -3226,6 +3234,7 @@ async function alerterSuiveurs(config, allVideos, known, personnesParVideo = new
         } catch (e) {
           warn(`Alerte impossible (${quoi}) : ${e.message}`);
         }
+      }
       }
     }
   }
